@@ -10,7 +10,7 @@ const rateLimit = require('express-rate-limit');
 const path = require('path');
 const os = require('os');
 const { initializeDatabase, seedDatabase } = require('./database');
-const { createPostgresStore, hasPostgresConfig, POSTGRES_SOURCE, diagnosePostgresConnection } = require('./postgres');
+const { createPostgresStore, hasPostgresConfig } = require('./postgres');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -72,7 +72,7 @@ const corsOptions = {
         return callback(null, true);
     },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Supabase-Access-Token'],
     credentials: true,
 };
 app.use(cors(corsOptions));
@@ -135,41 +135,43 @@ app.get('/api/config/public', publicConfigHandler);
 app.get('/config/public', publicConfigHandler);
 
 app.get('/api/health', async (req, res) => {
-    if (req.query.diagnostics === 'postgres') {
-        const diagnostics = await diagnosePostgresConnection();
-        return res.status(diagnostics.select_1 === 'PASS' ? 200 : 503).json({ status: 'ok', diagnostics });
-    }
-    let postgresReady = false;
     if (userDb) {
-        try { await userDb.ready(); postgresReady = true; } catch (error) { console.error('PostgreSQL readiness check failed:', error.message); }
+        try {
+            await userDb.ready();
+        } catch (error) {
+            console.error('PostgreSQL readiness check failed:', error.message);
+            return res.status(503).json({ status: 'unavailable' });
+        }
     }
-    res.status(userDb && !postgresReady ? 503 : 200).json({
-        status: 'ok',
-        database: postgresReady ? 'ready' : (userDb ? 'unavailable' : 'not-configured'),
-        database_mode: postgresReady ? 'supabase-postgres' : (isVercelRuntime ? 'content-only-sqlite' : 'local'),
-        database_connection_source: userDb ? POSTGRES_SOURCE : null,
-        jwt_secret_configured: Boolean(process.env.JWT_SECRET),
-        ai_key_configured: Boolean(process.env.GROQ_API_KEY || process.env.DEEPSEEK_API_KEY || process.env.OPENROUTER_API_KEY)
-    });
+    return res.json({ status: 'ok' });
 });
 
 // =============================================================
 // STATIC FILES - Serve the frontend
 // =============================================================
-app.use(express.static(path.join(__dirname, '..'), {
-    index: false,
-    extensions: ['html'],
-}));
+const publicRoot = path.join(__dirname, '..');
+const publicFiles = [
+    'index.html',
+    'app.html',
+    'app.js',
+    'styles.css',
+    'landing.css',
+    'favicon.svg',
+    'manifest.json',
+    'sw.js',
+    'data/dialect_lessons_600.json',
+    'data/culture_lessons_100.json',
+    'data/phrases_45.json',
+    'downloads/saleem-v1.0.0.apk',
+    'downloads/saleem-app.zip',
+];
 
-// Serve app.html for /app route
-app.get('/app', (req, res) => {
-    res.sendFile(path.join(__dirname, '..', 'app.html'));
-});
-
-// Serve index.html for root
-app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, '..', 'index.html'));
-});
+for (const file of publicFiles) {
+    app.get('/' + file, (req, res) => res.sendFile(file, { root: publicRoot }));
+}
+app.use('/assets', express.static(path.join(publicRoot, 'assets'), { index: false, redirect: false }));
+app.get('/app', (req, res) => res.sendFile('app.html', { root: publicRoot }));
+app.get('/', (req, res) => res.sendFile('index.html', { root: publicRoot }));
 
 // =============================================================
 // ERROR HANDLING

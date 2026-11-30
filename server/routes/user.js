@@ -64,12 +64,16 @@ router.get('/registered-events', authenticateToken, async (req, res) => {
     try {
         const db = req.app.locals.db;
         const durableDb = req.app.locals.userDb;
-        if (durableDb) return res.json({ events: await durableDb.getRegisteredEvents(req.user.id) });
+        if (durableDb) {
+            const registrations = await durableDb.getRegisteredEvents(req.user.id);
+            const publicEventIds = new Set(db.prepare('SELECT id FROM events WHERE is_demo_data = 0').all().map(event => event.id));
+            return res.json({ events: registrations.filter(registration => publicEventIds.has(registration.event_id)) });
+        }
         const events = db.prepare(`
             SELECT e.*, er.registered_at
             FROM event_registrations er
             JOIN events e ON er.event_id = e.id
-            WHERE er.user_id = ?
+            WHERE er.user_id = ? AND e.is_demo_data = 0
             ORDER BY e.date ASC
         `).all(req.user.id);
 

@@ -5,7 +5,7 @@ const path = require('node:path');
 const jwt = require('jsonwebtoken');
 
 process.env.JWT_SECRET = 'local-auth-test-secret';
-const { authenticateToken } = require('../server/middleware/auth');
+const { authenticateToken, generateToken } = require('../server/middleware/auth');
 
 function authenticate(token) {
     let nextCalled = false;
@@ -23,8 +23,11 @@ test('JWT rejects missing, malformed, expired, and wrongly signed tokens', () =>
     const expired = jwt.sign({ id: 'expired-user' }, process.env.JWT_SECRET, { expiresIn: -1 });
     assert.equal(authenticate(expired).response.code, 403);
 
-    const valid = jwt.sign({ id: 'signed-user' }, process.env.JWT_SECRET, { expiresIn: '1h' });
-    const invalidSignature = `${valid.slice(0, -1)}x`;
+    const oldSession = jwt.sign({ id: 'signed-user' }, process.env.JWT_SECRET, { expiresIn: '1h' });
+    assert.equal(authenticate(oldSession).response.code, 403);
+
+    const valid = generateToken({ id: 'signed-user' });
+    const invalidSignature = jwt.sign({ id: 'signed-user' }, 'untrusted-test-key');
     assert.equal(authenticate(invalidSignature).response.code, 403);
     assert.equal(authenticate(valid).nextCalled, true);
 });

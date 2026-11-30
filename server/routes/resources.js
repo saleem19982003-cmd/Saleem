@@ -93,13 +93,11 @@ router.get('/', optionalAuth, async (req, res) => {
         // Non-admin users only see verified resources
         if (!req.user || req.user.role !== 'admin') {
             query += " AND verification_status = 'verified'";
-            if (!includeDemo) {
-                query += ' AND is_demo_data = 0';
-            }
         } else if (status) {
             query += ' AND verification_status = ?';
             params.push(status);
         }
+        if (req.user?.role !== 'admin' || !includeDemo) query += ' AND is_demo_data = 0';
 
         if (category) {
             query += ' AND category = ?';

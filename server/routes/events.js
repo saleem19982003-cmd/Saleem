@@ -13,7 +13,7 @@ router.get('/', optionalAuth, async (req, res) => {
         const db = req.app.locals.contentDb || req.app.locals.db;
         const durableDb = req.app.locals.userDb;
         const { category, status } = req.query;
-        let query = 'SELECT * FROM events WHERE 1=1';
+        let query = 'SELECT * FROM events WHERE is_demo_data = 0';
         const params = [];
 
         if (category) { query += ' AND category = ?'; params.push(category); }
@@ -43,7 +43,7 @@ router.get('/:id', optionalAuth, async (req, res) => {
     try {
         const db = req.app.locals.contentDb || req.app.locals.db;
         const durableDb = req.app.locals.userDb;
-        const event = db.prepare('SELECT * FROM events WHERE id = ?').get(req.params.id);
+        const event = db.prepare('SELECT * FROM events WHERE id = ? AND is_demo_data = 0').get(req.params.id);
         if (!event) return res.status(404).json({ error: 'Event not found.' });
 
         const count = durableDb ? await durableDb.countEventRegistrations(event.id) : db.prepare('SELECT COUNT(*) as count FROM event_registrations WHERE event_id = ?').get(event.id);
@@ -67,7 +67,7 @@ router.post('/:id/register', authenticateToken, async (req, res) => {
     try {
         const db = req.app.locals.contentDb || req.app.locals.db;
         const durableDb = req.app.locals.userDb;
-        const event = db.prepare('SELECT * FROM events WHERE id = ?').get(req.params.id);
+        const event = db.prepare('SELECT * FROM events WHERE id = ? AND is_demo_data = 0').get(req.params.id);
         if (!event) return res.status(404).json({ error: 'Event not found.' });
 
         const existing = durableDb ? await durableDb.getEventRegistration(req.user.id, req.params.id) : db.prepare('SELECT id FROM event_registrations WHERE user_id = ? AND event_id = ?').get(req.user.id, req.params.id);

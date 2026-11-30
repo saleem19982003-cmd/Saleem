@@ -7,14 +7,27 @@ const assert = require('node:assert/strict');
 const jwt = require('jsonwebtoken');
 const fs = require('fs');
 const path = require('path');
+process.env.JWT_SECRET = 'saleem-test-secret-2026';
 
 describe('Admin Dashboard Security & Authorization Suite', () => {
     const JWT_SECRET = process.env.JWT_SECRET || 'saleem-test-secret-2026';
     const ADMIN_EMAIL = 'saleem19982003@gmail.com';
     const UNAUTHORIZED_EMAIL = 'attacker@example.com';
 
+    it('rejects administrator claims signed with an untrusted key', async () => {
+        const { requireAdminEmail } = require('../server/middleware/auth');
+        const token = jwt.sign({ email: ADMIN_EMAIL, role: 'admin' }, 'untrusted-test-key');
+        const req = { headers: { authorization: `Bearer ${token}` } };
+        await requireAdminEmail(req, {
+            status(code) {
+                assert.equal(code, 401);
+                return { json() {} };
+            },
+        }, () => assert.fail('Untrusted token authenticated'));
+    });
+
     function createTestToken(payload) {
-        return jwt.sign(payload, JWT_SECRET, { expiresIn: '1h' });
+        return require('../server/middleware/auth').generateToken({ ...payload, id: payload.sub });
     }
 
     it('1. Normal unauthenticated request to /api/admin/overview is rejected with 401', async () => {
@@ -31,7 +44,7 @@ describe('Admin Dashboard Security & Authorization Suite', () => {
             }
         };
 
-        requireAdminEmail(req, res, () => {});
+        await requireAdminEmail(req, res, () => {});
         assert.equal(statusCode, 401, 'Must return 401 when no token is present');
         assert.ok(responseJson.error, 'Error message must be returned');
     });
@@ -51,7 +64,7 @@ describe('Admin Dashboard Security & Authorization Suite', () => {
             }
         };
 
-        requireAdminEmail(req, res, () => {});
+        await requireAdminEmail(req, res, () => {});
         assert.equal(statusCode, 403, 'Must return 403 when email is not saleem19982003@gmail.com');
         assert.match(responseJson.error, /restricted/i);
     });
@@ -71,7 +84,7 @@ describe('Admin Dashboard Security & Authorization Suite', () => {
             }
         };
 
-        requireAdminEmail(req, res, () => {});
+        await requireAdminEmail(req, res, () => {});
         assert.equal(statusCode, 403, 'Must reject any email other than saleem19982003@gmail.com');
     });
 
@@ -84,13 +97,13 @@ describe('Admin Dashboard Security & Authorization Suite', () => {
             status: () => ({ json: () => {} })
         };
 
-        requireAdminEmail(req, res, () => { nextCalled = true; });
+        await requireAdminEmail(req, res, () => { nextCalled = true; });
         assert.equal(nextCalled, true, 'Next middleware must be called for authorized admin');
         assert.equal(req.user.email, ADMIN_EMAIL);
         assert.equal(req.user.role, 'admin');
     });
 
-    it('5. Supabase Service-Role key does not exist in any client-side JavaScript/HTML bundle', () => {
+    it('5. Supabase Service-Role key does not exist in any client-side JavaScript/HTML bundle', async () => {
         const clientFiles = [
             path.join(__dirname, '..', 'app.js'),
             path.join(__dirname, '..', 'admin.js'),
@@ -108,7 +121,7 @@ describe('Admin Dashboard Security & Authorization Suite', () => {
         }
     });
 
-    it('6. Event metadata sanitizer removes password, tokens, secrets, and auth headers', () => {
+    it('6. Event metadata sanitizer removes password, tokens, secrets, and auth headers', async () => {
         const dangerousMetadata = {
             lessonId: 5,
             password: 'secret_user_pw',
@@ -177,7 +190,7 @@ describe('Admin Dashboard Security & Authorization Suite', () => {
         assert.match(responseJson.error, /required/i);
     });
 
-    it('8. Expired JWT token is rejected with 401', () => {
+    it('8. Expired JWT token is rejected with 401', async () => {
         const { requireAdminEmail } = require('../server/middleware/auth');
         const expiredToken = jwt.sign({ sub: 'admin-1', email: ADMIN_EMAIL }, JWT_SECRET, { expiresIn: '-1s' });
         const req = { headers: { authorization: `Bearer ${expiredToken}` } };
@@ -189,7 +202,7 @@ describe('Admin Dashboard Security & Authorization Suite', () => {
             }
         };
 
-        requireAdminEmail(req, res, () => {});
+        await requireAdminEmail(req, res, () => {});
         assert.equal(statusCode, 401, 'Must reject expired admin token with 401');
     });
 });

@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const res = await fetch(`${this.baseUrl}${url}`, options);
                 const data = await res.json();
-                if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+                if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { status: res.status });
                 return data;
             } catch (e) {
                 console.warn(`API request failed [${url}]:`, e);
@@ -40,6 +40,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const SUPABASE_AUTH_STORAGE_KEY = 'saleem_supabase_auth_session';
     let _supabaseClient = window._saleemSupabaseClient || null;
     let _supabaseInitPromise = null;
+
+    async function getSupabaseSessionHeaders(userId) {
+        const client = await getSupabaseClient();
+        const { data } = client ? await client.auth.getSession() : {};
+        const session = data?.session;
+        if (session?.user?.id !== userId || !session?.access_token) {
+            throw new Error('A matching Supabase session is required.');
+        }
+        return { 'X-Supabase-Access-Token': session.access_token };
+    }
 
     async function getSupabaseClient() {
         if (_supabaseClient) return _supabaseClient;
@@ -1041,6 +1051,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             const currentUserId = localStorage.getItem('saleem_user_id') || localStorage.getItem('saleem_supabase_uid');
             updateUserProfileUI(savedName, savedNationality, currentUserId);
+            await restoreProfileSession(currentUserId, savedName, savedNationality);
 
             // --- Legacy identity migration & Auth alignment ---
             const legacyId = localStorage.getItem('saleem_user_id');
@@ -1052,10 +1063,17 @@ document.addEventListener('DOMContentLoaded', () => {
                     const authResult = await ensureAuthenticatedUser();
                     if (authResult.source === 'supabase') {
                         if (authResult.uid !== legacyId) {
-                            console.log('Migrating legacy identity to Supabase Auth UUID:', legacyId, '->', authResult.uid);
+                            if (!API.getToken()) return;
+                            const { user } = await API.fetch('/auth/me');
+                            if (user.id === authResult.uid) {
+                                localStorage.setItem('saleem_user_id', authResult.uid);
+                                localStorage.setItem('anonymous_auth_identity_migration_v1', new Date().toISOString());
+                                return;
+                            }
                             const res = await API.fetch('/auth/migrate-identity', {
                                 method: 'POST',
-                                body: JSON.stringify({ old_user_id: legacyId, new_user_id: authResult.uid })
+                                headers: await getSupabaseSessionHeaders(authResult.uid),
+                                body: JSON.stringify({ old_user_id: user.id, new_user_id: authResult.uid })
                             });
                             if (res.token) {
                                 API.setToken(res.token);
@@ -1131,7 +1149,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 <!-- Country Grid -->
                 <div id="country-select-section" style="margin-bottom:16px;">
-                    <label style="font-size:12px; color:var(--warm-sand); font-weight:600; display:block; margin-bottom:10px; text-align:left; text-transform:uppercase; letter-spacing:0.5px;">Select Country (Required *):</label>
+                    <label style="font-size:12px; color:var(--warm-sand); font-weight:600; display:block; margin-bottom:10px; text-align:left; text-transform:uppercase; letter-spacing:0.5px;">Country (optional)</label>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
                         <button class="nat-btn btn btn-outline" data-nat="Sudan" style="justify-content:flex-start; padding:10px 12px; font-size:13px;">🇸🇩 Sudan</button>
                         <button class="nat-btn btn btn-outline" data-nat="Ethiopia" style="justify-content:flex-start; padding:10px 12px; font-size:13px;">🇪🇹 Ethiopia</button>
@@ -1148,19 +1166,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 <!-- Custom Country Input (if Other selected) -->
                 <div id="custom-country-container" style="display:none; margin-bottom:16px; text-align:left;">
-                    <label style="font-size:12px; color:var(--warm-sand); font-weight:600; display:block; margin-bottom:6px; text-transform:uppercase;">Write Your Country Name (Required *):</label>
+                    <label for="onboarding-custom-country" style="font-size:12px; color:var(--warm-sand); font-weight:600; display:block; margin-bottom:6px; text-transform:uppercase;">Country name (optional)</label>
                     <input type="text" id="onboarding-custom-country" placeholder="Enter country name..." class="form-control" style="font-size:14px; padding:10px; border-radius:10px; background:var(--bg-dark); border:1px solid var(--glass-border); color:#fff; width:100%;">
                 </div>
 
                 <!-- Name Input Section -->
                 <div id="name-input-section" style="margin-bottom:20px; text-align:left;">
-                    <label id="onboard-name-label" style="font-size:12px; color:var(--warm-sand); font-weight:600; display:block; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">Enter Your Full Name (Required *):</label>
-                    <input type="text" id="onboarding-user-name" placeholder="Enter full name (e.g. Amina Hassan)" class="form-control" style="font-size:14px; padding:12px; border-radius:10px; background:var(--bg-dark); border:1px solid var(--glass-border); color:#fff; width:100%;">
+                    <label for="onboarding-user-name" id="onboard-name-label" style="font-size:12px; color:var(--warm-sand); font-weight:600; display:block; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">Profile nickname (optional)</label>
+                    <input type="text" id="onboarding-user-name" class="form-control" style="font-size:14px; padding:12px; border-radius:10px; background:var(--bg-dark); border:1px solid var(--glass-border); color:#fff; width:100%;">
                 </div>
 
                 <button class="btn btn-primary" id="btn-finish-onboarding" style="width:100%; justify-content:center; padding:12px; font-size:15px;"><i class="fa-solid fa-arrow-right-to-bracket"></i> Save & Enter Saleem Dashboard</button>
 
-                <p style="font-size:11px; color:var(--emerald); margin-top:12px;"><i class="fa-solid fa-shield-check"></i> Both Name & Country Are Required • Saved Permanently</p>
+                <p style="font-size:11px; color:var(--emerald); margin-top:12px;">You can continue as a guest. Community posts, replies, and reviews appear as Anonymous learner. Keep personal details out of your message.</p>
             </div>
         `;
 
@@ -1232,22 +1250,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     finalCountry = customInput ? customInput.value.trim() : '';
                 }
 
-                if (!selectedNationality) {
-                    alert('Please select your Country of Origin.');
-                    return;
-                }
-
-                if (!finalCountry) {
-                    alert('Please write your Country Name.');
-                    return;
-                }
-
-                if (!rawName) {
-                    alert('Please enter your Full Name.');
-                    return;
-                }
-
-                applyUserData(rawName, finalCountry, selectedLanguage);
+                applyUserData(rawName || 'Guest', finalCountry || 'Undisclosed', selectedLanguage);
                 modal.remove();
             });
         }
@@ -1325,6 +1328,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     // Register via anonymous auth endpoint
                     const res = await API.fetch('/auth/register-anon', {
                         method: 'POST',
+                        headers: await getSupabaseSessionHeaders(supabaseUid),
                         body: JSON.stringify({ supabase_uid: supabaseUid, name: userName, nationality, preferred_language: lang })
                     });
                     if (res.token) {
@@ -1346,6 +1350,35 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } catch (e) {
             console.warn('Cloud sync offline fallback active:', e.message);
+        }
+    }
+
+    async function restoreProfileSession(userId, name, nationality) {
+        if (!userId) return;
+        try {
+            if (API.getToken()) {
+                try {
+                    await API.fetch('/auth/me');
+                    return;
+                } catch (error) {
+                    if (![401, 403, 404].includes(error.status)) return;
+                    API.setToken(null);
+                }
+            }
+
+            if (userId.startsWith('SLM-')) {
+                const password = localStorage.getItem('saleem_local_secret');
+                if (!password) return;
+                const { token } = await API.fetch('/auth/login', {
+                    method: 'POST',
+                    body: JSON.stringify({ email: `${userId.toLowerCase()}@saleem.local`, password }),
+                });
+                API.setToken(token);
+            } else if (userId === localStorage.getItem('saleem_supabase_uid')) {
+                await syncProfileToCloudDB(userId, name, nationality, getSelectedLanguage());
+            }
+        } catch (error) {
+            console.warn('Profile session recovery deferred:', error.message);
         }
     }
 
@@ -1643,8 +1676,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div style="padding: 10px 14px; background: var(--surface-dark); border-radius: 10px; border-left: 3px solid var(--warm-sand); margin-top: 8px;">
                         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
                             <div style="display: flex; align-items: center; gap: 6px;">
-                                <strong style="font-size: 12px; color: #fff;">${escapeHtml(r.author)}</strong>
-                                <span class="tag" style="padding: 1px 6px; font-size: 9px; border-color: var(--emerald); color: var(--emerald);">${escapeHtml(r.nationality || getUiTranslation('discussionFeed'))}</span>
+                                <strong style="font-size: 12px; color: #fff;">Anonymous learner</strong>
                             </div>
                             <span style="font-size: 10px; color: var(--text-dim);">${escapeHtml(r.timestamp || getLanguageRuntimeText('serviceRecentlyVerified'))}</span>
                         </div>
@@ -1658,8 +1690,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <div class="avatar" style="width: 32px; height: 32px; font-size: 14px;"><i class="fa-solid fa-user-astronaut"></i></div>
                         <div>
-                            <span style="font-size: 14px; font-weight: 600; color: #fff; display: block;">${escapeHtml(post.author)}</span>
-                            <span class="tag" style="padding: 1px 6px; font-size: 10px; border-color: var(--warm-sand); color: var(--warm-sand);">${escapeHtml(post.nationality || getUiTranslation('discussionFeed'))}</span>
+                            <span style="font-size: 14px; font-weight: 600; color: #fff; display: block;">Anonymous learner</span>
                         </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 6px;">
@@ -1744,16 +1775,12 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const currentAuthor = localStorage.getItem('saleem_user_name') || 'Amina Hassan';
-        const currentNat = localStorage.getItem('saleem_user_nationality') || 'Sudan';
-
         const savedPosts = communityPostsCache.length ? [...communityPostsCache] : JSON.parse(localStorage.getItem('saleem_community_posts') || '[]');
         const postIndex = savedPosts.findIndex(p => p.id === postId);
 
         const newReply = {
             id: 'rep-' + Date.now(),
-            author: currentAuthor,
-            nationality: currentNat,
+            author: 'Anonymous learner',
             text: replyText,
             timestamp: 'Just now'
         };
@@ -1790,13 +1817,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const currentAuthor = localStorage.getItem('saleem_user_name') || 'Amina Hassan';
-            const currentNat = localStorage.getItem('saleem_user_nationality') || 'Sudan';
-
             const newPost = {
                 id: 'post-' + Date.now(),
-                author: currentAuthor,
-                nationality: currentNat,
+                author: 'Anonymous learner',
                 title: title,
                 desc: desc || title,
                 timestamp: 'Just now',
@@ -1956,8 +1979,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <div class="avatar" style="width: 32px; height: 32px; font-size: 14px;"><i class="fa-solid fa-user-astronaut"></i></div>
                         <div>
-                            <span style="font-size: 14px; font-weight: 600; color: #fff; display: block;">${escapeHtml(r.author)}</span>
-                            <span class="tag" style="padding: 1px 6px; font-size: 10px; border-color: var(--warm-sand); color: var(--warm-sand);">${escapeHtml(r.nationality || getUiTranslation('discussionFeed'))}</span>
+                            <span style="font-size: 14px; font-weight: 600; color: #fff; display: block;">Anonymous learner</span>
                         </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 6px;">
@@ -2161,13 +2183,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const currentAuthor = localStorage.getItem('saleem_user_name') || 'Amina Hassan';
-            const currentNat = localStorage.getItem('saleem_user_nationality') || 'Sudan';
-
             const newReview = {
                 id: 'rev-' + Date.now(),
-                author: currentAuthor,
-                nationality: currentNat,
+                author: 'Anonymous learner',
                 rating: currentSelectedRating,
                 helpText: helpText,
                 improvementText: improvementText,

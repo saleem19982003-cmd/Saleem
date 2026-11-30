@@ -1,42 +1,64 @@
 // =============================================================
 // Tests: Supabase Anonymous Authentication Endpoints
 // =============================================================
-const { describe, it, before, after } = require('node:test');
+const { describe, it, before, after, mock } = require('node:test');
 const assert = require('node:assert/strict');
 
-// Set test environment before importing the app
+const { createServer } = require('node:http');
+const { mkdtempSync, rmSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const path = require('node:path');
+const sendRequest = require('./http-request');
+
+const dbDirectory = mkdtempSync(path.join(tmpdir(), 'saleem-auth-test-'));
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-jwt-secret-for-anon-auth-tests-2026';
-process.env.PORT = '0';
+process.env.DATABASE_PATH = path.join(dbDirectory, 'test.db');
+process.env.VERCEL = '0';
+mock.method(require('dotenv'), 'config', () => ({}));
+mock.method(require('../server/postgres'), 'createPostgresStore', () => null);
 
+const sessions = new Map();
+const auth = require('../server/middleware/auth');
+mock.method(auth, 'verifySupabaseUser', async token => sessions.get(token));
 const app = require('../server/index');
+const server = createServer(app);
 
-// Lightweight test HTTP client
-async function request(method, path, body = null, headers = {}) {
-    const { createServer } = require('http');
-    return new Promise((resolve, reject) => {
-        const server = createServer(app);
-        server.listen(0, '127.0.0.1', () => {
-            const port = server.address().port;
-            const url = `http://127.0.0.1:${port}${path}`;
-            const options = {
-                method,
-                headers: { 'Content-Type': 'application/json', ...headers },
-                body: body ? JSON.stringify(body) : undefined,
-            };
-            fetch(url, options)
-                .then(async res => {
-                    const data = await res.json().catch(() => ({}));
-                    server.close();
-                    resolve({ status: res.status, data });
-                })
-                .catch(err => { server.close(); reject(err); });
-        });
+after(() => {
+    app.locals.db.close();
+    rmSync(dbDirectory, { recursive: true, force: true });
+});
+
+function sessionHeaders(id) {
+    const token = 'test-session-' + id;
+    sessions.set(token, { id, is_anonymous: true });
+    return { 'X-Supabase-Access-Token': token };
+}
+
+async function request(method, url, body = null, headers = {}) {
+    const id = body?.new_user_id || body?.supabase_uid;
+    const proof = id ? sessionHeaders(id) : {};
+    if (url.endsWith('/migrate-identity') && body?.old_user_id) {
+        proof.Authorization = 'Bearer ' + auth.generateToken({ id: body.old_user_id, role: 'user' });
+    }
+    const response = await sendRequest(server, url, {
+        method,
+        headers: { ...proof, ...headers },
+        body: body ?? undefined,
     });
+    return { status: response.status, data: JSON.parse(response.body) };
 }
 
 describe('Anonymous Auth: POST /api/auth/register-anon', () => {
     const testUid = 'test-supabase-uid-' + Date.now();
+
+    it('rejects registration without proof of ownership or with proof for a different account', async () => {
+        const body = { supabase_uid: testUid, name: 'Learner' };
+        for (const headers of [{ 'X-Supabase-Access-Token': '' }, sessionHeaders('different-account')]) {
+            const res = await request('POST', '/api/auth/register-anon', body, headers);
+            assert.equal(res.status, 401);
+        }
+    });
 
     it('should register a new anonymous user with valid data', async () => {
         const res = await request('POST', '/api/auth/register-anon', {
@@ -94,6 +116,14 @@ describe('Anonymous Auth: POST /api/auth/register-anon', () => {
 describe('Anonymous Auth: POST /api/auth/migrate-identity', () => {
     const legacyId = 'SLM-' + Date.now();
     const newId = 'supabase-new-uid-' + Date.now();
+
+    it('rejects migration without ownership of the source and destination', async () => {
+        const body = { old_user_id: legacyId, new_user_id: newId };
+        assert.equal((await request('POST', '/api/auth/migrate-identity', body, { Authorization: '' })).status, 401);
+        const otherOwner = auth.generateToken({ id: 'different-owner', role: 'user' });
+        assert.equal((await request('POST', '/api/auth/migrate-identity', body, { Authorization: `Bearer ${otherOwner}` })).status, 403);
+        assert.equal((await request('POST', '/api/auth/migrate-identity', body, sessionHeaders('different-destination'))).status, 401);
+    });
 
     // First register the legacy user
     before(async () => {
@@ -179,6 +209,53 @@ describe('Anonymous Auth: GET /api/config/public', () => {
 });
 
 describe('Anonymous Auth: Security Checks', () => {
+    it('keeps profile details and account IDs out of community responses', async () => {
+        const uid = 'community-privacy-learner';
+        const registration = await request('POST', '/api/auth/register-anon', {
+            supabase_uid: uid,
+            name: 'Private Profile Name',
+            nationality: 'Sudan',
+        });
+        assert.equal(registration.status, 201);
+        const headers = { Authorization: `Bearer ${registration.data.token}` };
+        const post = await request('POST', '/api/community/posts', { title: 'Learning question' }, headers);
+        assert.equal(post.status, 201);
+        const reply = await request('POST', `/api/community/posts/${post.data.post.id}/reply`, { body: 'Learning response' }, headers);
+        assert.equal(reply.status, 201);
+        const review = await request('POST', '/api/community/reviews', { rating: 5, help_text: 'Helpful lessons' }, headers);
+        assert.equal(review.status, 201);
+
+        // Older records also need response filtering.
+        app.locals.db.prepare('UPDATE community_posts SET author_name = ?, author_nationality = ? WHERE id = ?')
+            .run('Private Profile Name', 'Sudan', post.data.post.id);
+        const feed = await request('GET', '/api/community/posts');
+        const reviews = await request('GET', '/api/community/reviews');
+        assert.equal(feed.status, 200);
+        assert.equal(reviews.status, 200);
+        for (const entry of [post.data.post, reply.data.reply, review.data.review,
+            feed.data.posts[0], feed.data.posts[0].replies[0], reviews.data.reviews[0]]) {
+            assert.equal(entry.author_name, 'Anonymous learner');
+            assert.equal(entry.author_id, undefined);
+            assert.equal(entry.author_nationality, undefined);
+        }
+    });
+
+    it('keeps demo events out of the listing, detail and registration endpoints', async () => {
+        const demo = app.locals.db.prepare('SELECT id FROM events WHERE is_demo_data = 1 LIMIT 1').get();
+        assert.ok(demo);
+        const registration = await request('POST', '/api/auth/register-anon', {
+            supabase_uid: 'event-privacy-learner',
+            name: 'Learner',
+        });
+        assert.equal(registration.status, 201);
+        const headers = { Authorization: `Bearer ${registration.data.token}` };
+        const events = await request('GET', '/api/events?include_demo=1', null, headers);
+        assert.equal(events.status, 200);
+        assert.ok(events.data.events.every(event => !event.is_demo_data));
+        assert.equal((await request('GET', `/api/events/${demo.id}`)).status, 404);
+        assert.equal((await request('POST', `/api/events/${demo.id}/register`, null, headers)).status, 404);
+    });
+
     it('password_hash should not be returned in register-anon response', async () => {
         const res = await request('POST', '/api/auth/register-anon', {
             supabase_uid: 'security-check-uid-' + Date.now(),

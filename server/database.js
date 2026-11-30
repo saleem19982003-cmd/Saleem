@@ -443,11 +443,11 @@ function seedDatabase(db, options = {}) {
 
     console.log('Seeding database with initial data...');
 
-    if (!contentOnly) {
+    if (!contentOnly && process.env.ADMIN_PASSWORD) {
         // Create the local development admin user only. Production user data
         // is created in PostgreSQL when the durable store is configured.
         const adminId = uuidv4();
-        const adminPasswordHash = bcrypt.hashSync(process.env.ADMIN_PASSWORD || 'SaleemAdmin2026!', 10);
+        const adminPasswordHash = bcrypt.hashSync(process.env.ADMIN_PASSWORD, 10);
         db.prepare(`
             INSERT INTO users (id, email, password_hash, name, nationality, preferred_language, role, onboarding_completed)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)

@@ -434,8 +434,10 @@ class PostgresStore {
                 VALUES ($1, $2, $3, $4, $5, $6, 'user')
                 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, nationality = EXCLUDED.nationality,
                     preferred_language = EXCLUDED.preferred_language, updated_at = CURRENT_TIMESTAMP
+                WHERE users.email = EXCLUDED.email
                 RETURNING id, email, name, nationality, preferred_language, role, created_at
             `, [supabaseUid, syntheticEmail, placeholderHash, name, nationality, lang]);
+            if (!result.rows[0]) throw Object.assign(new Error('Account ID already in use'), { status: 409 });
             // Only create streak if it doesn't exist yet
             await client.query(`INSERT INTO user_streaks (id, user_id) VALUES ($1, $2) ON CONFLICT (user_id) DO NOTHING`, [streakId, supabaseUid]);
             await client.query('INSERT INTO analytics_events (user_id, event_type, event_data) VALUES ($1, $2, $3)',
@@ -452,9 +454,12 @@ class PostgresStore {
             if (!oldUser) throw Object.assign(new Error('Legacy user not found'), { status: 404 });
 
             // Check if newId already has a user row (e.g. from register-anon)
-            const newUserRes = await client.query('SELECT id FROM users WHERE id = $1', [newId]);
+            const newUserRes = await client.query('SELECT email FROM users WHERE id = $1', [newId]);
             const newUser = newUserRes.rows[0];
             const newEmail = `${newId}@anon.saleem.local`;
+            if (newUser && newUser.email !== newEmail) {
+                throw Object.assign(new Error('Account ID already in use'), { status: 409 });
+            }
 
             if (!newUser) {
                 // Insert new user copying details from old user
@@ -656,27 +661,24 @@ class PostgresStore {
     }
 
     async createCommunityPost(post) {
-        const user = await this.one('SELECT name, nationality FROM users WHERE id = $1', [post.author_id]);
         await this.query(`INSERT INTO community_posts (id, author_id, author_name, author_nationality, title, body, category)
-            VALUES ($1, $2, $3, $4, $5, $6, $7)`, [post.id, post.author_id, user.name, user.nationality, post.title, post.body, post.category]);
+            VALUES ($1, $2, 'Anonymous learner', NULL, $3, $4, $5)`, [post.id, post.author_id, post.title, post.body, post.category]);
         const result = await this.one('SELECT * FROM community_posts WHERE id = $1', [post.id]);
         result.replies = [];
         return result;
     }
 
     async createReply(reply) {
-        const user = await this.one('SELECT name, nationality FROM users WHERE id = $1', [reply.author_id]);
         await this.query(`INSERT INTO post_replies (id, post_id, author_id, author_name, author_nationality, body)
-            VALUES ($1, $2, $3, $4, $5, $6)`, [reply.id, reply.post_id, reply.author_id, user.name, user.nationality, reply.body]);
+            VALUES ($1, $2, $3, 'Anonymous learner', NULL, $4)`, [reply.id, reply.post_id, reply.author_id, reply.body]);
         return this.one('SELECT * FROM post_replies WHERE id = $1', [reply.id]);
     }
 
     getReviews() { return this.many('SELECT * FROM reviews WHERE is_demo_data = 0 ORDER BY created_at DESC LIMIT 50'); }
     getReviewSummary() { return this.one('SELECT COUNT(*)::int AS count, AVG(rating) AS avg_rating FROM reviews WHERE is_demo_data = 0'); }
     async createReview(review) {
-        const user = await this.one('SELECT name, nationality FROM users WHERE id = $1', [review.author_id]);
         await this.query(`INSERT INTO reviews (id, author_id, author_name, author_nationality, rating, help_text, improvement_text)
-            VALUES ($1, $2, $3, $4, $5, $6, $7)`, [review.id, review.author_id, user.name, user.nationality, review.rating, review.help_text, review.improvement_text]);
+            VALUES ($1, $2, 'Anonymous learner', NULL, $3, $4, $5)`, [review.id, review.author_id, review.rating, review.help_text, review.improvement_text]);
         return this.one('SELECT * FROM reviews WHERE id = $1', [review.id]);
     }
 

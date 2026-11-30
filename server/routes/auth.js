@@ -5,7 +5,7 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const { v4: uuidv4 } = require('uuid');
-const { generateToken, authenticateToken } = require('../middleware/auth');
+const { generateToken, authenticateToken, verifySupabaseUser, ADMIN_AUTHORIZED_EMAIL } = require('../middleware/auth');
 const { sanitizeHtml, isValidEmail, isValidLength } = require('../middleware/sanitize');
 const SUPPORTED_LANGUAGE_CODES = new Set(['en', 'ar', 'am', 'so', 'fr', 'ti', 'sw', 'ha', 'om']);
 
@@ -29,6 +29,9 @@ router.post('/register', async (req, res) => {
 
         // Check existing user
         const normalizedEmail = email.toLowerCase().trim();
+        if (normalizedEmail === ADMIN_AUTHORIZED_EMAIL) {
+            return res.status(403).json({ error: 'This email is reserved.' });
+        }
         const existing = durableDb
             ? await durableDb.getUserByEmail(normalizedEmail)
             : db.prepare('SELECT id FROM users WHERE email = ?').get(normalizedEmail);
@@ -78,6 +81,10 @@ router.post('/register-anon', async (req, res) => {
         if (!name || !isValidLength(name, 1, 100)) {
             return res.status(400).json({ error: 'Name is required.' });
         }
+        const verified = await verifySupabaseUser(req.get('X-Supabase-Access-Token'));
+        if (verified?.id !== supabase_uid || verified.is_anonymous !== true) {
+            return res.status(401).json({ error: 'A matching Supabase anonymous session is required.' });
+        }
 
         const cleanName = sanitizeHtml(name);
         const cleanNationality = sanitizeHtml(nationality || 'Other');
@@ -91,8 +98,9 @@ router.post('/register-anon', async (req, res) => {
             // SQLite fallback for local development
             const syntheticEmail = `${supabase_uid}@anon.saleem.local`;
             const placeholderHash = '$2a$10$ANON_USER_NO_PASSWORD_HASH_PLACEHOLDER00000000000000000';
-            const existing = db.prepare('SELECT id FROM users WHERE id = ?').get(supabase_uid);
+            const existing = db.prepare('SELECT email FROM users WHERE id = ?').get(supabase_uid);
             if (existing) {
+                if (existing.email !== syntheticEmail) return res.status(409).json({ error: 'Account ID already in use.' });
                 db.prepare(`UPDATE users SET name = ?, nationality = ?, preferred_language = ?, updated_at = datetime('now') WHERE id = ?`)
                     .run(cleanName, cleanNationality, lang, supabase_uid);
             } else {
@@ -114,7 +122,7 @@ router.post('/register-anon', async (req, res) => {
 });
 
 // POST /api/auth/migrate-identity — Migrate legacy local ID to Supabase Auth UUID
-router.post('/migrate-identity', async (req, res) => {
+router.post('/migrate-identity', authenticateToken, async (req, res) => {
     try {
         const db = req.app.locals.db;
         const durableDb = req.app.locals.userDb;
@@ -127,6 +135,14 @@ router.post('/migrate-identity', async (req, res) => {
             return res.status(400).json({ error: 'Old and new user IDs must be different.' });
         }
 
+        if (req.user.id !== old_user_id || req.user.role !== 'user') {
+            return res.status(403).json({ error: 'You can only migrate your own learner account.' });
+        }
+        const verified = await verifySupabaseUser(req.get('X-Supabase-Access-Token'));
+        if (verified?.id !== new_user_id || verified.is_anonymous !== true) {
+            return res.status(401).json({ error: 'A matching Supabase anonymous session is required.' });
+        }
+
         let user;
         if (durableDb) {
             user = await durableDb.migrateUserIdentity(old_user_id, new_user_id);
@@ -136,7 +152,8 @@ router.post('/migrate-identity', async (req, res) => {
             if (!oldUser) return res.status(404).json({ error: 'Legacy user not found.' });
 
             const newEmail = `${new_user_id}@anon.saleem.local`;
-            const existingNew = db.prepare('SELECT id FROM users WHERE id = ?').get(new_user_id);
+            const existingNew = db.prepare('SELECT email FROM users WHERE id = ?').get(new_user_id);
+            if (existingNew && existingNew.email !== newEmail) return res.status(409).json({ error: 'Account ID already in use.' });
 
             db.transaction(() => {
                 if (!existingNew) {
@@ -246,7 +263,10 @@ router.post('/login', async (req, res) => {
             return res.status(401).json({ error: 'Invalid email or password.' });
         }
 
-        const validPassword = bcrypt.compareSync(password, user.password_hash);
+        // Previously seeded development admins need an explicitly configured password.
+        const adminPasswordAllowed = durableDb || user.role !== 'admin' ||
+            (process.env.ADMIN_PASSWORD && password === process.env.ADMIN_PASSWORD);
+        const validPassword = adminPasswordAllowed && bcrypt.compareSync(password, user.password_hash);
         if (!validPassword) {
             return res.status(401).json({ error: 'Invalid email or password.' });
         }

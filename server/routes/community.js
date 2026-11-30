@@ -7,19 +7,25 @@ const { v4: uuidv4 } = require('uuid');
 const { authenticateToken, optionalAuth } = require('../middleware/auth');
 const { sanitizeHtml, isValidLength } = require('../middleware/sanitize');
 
+function publicEntry({ author_id, author_name, author_nationality, replies, ...entry }) {
+    const result = { ...entry, author_name: 'Anonymous learner' };
+    if (replies) result.replies = replies.map(publicEntry);
+    return result;
+}
+
 // GET /api/community/posts
 router.get('/posts', optionalAuth, async (req, res) => {
     try {
         const db = req.app.locals.db;
         const durableDb = req.app.locals.userDb;
         const { category, page = 1, limit = 20 } = req.query;
+        const includeDemo = req.user?.role === 'admin' && ['1', 'true'].includes(req.query.include_demo);
 
         if (durableDb) {
-            const posts = await durableDb.listCommunityPosts({ category, page, limit, includeDemo: req.query.include_demo === '1' || req.query.include_demo === 'true' });
-            return res.json({ posts });
+            const posts = await durableDb.listCommunityPosts({ category, page, limit, includeDemo });
+            return res.json({ posts: posts.map(publicEntry) });
         }
 
-        const includeDemo = req.query.include_demo === '1' || req.query.include_demo === 'true';
         let query = 'SELECT * FROM community_posts WHERE 1=1';
         const params = [];
 
@@ -43,7 +49,7 @@ router.get('/posts', optionalAuth, async (req, res) => {
             post.replies = db.prepare('SELECT * FROM post_replies WHERE post_id = ? ORDER BY created_at ASC').all(post.id);
         });
 
-        res.json({ posts });
+        res.json({ posts: posts.map(publicEntry) });
     } catch (err) {
         res.status(err.status || 500).json({ error: err.status === 503 ? 'Persistent database is temporarily unavailable.' : 'Failed to load community posts.' });
     }
@@ -62,20 +68,19 @@ router.post('/posts', authenticateToken, async (req, res) => {
 
         if (durableDb) {
             const post = await durableDb.createCommunityPost({ id: uuidv4(), author_id: req.user.id, title: sanitizeHtml(title), body: sanitizeHtml(body || title), category: category || 'general' });
-            return res.status(201).json({ post });
+            return res.status(201).json({ post: publicEntry(post) });
         }
 
-        const user = db.prepare('SELECT name, nationality FROM users WHERE id = ?').get(req.user.id);
         const id = uuidv4();
 
         db.prepare(`
             INSERT INTO community_posts (id, author_id, author_name, author_nationality, title, body, category)
             VALUES (?, ?, ?, ?, ?, ?, ?)
-        `).run(id, req.user.id, user.name, user.nationality, sanitizeHtml(title), sanitizeHtml(body || title), category || 'general');
+        `).run(id, req.user.id, 'Anonymous learner', null, sanitizeHtml(title), sanitizeHtml(body || title), category || 'general');
 
         const post = db.prepare('SELECT * FROM community_posts WHERE id = ?').get(id);
         post.replies = [];
-        res.status(201).json({ post });
+        res.status(201).json({ post: publicEntry(post) });
     } catch (err) {
         res.status(err.status || 500).json({ error: err.status === 503 ? 'Persistent database is temporarily unavailable.' : 'Failed to create post.' });
     }
@@ -93,25 +98,24 @@ router.post('/posts/:id/reply', authenticateToken, async (req, res) => {
         }
 
         if (durableDb) {
-            const post = await durableDb.one('SELECT id FROM community_posts WHERE id = $1', [req.params.id]);
+            const post = await durableDb.one('SELECT id FROM community_posts WHERE id = $1 AND is_demo_data = 0', [req.params.id]);
             if (!post) return res.status(404).json({ error: 'Post not found.' });
             const reply = await durableDb.createReply({ id: uuidv4(), post_id: req.params.id, author_id: req.user.id, body: sanitizeHtml(body) });
-            return res.status(201).json({ reply });
+            return res.status(201).json({ reply: publicEntry(reply) });
         }
 
-        const post = db.prepare('SELECT id FROM community_posts WHERE id = ?').get(req.params.id);
+        const post = db.prepare('SELECT id FROM community_posts WHERE id = ? AND is_demo_data = 0').get(req.params.id);
         if (!post) return res.status(404).json({ error: 'Post not found.' });
 
-        const user = db.prepare('SELECT name, nationality FROM users WHERE id = ?').get(req.user.id);
         const id = uuidv4();
 
         db.prepare(`
             INSERT INTO post_replies (id, post_id, author_id, author_name, author_nationality, body)
             VALUES (?, ?, ?, ?, ?, ?)
-        `).run(id, req.params.id, req.user.id, user.name, user.nationality, sanitizeHtml(body));
+        `).run(id, req.params.id, req.user.id, 'Anonymous learner', null, sanitizeHtml(body));
 
         const reply = db.prepare('SELECT * FROM post_replies WHERE id = ?').get(id);
-        res.status(201).json({ reply });
+        res.status(201).json({ reply: publicEntry(reply) });
     } catch (err) {
         res.status(err.status || 500).json({ error: err.status === 503 ? 'Persistent database is temporarily unavailable.' : 'Failed to submit reply.' });
     }
@@ -125,12 +129,12 @@ router.get('/reviews', async (req, res) => {
         if (durableDb) {
             const reviews = await durableDb.getReviews();
             const total = await durableDb.getReviewSummary();
-            return res.json({ reviews, total_count: total.count, average_rating: total.avg_rating ? parseFloat(Number(total.avg_rating).toFixed(1)) : 0 });
+            return res.json({ reviews: reviews.map(publicEntry), total_count: total.count, average_rating: total.avg_rating ? parseFloat(Number(total.avg_rating).toFixed(1)) : 0 });
         }
         const reviews = db.prepare('SELECT * FROM reviews WHERE is_demo_data = 0 ORDER BY created_at DESC LIMIT 50').all();
         const total = db.prepare('SELECT COUNT(*) as count, AVG(rating) as avg_rating FROM reviews WHERE is_demo_data = 0').get();
 
-        res.json({ reviews, total_count: total.count, average_rating: total.avg_rating ? parseFloat(total.avg_rating.toFixed(1)) : 0 });
+        res.json({ reviews: reviews.map(publicEntry), total_count: total.count, average_rating: total.avg_rating ? parseFloat(total.avg_rating.toFixed(1)) : 0 });
     } catch (err) {
         res.status(err.status || 500).json({ error: err.status === 503 ? 'Persistent database is temporarily unavailable.' : 'Failed to load reviews.' });
     }
@@ -152,19 +156,18 @@ router.post('/reviews', authenticateToken, async (req, res) => {
 
         if (durableDb) {
             const review = await durableDb.createReview({ id: uuidv4(), author_id: req.user.id, rating, help_text: sanitizeHtml(help_text), improvement_text: sanitizeHtml(improvement_text || '') });
-            return res.status(201).json({ review });
+            return res.status(201).json({ review: publicEntry(review) });
         }
 
-        const user = db.prepare('SELECT name, nationality FROM users WHERE id = ?').get(req.user.id);
         const id = uuidv4();
 
         db.prepare(`
             INSERT INTO reviews (id, author_id, author_name, author_nationality, rating, help_text, improvement_text)
             VALUES (?, ?, ?, ?, ?, ?, ?)
-        `).run(id, req.user.id, user.name, user.nationality, rating, sanitizeHtml(help_text), sanitizeHtml(improvement_text || ''));
+        `).run(id, req.user.id, 'Anonymous learner', null, rating, sanitizeHtml(help_text), sanitizeHtml(improvement_text || ''));
 
         const review = db.prepare('SELECT * FROM reviews WHERE id = ?').get(id);
-        res.status(201).json({ review });
+        res.status(201).json({ review: publicEntry(review) });
     } catch (err) {
         res.status(err.status || 500).json({ error: err.status === 503 ? 'Persistent database is temporarily unavailable.' : 'Failed to submit review.' });
     }

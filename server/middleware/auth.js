@@ -4,6 +4,7 @@
 const jwt = require('jsonwebtoken');
 
 const JWT_SECRET = process.env.JWT_SECRET;
+const SESSION_VERSION = 2;
 const ADMIN_AUTHORIZED_EMAIL = 'saleem19982003@gmail.com';
 
 if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
@@ -13,10 +14,16 @@ if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
 function generateToken(user) {
     if (!JWT_SECRET) throw new Error('JWT_SECRET is not configured.');
     return jwt.sign(
-        { id: user.id, email: user.email, role: user.role, name: user.name },
+        { id: user.id, email: user.email, role: user.role, name: user.name, sessionVersion: SESSION_VERSION },
         JWT_SECRET,
         { expiresIn: '7d' }
     );
+}
+
+function verifySession(token) {
+    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
+    if (decoded.sessionVersion !== SESSION_VERSION) throw new Error('Session must be renewed.');
+    return decoded;
 }
 
 function authenticateToken(req, res, next) {
@@ -31,7 +38,7 @@ function authenticateToken(req, res, next) {
     }
 
     try {
-        const decoded = jwt.verify(token, JWT_SECRET);
+        const decoded = verifySession(token);
         req.user = decoded;
         next();
     } catch (err) {
@@ -46,7 +53,7 @@ function optionalAuth(req, res, next) {
 
     if (token && JWT_SECRET) {
         try {
-            const decoded = jwt.verify(token, JWT_SECRET);
+            const decoded = verifySession(token);
             req.user = decoded;
         } catch (err) {
             // Token invalid, continue without user
@@ -56,13 +63,30 @@ function optionalAuth(req, res, next) {
 }
 
 function requireAdmin(req, res, next) {
-    if (!req.user || (req.user.role !== 'admin' && req.user.email !== ADMIN_AUTHORIZED_EMAIL)) {
+    if (req.user?.role !== 'admin') {
         return res.status(403).json({ error: 'Admin access required.' });
     }
     next();
 }
 
-function requireAdminEmail(req, res, next) {
+async function verifySupabaseUser(token) {
+    const url = process.env.SUPABASE_URL;
+    const apiKey = process.env.SUPABASE_ANON_KEY;
+    if (!token || !url || !apiKey) return null;
+
+    try {
+        const response = await fetch(new URL('/auth/v1/user', url), {
+            headers: { apikey: apiKey, Authorization: `Bearer ${token}` },
+            redirect: 'error',
+            signal: AbortSignal.timeout(5000),
+        });
+        return response.ok ? await response.json() : null;
+    } catch {
+        return null;
+    }
+}
+
+async function requireAdminEmail(req, res, next) {
     const authHeader = req.headers['authorization'];
     const token = authHeader && authHeader.split(' ')[1];
 
@@ -70,48 +94,42 @@ function requireAdminEmail(req, res, next) {
         return res.status(401).json({ error: 'Admin authentication required.' });
     }
 
-    let decoded = null;
-
-    // 1. Try SUPABASE_JWT_SECRET or JWT_SECRET or SUPABASE_ANON_KEY
-    const secrets = [process.env.SUPABASE_JWT_SECRET, JWT_SECRET, process.env.SUPABASE_ANON_KEY].filter(Boolean);
-    for (const secret of secrets) {
+    let user;
+    let local = false;
+    if (JWT_SECRET) {
         try {
-            decoded = jwt.verify(token, secret);
-            if (decoded) break;
-        } catch (e) {}
+            user = verifySession(token);
+            local = true;
+        } catch {
+            // Supabase access tokens are verified by Supabase Auth below.
+        }
     }
 
-    // 2. Fallback decode if token is from Supabase Auth provider
-    if (!decoded) {
-        try {
-            decoded = jwt.decode(token);
-        } catch (e) {}
+    if (!user) {
+        const verified = await verifySupabaseUser(token);
+        if (verified?.id && verified.email_confirmed_at && !verified.is_anonymous) user = verified;
     }
 
-    if (!decoded || (!decoded.email && !decoded.user_metadata?.email)) {
+    if (!user?.email) {
         return res.status(401).json({ error: 'Invalid or expired administrator token.' });
     }
 
-    if (decoded.exp && decoded.exp < Math.floor(Date.now() / 1000)) {
-        return res.status(401).json({ error: 'Expired administrator token.' });
-    }
-
-    const email = (decoded.email || decoded.user_metadata?.email || '').toLowerCase().trim();
-    if (email !== ADMIN_AUTHORIZED_EMAIL) {
+    const email = user.email.toLowerCase().trim();
+    if (email !== ADMIN_AUTHORIZED_EMAIL || (local && user.role !== 'admin')) {
         return res.status(403).json({ error: 'Forbidden: Access restricted strictly to authorized administrator.' });
     }
 
     req.user = {
-        id: decoded.sub || decoded.id,
+        id: user.sub || user.id,
         email: email,
         role: 'admin',
-        name: decoded.user_metadata?.name || 'Saleem Admin'
+        name: user.name || user.user_metadata?.name || 'Saleem Admin'
     };
     next();
 }
 
 function requireModeratorOrAdmin(req, res, next) {
-    if (!req.user || (req.user.role !== 'admin' && req.user.role !== 'moderator' && req.user.email !== ADMIN_AUTHORIZED_EMAIL)) {
+    if (req.user?.role !== 'admin' && req.user?.role !== 'moderator') {
         return res.status(403).json({ error: 'Moderator or admin access required.' });
     }
     next();
@@ -123,6 +141,7 @@ module.exports = {
     optionalAuth,
     requireAdmin,
     requireAdminEmail,
+    verifySupabaseUser,
     requireModeratorOrAdmin,
     ADMIN_AUTHORIZED_EMAIL,
     JWT_SECRET
