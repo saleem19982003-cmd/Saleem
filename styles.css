@@ -2917,3 +2917,59 @@ textarea::placeholder {
     }
 }
 
+
+
+.learning-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.learning-tools {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.learning-tools summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.learning-tools details[open] summary {
+    margin-bottom: 1rem;
+}
+
+.learning-tools label {
+    display: block;
+    margin-bottom: 0.5rem;
+}
+
+.learning-tools .form-control {
+    width: 100%;
+    margin-bottom: 0.75rem;
+}
+
+.learning-phrase-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 0.75rem;
+}
+
+.duolingo-snake-node {
+    font: inherit;
+    transform: translateX(var(--lesson-offset, 0px));
+}
+
+@media (max-width: 480px) {
+    .duolingo-snake-node {
+        transform: none;
+    }
+}
+
+.duolingo-snake-node:focus-visible {
+    outline: 3px solid var(--warm-sand);
+    outline-offset: 4px;
+}

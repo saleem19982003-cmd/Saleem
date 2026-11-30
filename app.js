@@ -1033,6 +1033,7 @@ document.addEventListener('DOMContentLoaded', () => {
         window.setTimeout(() => {
             if (typeof renderDuolingoSnakePath === 'function') renderDuolingoSnakePath();
             if (typeof updateLocalLearningStats === 'function') updateLocalLearningStats();
+            renderPhrasesLibraryUI('all', document.getElementById('phrase-library-search')?.value || '');
             if (document.getElementById('institutions-directory-grid')) {
                 if (typeof renderInstitutionsDirectoryUI === 'function') renderInstitutionsDirectoryUI('all', '');
             }
@@ -2322,153 +2323,30 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnTranslate) {
         btnTranslate.addEventListener('click', async () => {
             const text = translateInput.value.trim();
-            if (!text) return;
-
-            const primaryLanguage = getSelectedLanguage();
-            const srcLang = primaryLanguage;
-            const tgtLang = 'ar_eg';
-
-            translateOutput.innerHTML = `<p><i class="fa-solid fa-spinner fa-spin"></i> ${escapeHtml(getLanguageRuntimeText('translationUnavailable'))}</p>`;
-
-            // Local Dialect Expressions Dictionary Lookup (Zero Latency)
-            const lowerKey = text.toLowerCase().trim();
-            const dialectLookup = {
-                "خلصانه بشياكه يعم": { res: "It's a deal gracefully, my friend! / Settled in style, man!", note: "Cultural Nuance: Popular Egyptian slang used to gracefully finalize an agreement or deal." },
-                "خلصانه بشياكه": { res: "It's a deal in style! / Settled gracefully!", note: "Cultural Nuance: Popular Egyptian slang expression meaning deal agreed or settled nicely." },
-                "خلصانه": { res: "It's a deal! / Settled! / Done!", note: "Cultural Nuance: Common Egyptian slang for deal, finished, or agreed." },
-                "قشطة": { res: "Awesome! / Perfectly fine!", note: "Cultural Nuance: Popular Egyptian expression meaning awesome or totally fine." },
-                "قشطة وزي الفل": { res: "Awesome and super fine!", note: "Cultural Nuance: Egyptian expression meaning everything is great." },
-                "على جنب يا اسطى": { res: "Pull over here driver, please!", note: "Cultural Nuance: Essential Egyptian phrase used in taxis and microbuses." },
-                "تسلم إيدك": { res: "Well done! / Great job!", note: "Cultural Nuance: Traditional Egyptian blessing praising great work or cooking." },
-                "عاشت إيدك": { res: "Well done! / Great performance!", note: "Cultural Nuance: Expression praising good work or skill." },
-                "بكم ده": { res: "How much is this?", note: "Cultural Nuance: Standard Egyptian market bargaining phrase." },
-                "ده بكام": { res: "How much is this?", note: "Cultural Nuance: Standard Egyptian shopping question." },
-                "ملخبط": { res: "Mixed up / confused", note: "Egyptian word for disorganized or confused." },
-                "معقول": { res: "Really? / Is it possible?", note: "Egyptian rhetorical question expressing surprise." }
-            };
-
-            for (const pattern in dialectLookup) {
-                if (primaryLanguage !== 'en') break;
-                if (lowerKey.includes(pattern)) {
-                    const match = dialectLookup[pattern];
-                    translateOutput.innerHTML = `
-                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
-                            <span class="tag" style="border-color: var(--emerald); color: var(--emerald);"><i class="fa-solid fa-circle-check"></i> ${escapeHtml(getLanguageRuntimeText('egyptianArabicOnly'))}</span>
-                            <button class="btn btn-primary" id="btn-speak-output" style="padding: 6px 14px; font-size: 12px;">
-                                <i class="fa-solid fa-volume-high"></i> Listen Egyptian Audio
-                            </button>
-                        </div>
-                        <h3 style="color: var(--warm-sand); font-size: 20px; line-height: 1.5;">${match.res}</h3>
-                        <p style="margin-top: 10px; font-size: 13px; color: var(--text-muted);"><i class="fa-solid fa-lightbulb text-gold"></i> ${match.note}</p>
-                    `;
-                    const btnSpeak = document.getElementById('btn-speak-output');
-                    if (btnSpeak) btnSpeak.addEventListener('click', () => speakText(text, 'ar-EG'));
-                    saveTranslationHistory(text, match.res);
-                    return;
-                }
+            if (!text) {
+                translateInput.focus();
+                return;
             }
 
+            const primaryLanguage = getSelectedLanguage();
+            btnTranslate.disabled = true;
+            translateOutput.textContent = getLanguageRuntimeText('loadingDataset');
             try {
                 const data = await API.fetch('/ai/translate', {
                     method: 'POST',
-                    body: JSON.stringify({
-                        text,
-                        primary_language: primaryLanguage,
-                        source_lang: srcLang,
-                        target_lang: tgtLang
-                    })
+                    body: JSON.stringify({ text, primary_language: primaryLanguage, source_lang: primaryLanguage, target_lang: 'ar_eg' })
                 });
-
-                if (data && data.translation && data.source !== 'fallback') {
-                    const translationText = formatTrustedText(data.translation);
-                    
-                    translateOutput.innerHTML = `
-                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
-                            <span class="tag" style="border-color: var(--emerald); color: var(--emerald);"><i class="fa-solid fa-circle-check"></i> ${escapeHtml(getUiTranslation('sectionAi'))}</span>
-                            <button class="btn btn-primary" id="btn-speak-output" style="padding: 6px 14px; font-size: 12px;">
-                                <i class="fa-solid fa-volume-high"></i> ${escapeHtml(getUiTranslation('chatTutor'))}
-                            </button>
-                        </div>
-                        <div style="font-size: 16px; color: var(--text-light); line-height: 1.6;">${translationText}</div>
-                        <p style="margin-top: 14px; font-size: 12px; color: var(--emerald); display: flex; align-items: center; gap: 6px;">
-                            <i class="fa-solid fa-bolt text-gold"></i> ${escapeHtml(getUiTranslation('sectionAi'))}
-                        </p>
-                    `;
-
-                    const btnSpeak = document.getElementById('btn-speak-output');
-                    if (btnSpeak) btnSpeak.addEventListener('click', () => speakText(data.translation, 'ar-EG'));
-                    saveTranslationHistory(text, data.translation);
+                if (!data?.translation || data.source === 'fallback') {
+                    translateOutput.textContent = getLanguageRuntimeText('translationUnavailable');
                     return;
                 }
-            } catch (err) {
-                console.warn('Backend translation route offline/fallback active:', err);
+                translateOutput.innerHTML = `<div>${formatTrustedText(data.translation)}</div>`;
+                saveTranslationHistory(text, data.translation);
+            } catch (error) {
+                translateOutput.textContent = getLanguageRuntimeText('translationUnavailable');
+            } finally {
+                btnTranslate.disabled = false;
             }
-
-            translateOutput.innerHTML = `
-                <h3 style="color: var(--warm-sand); font-size: 20px;">${escapeHtml(text)}</h3>
-                <p style="margin-top: 10px; font-size: 13px; color: var(--coral);"><i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(getLanguageRuntimeText('translationUnavailable'))}</p>
-            `;
-            saveTranslationHistory(text, text);
-            return;
-
-            // Provider calls stay server-side; direct browser provider calls are disabled.
-            const providerKeyDisabled = "";
-            try {
-                const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-                    method: "POST",
-                    headers: {
-                        "Authorization": `Bearer ${providerKeyDisabled}`,
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        model: "llama-3.3-70b-versatile",
-                        messages: [
-                            {
-                                role: "system",
-                                content: `You are an expert Egyptian dialect translator. NEVER translate Egyptian Arabic slang literally into English word-for-word (e.g. 'خلصانة بشياكة يعم' means 'It is a deal in style, my friend!', NOT 'His salvation with sheaves').
-
-Provide:
-1. Clear, natural translation
-2. Phonetic pronunciation guide if translating into Arabic
-3. A brief cultural note.`
-                            },
-                            { role: "user", content: `Translate from ${srcLang} to ${tgtLang}: "${text}"` }
-                        ],
-                        temperature: 0.3,
-                        max_tokens: 512
-                    })
-                });
-
-                if (res.ok) {
-                    const groqData = await res.json();
-                    let aiReply = groqData.choices?.[0]?.message?.content?.trim();
-                    if (aiReply) {
-                        aiReply = aiReply.replace(/<think>[\s\S]*?<\/think>/gi, '').trim().replace(/\n/g, '<br>');
-                        translateOutput.innerHTML = `
-                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
-                                <span class="tag" style="border-color: var(--emerald); color: var(--emerald);"><i class="fa-solid fa-circle-check"></i> Saleem AI Dialect Translator</span>
-                                <button class="btn btn-primary" id="btn-speak-output" style="padding: 6px 14px; font-size: 12px;">
-                                    <i class="fa-solid fa-volume-high"></i> ${escapeHtml(getUiTranslation('chatTutor'))}
-                                </button>
-                            </div>
-                            <div style="font-size: 16px; color: var(--text-light); line-height: 1.6;">${aiReply}</div>
-                        `;
-                        const btnSpeak = document.getElementById('btn-speak-output');
-                        if (btnSpeak) btnSpeak.addEventListener('click', () => speakText(text, 'ar-EG'));
-                        saveTranslationHistory(text, aiReply);
-                        return;
-                    }
-                }
-            } catch (e) {
-                console.warn('Direct Groq LLM translation failed:', e);
-            }
-
-            // Fallback
-            translateOutput.innerHTML = `
-                <h3 style="color: var(--warm-sand); font-size: 20px;">${escapeHtml(getLanguageRuntimeText('languagePair'))}: ${text}</h3>
-                <p style="margin-top: 10px; font-size: 13px; color: var(--emerald);"><i class="fa-solid fa-circle-check"></i> ${escapeHtml(getLanguageRuntimeText('translationUnavailable'))}</p>
-            `;
-            saveTranslationHistory(text, text);
         });
     }
 
@@ -2879,6 +2757,7 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
             filtered = filtered.filter(p => p.eg.toLowerCase().includes(q) || (lang === 'en' ? p.en.toLowerCase().includes(q) : Boolean(p[`translation_${lang}`]) && p[`translation_${lang}`].toLowerCase().includes(q)));
         }
 
+        if (!filtered.length) phrasesGrid.textContent = learningControlText('empty');
         filtered.forEach(item => {
             const card = document.createElement('div');
             card.className = 'card';
@@ -2887,7 +2766,6 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
             card.style.background = 'var(--bg-dark)';
             card.style.border = '1px solid var(--glass-border)';
 
-            const safeEg = item.eg.replace(/'/g, "\\'");
             const selectedLanguage = getSelectedLanguage();
             const selectedPhraseTranslation = selectedLanguage === 'en'
                 ? item.en
@@ -2907,13 +2785,14 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
             card.innerHTML = `
                 <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 6px;">
                     <span class="tag" style="font-size: 9px; padding: 2px 6px; border-color: var(--warm-sand); color: var(--warm-sand);">${escapeHtml(localizedCategory)} · ${escapeHtml(localizedLevel)}</span>
-                    <button class="icon-btn" onclick="speakText('${safeEg}', 'ar-EG')" title="Listen Egyptian Audio" style="padding: 4px;">
+                    <button class="icon-btn" type="button" aria-label="${escapeHtml(item.eg)}" style="padding: 4px;">
                         <i class="fa-solid fa-volume-high" style="color: var(--warm-sand); font-size: 13px;"></i>
                     </button>
                 </div>
                 <strong style="font-size: 15px; color: #fff; display: block; margin-bottom: 4px;">${escapeHtml(item.eg)}</strong>
                 ${selectedPhraseTranslation ? `<p style="font-size: 12px; color: var(--emerald); margin: 0; line-height: 1.4;">${escapeHtml(selectedPhraseTranslation)}</p>` : ''}
             `;
+            card.querySelector('button').addEventListener('click', () => speakText(item.eg, 'ar-EG'));
             phrasesGrid.appendChild(card);
         });
     }
@@ -2947,11 +2826,40 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
     // -------------------------------------------------------------
     let currentTrack = 'dialect'; // 'dialect' or 'culture'
     let cultureLessonsData = [];
-    let dialectLessons600 = [];
+    const cultureReviewOrigins = new Map();
+    const culturePrerequisites = new Map();
+    const dialectLessons600 = [];
+    const dialectUnits = new Map();
+    const lessonUnitSize = 15;
+    let dialectTotal = 0;
     let currentLessonOffset = 1;
     const learningDataState = { dialect: 'loading', culture: 'loading' };
 
+    function learningControlText(key) {
+        const labels = {
+            en: { review: 'Review', retry: 'Try again', resume: 'Continue learning', previous: 'Previous unit', next: 'Next unit', lesson: 'Lesson number', completed: 'Completed', active: 'Available', locked: 'Locked', correct: 'Correct', incorrect: 'Incorrect', tryAgain: 'Try another answer', phrases: 'Egyptian phrase library', search: 'Search phrases', translate: 'Text to translate into Egyptian Arabic', empty: 'No matching phrases' },
+            ar: { review: 'مراجعة', retry: 'حاول مرة أخرى', resume: 'تابع التعلّم', previous: 'الوحدة السابقة', next: 'الوحدة التالية', lesson: 'رقم الدرس', completed: 'مكتمل', active: 'متاح', locked: 'مغلق', correct: 'إجابة صحيحة', incorrect: 'إجابة غير صحيحة', tryAgain: 'جرّب إجابة أخرى', phrases: 'مكتبة العبارات المصرية', search: 'ابحث عن عبارة', translate: 'النص المراد ترجمته إلى اللهجة المصرية', empty: 'لا توجد عبارات مطابقة' },
+            fr: { review: 'Révision', retry: 'Réessayer', resume: 'Reprendre', previous: 'Unité précédente', next: 'Unité suivante', lesson: 'Numéro de la leçon', completed: 'Terminée', active: 'Disponible', locked: 'Verrouillée', correct: 'Bonne réponse', incorrect: 'Réponse incorrecte', tryAgain: 'Essayez une autre réponse', phrases: 'Expressions égyptiennes', search: 'Rechercher une expression', translate: 'Texte à traduire en arabe égyptien', empty: 'Aucune expression trouvée' },
+            am: { review: 'ክለሳ', retry: 'ደግመው ይሞክሩ', resume: 'መማር ይቀጥሉ', previous: 'ያለፈው ክፍል', next: 'ቀጣዩ ክፍል', lesson: 'የትምህርት ቁጥር', completed: 'ተጠናቋል', active: 'ይገኛል', locked: 'ተቆልፏል', correct: 'ትክክል', incorrect: 'ስህተት', tryAgain: 'ሌላ መልስ ይሞክሩ', phrases: 'የግብፅ ሐረጎች', search: 'ሐረጎችን ፈልጉ', translate: 'ወደ ግብፅ አረብኛ የሚተረጎም ጽሑፍ', empty: 'ተዛማጅ ሐረግ የለም' },
+            so: { review: 'Dib-u-eegis', retry: 'Mar kale isku day', resume: 'Sii wad barashada', previous: 'Qaybtii hore', next: 'Qaybta xigta', lesson: 'Lambarka casharka', completed: 'La dhammeeyay', active: 'La heli karo', locked: 'Xiran', correct: 'Sax', incorrect: 'Khalad', tryAgain: 'Isku day jawaab kale', phrases: 'Weedhaha Masaarida', search: 'Raadi weedho', translate: 'Qoraalka loo turjumayo Carabiga Masar', empty: 'Weedho ku habboon lama helin' },
+            ti: { review: 'ምኽላስ', retry: 'እንደገና ፈትን', resume: 'ምምሃር ቀጽል', previous: 'ዝሓለፈ ክፋል', next: 'ቀጻሊ ክፋል', lesson: 'ቁጽሪ ትምህርቲ', completed: 'ተዛዚሙ', active: 'ይርከብ', locked: 'ተዓጽዩ', correct: 'ቅኑዕ', incorrect: 'ጌጋ', tryAgain: 'ካልእ መልሲ ፈትን', phrases: 'ሓረጋት ግብጺ', search: 'ሓረጋት ድለ', translate: 'ናብ ዓረብኛ ግብጺ ዝትርጎም ጽሑፍ', empty: 'ዝሰማማዕ ሓረግ የለን' },
+            sw: { review: 'Marudio', retry: 'Jaribu tena', resume: 'Endelea kujifunza', previous: 'Sehemu iliyotangulia', next: 'Sehemu inayofuata', lesson: 'Nambari ya somo', completed: 'Limekamilika', active: 'Linapatikana', locked: 'Limefungwa', correct: 'Sahihi', incorrect: 'Si sahihi', tryAgain: 'Jaribu jibu lingine', phrases: 'Misemo ya Misri', search: 'Tafuta misemo', translate: 'Maandishi ya kutafsiri kwa Kiarabu cha Misri', empty: 'Hakuna misemo inayolingana' },
+            ha: { review: 'Bita', retry: 'Sake gwadawa', resume: 'Ci gaba da koyo', previous: 'Sashen da ya gabata', next: 'Sashe na gaba', lesson: 'Lambar darasi', completed: 'An kammala', active: 'Akwai', locked: 'A kulle', correct: 'Daidai', incorrect: 'Ba daidai ba', tryAgain: 'Gwada wata amsa', phrases: 'Jimlolin Masar', search: 'Nemo jimloli', translate: 'Rubutun da za a fassara zuwa Larabcin Masar', empty: 'Ba a sami jimla ba' },
+            om: { review: 'Irra-deebii', retry: 'Irra deebi’ii yaali', resume: 'Barachuu itti fufi', previous: 'Kutaa darbe', next: 'Kutaa itti aanu', lesson: 'Lakkoofsa barnootaa', completed: 'Xumurame', active: 'Ni argama', locked: 'Cufame', correct: 'Sirrii', incorrect: 'Dogoggora', tryAgain: 'Deebii biraa yaali', phrases: 'Gaaleewwan Masrii', search: 'Gaaleewwan barbaadi', translate: 'Barruu gara Arabiffa Masriitti hiikamu', empty: 'Gaaleen walsimu hin jiru' },
+        };
+        return labels[getSelectedLanguage()][key];
+    }
+
     function updateLearningDatasetUI() {
+        const controls = {
+            'btn-continue-learning': 'resume', 'btn-previous-unit': 'previous', 'btn-next-unit': 'next',
+            'phrase-library-title': 'phrases', 'phrase-library-search-label': 'search', 'translate-input-label': 'translate',
+        };
+        Object.entries(controls).forEach(([id, key]) => {
+            const element = document.getElementById(id);
+            if (element) element.textContent = learningControlText(key);
+        });
+        document.getElementById('lesson-jump-input')?.setAttribute('aria-label', learningControlText('lesson'));
         const dialectCount = document.getElementById('dialect-lessons-count');
         const cultureCount = document.getElementById('culture-lessons-count');
         const cultureStatus = document.getElementById('culture-track-status');
@@ -2959,19 +2867,22 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
         const dialectLabel = document.getElementById('track-dialect-label');
         const cultureLabel = document.getElementById('track-culture-label');
         const streakLabel = document.getElementById('user-streak-label');
-        const dialectTotal = dialectLessons600.length;
+
         const cultureTotal = cultureLessonsData.length;
 
         if (dialectCount) dialectCount.textContent = dialectTotal || 'Unavailable';
         if (cultureCount) cultureCount.textContent = cultureTotal || 'Unavailable';
         if (jumpInput) jumpInput.max = currentTrack === 'dialect' ? dialectTotal : cultureTotal;
         if (dialectLabel) dialectLabel.innerHTML = `${escapeHtml(getLanguageRuntimeText('trackDialect'))} (${dialectTotal || '—'} ${escapeHtml(getLanguageRuntimeText('lessonsLabel', getSelectedLanguage()))})`;
-        if (cultureLabel) cultureLabel.innerHTML = `${escapeHtml(getLanguageRuntimeText('trackCulture'))} (${cultureTotal || '—'} ${escapeHtml(getLanguageRuntimeText('lessonsLabel', getSelectedLanguage()))})`;
+        if (cultureLabel) {
+            const count = cultureTotal - cultureReviewOrigins.size;
+            cultureLabel.textContent = `${getLanguageRuntimeText('trackCulture')} (${count || '—'} ${getLanguageRuntimeText('lessonsLabel')})`;
+        }
         if (streakLabel) streakLabel.textContent = getLanguageRuntimeText('daysLabel');
         if (cultureStatus) {
             cultureStatus.innerHTML = cultureTotal
                 ? `<i class="fa-solid fa-database"></i> ${escapeHtml(getLanguageRuntimeText('datasetAvailable'))}`
-                : `<i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(getLanguageRuntimeText('datasetUnavailable'))}`;
+                : escapeHtml(getLanguageRuntimeText(learningDataState.culture === 'unavailable' ? 'datasetUnavailable' : 'loadingDataset'));
             cultureStatus.style.borderColor = cultureTotal ? 'var(--emerald)' : 'var(--coral)';
             cultureStatus.style.color = cultureTotal ? 'var(--emerald)' : 'var(--coral)';
         }
@@ -2979,69 +2890,129 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
         if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-route text-gold"></i> <span>${escapeHtml(getLearningTrackTitle(currentTrack))}</span>`;
     }
 
-    async function loadLearningDataset(path, key) {
-        try {
-            const data = await fetchLearningDatasetJson(path, 'lessons');
-            if (!data || !Array.isArray(data.lessons) || data.lessons.length === 0) {
-                throw new Error(`Dataset contains no valid lessons: ${path}`);
-            }
-            if (key === 'dialect') dialectLessons600 = data.lessons;
-            else cultureLessonsData = data.lessons;
-            learningDataState[key] = 'ready';
-            updateLearningDatasetUI();
-            renderDuolingoSnakePath();
-            console.log(`Loaded ${data.lessons.length} ${key} lessons from ${path}.`);
-        } catch (e) {
-            learningDataState[key] = 'unavailable';
-            updateLearningDatasetUI();
-            renderDuolingoSnakePath();
-            console.warn(`Failed to load ${path}:`, e?.message || e);
-        }
+    function getTrackTotal(track = currentTrack) {
+        return track === 'dialect' ? dialectTotal : cultureLessonsData.length;
     }
 
-    loadLearningDataset('/data/dialect_lessons_600.json', 'dialect');
-    loadLearningDataset('/data/culture_lessons_100.json', 'culture');
+    function nextLesson(track) {
+        const completed = track === 'dialect' ? getCompletedDialectLessons() : getCompletedCultureLessons();
+        if (track === 'culture' && cultureLessonsData.length) {
+            return cultureLessonsData.find(lesson => !cultureReviewOrigins.has(lesson.id) && !completed.includes(lesson.id))?.id;
+        }
+        let id = 1;
+        const total = getTrackTotal(track);
+        while (id < total && completed.includes(id)) id++;
+        return id;
+    }
 
-    // Jump to Lesson Listener
+    async function showLessonUnit(track, id) {
+        currentLessonOffset = id;
+        const unit = Math.ceil(id / lessonUnitSize);
+        learningDataState[track] = 'loading';
+        renderDuolingoSnakePath();
+        try {
+            if (track === 'dialect') {
+                if (!dialectUnits.has(unit)) {
+                    const data = await fetchLearningDatasetJson(`/api/lessons/dialect-unit/${unit}`, 'lessons');
+                    dialectTotal = data.total;
+                    if (!dialectUnits.has(unit)) {
+                        dialectUnits.set(unit, data.lessons);
+                        dialectLessons600.push(...data.lessons);
+                    }
+                }
+            } else if (!cultureLessonsData.length) {
+                const data = await fetchLearningDatasetJson('/data/culture_lessons_100.json', 'lessons');
+                cultureLessonsData = data.lessons;
+                const firstAppearance = new Map();
+                let previousCoreLesson = 0;
+                cultureLessonsData.forEach(lesson => {
+                    const practice = lesson.practice_test.map(({ question, options, answer }) => [question, options, answer]);
+                    const key = JSON.stringify([lesson.story_ar, practice]);
+                    const original = firstAppearance.get(key);
+                    culturePrerequisites.set(lesson.id, original || previousCoreLesson);
+                    if (original) {
+                        cultureReviewOrigins.set(lesson.id, original);
+                    } else {
+                        firstAppearance.set(key, lesson.id);
+                        previousCoreLesson = lesson.id;
+                    }
+                });
+            }
+        } catch (error) {
+            console.warn('Unable to load lesson unit:', error.message);
+        }
+        if (currentTrack !== track || currentLessonOffset !== id) return;
+        learningDataState[track] = (track === 'culture' ? cultureLessonsData.length : dialectUnits.has(unit))
+            ? 'ready' : 'unavailable';
+        renderDuolingoSnakePath();
+    }
+
     const btnJump = document.getElementById('btn-jump-lesson');
     const inputJump = document.getElementById('lesson-jump-input');
-    if (btnJump && inputJump) {
-        btnJump.addEventListener('click', () => {
-            const targetLesson = parseInt(inputJump.value);
-            const maxLesson = currentTrack === 'dialect' ? dialectLessons600.length : cultureLessonsData.length;
-            if (targetLesson >= 1 && targetLesson <= maxLesson) {
-                currentLessonOffset = targetLesson;
-                renderDuolingoSnakePath();
+    const jumpStatus = document.getElementById('lesson-jump-status');
+    const continueLearning = document.getElementById('btn-continue-learning');
+    const previousUnit = document.getElementById('btn-previous-unit');
+    const nextUnit = document.getElementById('btn-next-unit');
+    previousUnit?.addEventListener('click', () => showLessonUnit(currentTrack, (Math.ceil(currentLessonOffset / lessonUnitSize) - 2) * lessonUnitSize + 1));
+    nextUnit?.addEventListener('click', () => showLessonUnit(currentTrack, Math.ceil(currentLessonOffset / lessonUnitSize) * lessonUnitSize + 1));
+    const btnTrackDialect = document.getElementById('btn-track-dialect');
+    const btnTrackCulture = document.getElementById('btn-track-culture');
+
+    function jumpToLesson() {
+        const lesson = Number(inputJump.value);
+        const total = getTrackTotal();
+        if (!Number.isInteger(lesson) || lesson < 1 || lesson > total) {
+            jumpStatus.textContent = `${learningControlText('lesson')}: 1–${total}`;
+            inputJump.setAttribute('aria-invalid', 'true');
+            inputJump.focus();
+            return;
+        }
+        inputJump.removeAttribute('aria-invalid');
+        jumpStatus.textContent = '';
+        const track = currentTrack;
+        showLessonUnit(track, lesson).then(() => {
+            if (currentTrack === track && inputJump.valueAsNumber === lesson) {
+                document.querySelector(`[data-lesson-id="${lesson}"]`)?.focus();
             }
         });
     }
 
-    // Track Switcher Buttons
-    const btnTrackDialect = document.getElementById('btn-track-dialect');
-    const btnTrackCulture = document.getElementById('btn-track-culture');
-    const trackTitle = document.getElementById('current-track-title');
+    btnJump?.addEventListener('click', jumpToLesson);
+    inputJump?.addEventListener('keydown', event => {
+        if (event.key === 'Enter') jumpToLesson();
+    });
+    continueLearning?.addEventListener('click', async () => {
+        const track = currentTrack;
+        const lesson = nextLesson(track);
+        if (!lesson) return;
+        await showLessonUnit(track, lesson);
+        if (currentTrack === track && currentLessonOffset === lesson && learningDataState[track] === 'ready') {
+            document.querySelector(`[data-lesson-id="${lesson}"]`)?.click();
+        }
+    });
 
-    if (btnTrackDialect && btnTrackCulture) {
-        btnTrackDialect.addEventListener('click', () => {
-            currentTrack = 'dialect';
-            btnTrackDialect.classList.add('active');
-            btnTrackCulture.classList.remove('active');
-            currentLessonOffset = 1;
-            if (trackTitle) trackTitle.innerHTML = `<i class="fa-solid fa-route text-gold"></i> <span>${escapeHtml(getLearningTrackTitle('dialect'))}</span>`;
-            renderDuolingoSnakePath();
-        });
-
-        btnTrackCulture.addEventListener('click', () => {
-            currentTrack = 'culture';
-            btnTrackCulture.classList.add('active');
-            btnTrackDialect.classList.remove('active');
-            currentLessonOffset = 1;
-            if (trackTitle) trackTitle.innerHTML = `<i class="fa-solid fa-route text-gold"></i> <span>${escapeHtml(getLearningTrackTitle('culture'))}</span>`;
-            renderDuolingoSnakePath();
+    function selectLearningTrack(track) {
+        currentTrack = track;
+        btnTrackDialect?.classList.toggle('active', track === 'dialect');
+        btnTrackCulture?.classList.toggle('active', track === 'culture');
+        btnTrackDialect?.setAttribute('aria-pressed', String(track === 'dialect'));
+        btnTrackCulture?.setAttribute('aria-pressed', String(track === 'culture'));
+        if (inputJump) {
+            inputJump.value = '';
+            inputJump.removeAttribute('aria-invalid');
+        }
+        if (jumpStatus) jumpStatus.textContent = '';
+        showLessonUnit(track, nextLesson(track) || 1).then(() => {
+            if (currentTrack === track && currentLessonOffset === 1 && nextLesson(track) > 1) {
+                showLessonUnit(track, nextLesson(track));
+            }
         });
     }
 
-    // Helper to get completed lesson IDs from localStorage
+    btnTrackDialect?.addEventListener('click', () => selectLearningTrack('dialect'));
+    btnTrackCulture?.addEventListener('click', () => selectLearningTrack('culture'));
+    if (btnTrackDialect) selectLearningTrack(localStorage.getItem('saleem_learning_last_lesson')?.startsWith('culture:') ? 'culture' : 'dialect');
+
     function getCompletedDialectLessons() {
         try {
             return JSON.parse(localStorage.getItem('saleem_completed_dialect_lessons') || '[]');
@@ -3058,13 +3029,31 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
         }
     }
 
+    function learningDay(offset = 0) {
+        const today = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
+        }).formatToParts(new Date());
+        const parts = Object.fromEntries(today.map(({ type, value }) => [type, Number(value)]));
+        return new Date(Date.UTC(parts.year, parts.month - 1, parts.day + offset)).toISOString().slice(0, 10);
+    }
+
+    function getLearningStreak() {
+        const lastDay = localStorage.getItem('saleem_learning_day');
+        return lastDay && lastDay !== learningDay() && lastDay !== learningDay(-1)
+            ? 0 : Number(localStorage.getItem('saleem_user_streak') || 0);
+    }
+
+    function recordLearningDay() {
+        const today = learningDay();
+        if (localStorage.getItem('saleem_learning_day') === today) return;
+        localStorage.setItem('saleem_user_streak', String(getLearningStreak() + 1));
+        localStorage.setItem('saleem_learning_day', today);
+    }
+
     function updateLocalLearningStats() {
         const dialectCompleted = getCompletedDialectLessons();
         const cultureCompleted = getCompletedCultureLessons();
-        const wordsLearned = dialectCompleted.reduce((total, id) => {
-            const lesson = dialectLessons600.find(item => Number(item.id) === Number(id));
-            return total + (lesson && Array.isArray(lesson.words) ? lesson.words.length : 0);
-        }, 0);
+        const wordsLearned = dialectCompleted.length * 10;
         const phrasesMastered = wordsLearned;
         const xp = parseInt(localStorage.getItem('saleem_user_xp') || '0');
         const level = xp >= 1000 ? ['3', 'Advanced'] : xp >= 500 ? ['2', 'Intermediate'] : ['1', 'Beginner'];
@@ -3075,16 +3064,18 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
         const levelLabelEl = document.getElementById('stat-level-label');
         if (wordsEl) wordsEl.textContent = String(wordsLearned);
         if (phrasesEl) phrasesEl.textContent = String(phrasesMastered);
-        if (streakEl) streakEl.textContent = `🔥 ${parseInt(localStorage.getItem('saleem_user_streak') || '0')} ${getLanguageRuntimeText('daysLabel')}`;
+        if (streakEl) streakEl.textContent = `🔥 ${getLearningStreak()} ${getLanguageRuntimeText('daysLabel')}`;
         if (levelEl) levelEl.textContent = `${getSelectedLanguage() === 'en' ? 'Level' : 'المستوى'} ${level[0]}`;
         if (levelLabelEl) levelLabelEl.textContent = level[1];
         return cultureCompleted.length;
     }
 
     function getLearningTrackTitle(track, lang = getSelectedLanguage()) {
-        const count = track === 'dialect' ? dialectLessons600.length : cultureLessonsData.length;
         const label = getLearningUiText(track === 'dialect' ? 'progressionDialect' : 'progressionCulture', lang);
-        return `${label} (${count || getLearningUiText('unavailable', lang)} ${getLearningUiText('lessons', lang)})`;
+        const reviews = track === 'culture' ? cultureReviewOrigins.size : 0;
+        const count = getTrackTotal(track) - reviews;
+        const units = `${count || '—'} ${getLearningUiText('lessons', lang)}`;
+        return `${label} (${units}${reviews ? ` · ${learningControlText('review')} ${reviews}` : ''})`;
     }
 
     function getLocalizedLessonTitle(lesson, id, lang = getSelectedLanguage()) {
@@ -3100,75 +3091,61 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
 
         let html = '';
         const userXP = parseInt(localStorage.getItem('saleem_user_xp') || '0');
-        const userStreak = parseInt(localStorage.getItem('saleem_user_streak') || '0');
+        const userStreak = getLearningStreak();
         const completed = currentTrack === 'dialect' ? getCompletedDialectLessons() : getCompletedCultureLessons();
-        const lessons = currentTrack === 'dialect' ? dialectLessons600 : cultureLessonsData;
-        const totalLessons = lessons.length;
-        const visibleCount = Math.min(15, totalLessons);
+        const unit = Math.ceil(currentLessonOffset / lessonUnitSize);
+        const start = (unit - 1) * lessonUnitSize;
+        const lessons = currentTrack === 'dialect'
+            ? dialectUnits.get(unit)
+            : cultureLessonsData.slice(start, start + lessonUnitSize);
+        const state = learningDataState[currentTrack];
+        if (continueLearning) continueLearning.disabled = state !== 'ready' || !nextLesson(currentTrack);
+        if (btnJump) btnJump.disabled = !getTrackTotal();
+        if (previousUnit) previousUnit.disabled = unit <= 1;
+        if (nextUnit) nextUnit.disabled = unit * lessonUnitSize >= getTrackTotal();
 
-        if (!totalLessons) {
-            const state = learningDataState[currentTrack];
-            container.innerHTML = `<div style="text-align:center; padding:40px 20px; color:var(--text-muted);">${state === 'loading' ? escapeHtml(getLanguageRuntimeText('loadingDataset')) : escapeHtml(getLanguageRuntimeText('datasetUnavailable'))}</div>`;
+        if (!lessons?.length) {
+            const message = state === 'unavailable' ? 'datasetUnavailable' : 'loadingDataset';
+            container.innerHTML = `<p role="status">${escapeHtml(getLanguageRuntimeText(message))}</p>`;
+            if (state === 'unavailable') {
+                const retry = document.createElement('button');
+                retry.className = 'btn btn-outline';
+                retry.textContent = learningControlText('retry');
+                retry.addEventListener('click', () => showLessonUnit(currentTrack, currentLessonOffset));
+                container.append(retry);
+            }
             updateLearningDatasetUI();
             return;
         }
 
-        if (totalLessons > 0) {
-            const startLesson = Math.max(1, Math.min(totalLessons - visibleCount + 1, currentLessonOffset));
-            const endLesson = Math.min(totalLessons, startLesson + visibleCount - 1);
-
-            for (let i = startLesson; i <= endLesson; i++) {
-                let statusClass = 'locked';
-                let iconClass = 'fa-lock';
-                let isClickable = false;
-
-                const isCompleted = completed.includes(i);
-                const isPrevCompleted = (i === 1) || completed.includes(i - 1);
-
-                if (isCompleted) {
-                    statusClass = 'completed';
-                    iconClass = 'fa-check';
-                    isClickable = true;
-                } else if (isPrevCompleted) {
-                    statusClass = 'active';
-                    iconClass = currentTrack === 'dialect' ? 'fa-comments' : 'fa-landmark';
-                    isClickable = true;
-                }
-
-                const offsets = ['0px', '70px', '120px', '70px', '0px', '-70px', '-120px', '-70px', '0px', '60px'];
-                const offsetLeft = offsets[(i - 1) % offsets.length];
-                const openHandler = currentTrack === 'dialect' ? `openDialectLessonModal(${i})` : `openCultureLessonModal(${i})`;
-                const clickHandler = isClickable ? `onclick="${openHandler}"` : `onclick="alert('Complete the previous lesson first to unlock this lesson.')"`;
-                const lesson = lessons.find(item => Number(item.id) === i);
-                if (!lesson) continue;
-                const title = escapeHtml(getLocalizedLessonTitle(lesson, i));
-
-                html += `
-                    <div class="duolingo-snake-node ${statusClass}" style="transform: translateX(${offsetLeft});" ${clickHandler}>
-                        <i class="fa-solid ${iconClass}"></i>
-                        <span class="node-label">${title}</span>
-                    </div>
-                `;
-            }
-        } else {
-            // Culture Lessons Locked (Unlocks in 72 Days)
-            html = `
-                <div style="text-align: center; padding: 40px 20px; background: rgba(15, 23, 42, 0.85); border: 2px solid var(--coral); border-radius: 20px; max-width: 580px; margin: 10px auto; box-shadow: 0 10px 30px rgba(244, 63, 94, 0.2);">
-                    <div style="font-size: 50px; margin-bottom: 10px;">🔒</div>
-                    <h2 style="font-size: 22px; color: var(--warm-sand); margin-bottom: 6px;">Track 2: Egyptian Culture Track Locked</h2>
-                    <h3 style="font-size: 17px; color: var(--coral); margin-bottom: 16px;">مسار الثقافة المصرية مغلق حالياً وسيطرح بعد 72 يوماً</h3>
-                    <p style="font-size: 14px; color: var(--text-light); line-height: 1.6; margin-bottom: 20px;">
-                        This track will unlock in <strong>72 days</strong> after building your core Egyptian dialect vocabulary in Track 1.<br>
-                        <span style="color: var(--text-muted); font-size: 13px;">سيتم فتح هذا المسار تلقائياً بعد 72 يوماً لإتاحة القصص الثقافية والمواقف الاجتماعية.</span>
-                    </p>
-                    <div style="padding: 12px 20px; background: rgba(244, 63, 94, 0.15); border-radius: 12px; border: 1px solid var(--coral); display: inline-block;">
-                        <strong style="color: var(--coral); font-size: 15px;"><i class="fa-solid fa-hourglass-half text-gold"></i> Unlocks in: 72 Days / متبقي 72 يوماً للفتح</strong>
-                    </div>
-                </div>
-            `;
+        const offsets = [0, 70, 120, 70, 0, -70, -120, -70, 0, 60];
+        for (const lesson of lessons) {
+            const id = Number(lesson.id);
+            const reviewOf = currentTrack === 'culture' ? cultureReviewOrigins.get(id) : null;
+            const prerequisite = currentTrack === 'culture' ? culturePrerequisites.get(id) : id - 1;
+            const status = completed.includes(id) ? 'completed'
+                : !prerequisite || completed.includes(prerequisite) ? 'active' : 'locked';
+            const icon = { completed: 'fa-check', active: currentTrack === 'dialect' ? 'fa-comments' : 'fa-landmark', locked: 'fa-lock' }[status];
+            const lessonTitle = getLocalizedLessonTitle(lesson, id);
+            const title = escapeHtml(reviewOf ? `${learningControlText('review')} · ${lessonTitle}` : lessonTitle);
+            html += `
+                <button type="button" class="duolingo-snake-node ${status}" data-lesson-id="${id}"
+                    aria-label="${title} — ${escapeHtml(learningControlText(status))}"
+                    aria-disabled="${status === 'locked'}" style="--lesson-offset: ${offsets[(id - 1) % offsets.length]}px;">
+                    <i class="fa-solid ${icon}" aria-hidden="true"></i>
+                    <span class="node-label">${title}</span>
+                </button>`;
         }
 
         container.innerHTML = html;
+        container.querySelectorAll('[data-lesson-id]').forEach(button => {
+            button.addEventListener('click', () => {
+                if (button.getAttribute('aria-disabled') === 'true') return;
+                const id = Number(button.dataset.lessonId);
+                if (currentTrack === 'dialect') window.openDialectLessonModal(id);
+                else window.openCultureLessonModal(id);
+            });
+        });
 
         const trackTitle = document.getElementById('current-track-title');
         if (trackTitle) {
@@ -3192,7 +3169,7 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
         if (!body) return;
 
         const userXP = parseInt(localStorage.getItem('saleem_user_xp') || '0');
-        const userStreak = parseInt(localStorage.getItem('saleem_user_streak') || '0');
+        const userStreak = getLearningStreak();
         const userName = localStorage.getItem('saleem_user_name') || 'Amina Hassan';
         const userNat = localStorage.getItem('saleem_user_nationality') || 'Sudan';
 
@@ -3217,7 +3194,7 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
             <tr>
                 <td><span class="rank-badge rank-1">1</span></td>
                 <td><strong>${escapeHtml(userName)}</strong> (${getSelectedLanguage() === 'en' ? 'You' : 'أنت'})</td>
-                <td>🇸🇩 ${userNat}</td>
+                <td>${escapeHtml(userNat)}</td>
                 <td><strong style="color: var(--warm-sand);">${userXP.toLocaleString()} XP</strong></td>
                 <td>🔥 ${userStreak} ${escapeHtml(getLanguageRuntimeText('daysLabel'))}</td>
                 <td><span class="tag" style="border-color: var(--warm-sand); color: var(--warm-sand);">${badge}</span></td>
@@ -3226,58 +3203,6 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
     }
 
     // Resolve only records from the checked-in dataset. Missing content stays missing.
-    function getOrGenerateDialectLesson(lessonId) {
-        if (dialectLessons600 && dialectLessons600.length > 0) {
-            const found = dialectLessons600.find(l => Number(l.id) === Number(lessonId));
-            if (found) return found;
-        }
-
-        return null;
-
-        if (false) {
-        const defaultWords = [
-            { word: "إزيك يا باشا", pronunciation: "Izayyak ya basha", english: "How are you sir?", meaning: "اصطلاح تحية محترم", example: "إزيك يا باشا عامل إيه؟", category: "common" },
-            { word: "على جنب يا اسطى", pronunciation: "Ala gamb ya osta", english: "Pull over driver please", meaning: "عبارة مواصلات أساسية", example: "على جنب يا اسطى هنا من فضلك.", category: "transport" },
-            { word: "قشطة وزي الفل", pronunciation: "Ashta w zai el-fol", english: "Awesome and super fine", meaning: "تعبير استحسان مصري", example: "كل حاجة قشطة وزي الفل.", category: "slang" },
-            { word: "خلصانة بشياكة", pronunciation: "Khalsana b sheyaka", english: "It's a deal in style!", meaning: "اتفاق بكرامة وود", example: "البيعة خلصانة بشياكة.", category: "slang" },
-            { word: "ربنا يخليك ويحفظك", pronunciation: "Rabbena yekhalik", english: "May God preserve you", meaning: "دعاء شكر وامتنان", example: "شكراً جداً وربنا يخليك ويحفظك.", category: "expression" },
-            { word: "بكام ده يا معلم", pronunciation: "Bikam dah ya ma'allem", english: "How much is this?", meaning: "عبارة فصال في السوق", example: "بكام ده يا معلم في السوق؟", category: "shopping" },
-            { word: "تسلم إيدك", pronunciation: "Teslam idak", english: "Well done / Great job", meaning: "ثناء على عمل طيب", example: "الأكل ممتاز وتسلم إيدك.", category: "expression" },
-            { word: "ألف سلامة عليك", pronunciation: "Alf salama 'aleik", english: "Get well soon", meaning: "دعاء للمريض بالشفاء", example: "ألف سلامة عليك وشفاك الله.", category: "health" },
-            { word: "منور يا كبير", pronunciation: "Menawwar ya kabeer", english: "You brighten the place boss", meaning: "ترحيب حار بالضيف", example: "أهلاً بيك ومنور يا كبير.", category: "common" },
-            { word: "على راسي من فوق", pronunciation: "Ala rasi men foq", english: "With my pleasure / My honor", meaning: "تعبير عن فائق الاحترام", example: "طلبك على راسي من فوق.", category: "expression" }
-        ];
-
-        const questions = [];
-        defaultWords.forEach((w) => {
-            const options1 = [w.english, "Good night", "Where is the station?", "Thank you very much"];
-            questions.push({
-                question: `ما معنى الكلمة أو العبارة المصرية: '${w.word}'؟`,
-                options: options1,
-                answer: 0,
-                explanation: `عبارة '${w.word}' تعني بالإنجليزي: '${w.english}' (النطق: ${w.pronunciation}).`
-            });
-
-            const options2 = [w.word, "مساء الخير", "مع السلامة", "صباح الخير"];
-            questions.push({
-                question: `اختر العبارة المصرية المناسبة للترجمة: '${w.english}'`,
-                options: options2,
-                answer: 0,
-                explanation: `الترجمة الدقيقة لـ '${w.english}' هي: '${w.word}'.`
-            });
-        });
-
-        return {
-            id: lessonId,
-            title_ar: `الدرس ${lessonId}: المفردات اليومية (10 كلمات)`,
-            title_en: `Lesson ${lessonId}: Daily Vocabulary (10 Words)`,
-            words: defaultWords,
-            questions: questions
-        };
-        }
-    }
-
-    // -------------------------------------------------------------
     // INTERACTIVE 2-STEP DUOLINGO LESSON (10 WORDS + 20 QUIZ QUESTIONS)
     // -------------------------------------------------------------
     let activeLessonState = {
@@ -3298,7 +3223,7 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
         const lesson = dialectLessons600.find(item => Number(item.id) === Number(lessonId));
         if (!lesson || !Array.isArray(lesson.words) || !Array.isArray(lesson.questions) || lesson.words.length === 0 || lesson.questions.length === 0) {
             content.innerHTML = '<div style="text-align:center; padding:32px; color:var(--text-muted);">This lesson has no complete dataset record yet. No replacement content was generated.</div>';
-            modal.style.display = 'flex';
+            openLessonDialog(modal);
             return;
         }
 
@@ -3312,7 +3237,7 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
         };
 
         renderLessonWordStep();
-        modal.style.display = 'flex';
+        openLessonDialog(modal);
     };
 
     // Multilingual Adaptation Engine for Lessons & Quizzes
@@ -3709,49 +3634,37 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
 
                 <div style="display: flex; flex-direction: column; gap: 10px;">
                     ${localizedQuestion.displayOptions.map((opt, idx) => `
-                        <button class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 12px 16px; font-size: 15px;" onclick="answerLessonQuestion(${idx}, ${q.answer}, '${localizedQuestion.displayExplanation.replace(/'/g, "\\'")}')">
+                        <button class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 12px 16px; font-size: 15px;" data-quiz-answer="${idx}">
                             <span style="font-weight: bold; color: var(--warm-sand); margin-right: 8px;">${String.fromCharCode(65 + idx)}.</span> ${escapeHtml(opt)}
                         </button>
                     `).join('')}
                 </div>
 
-                <div id="quiz-question-feedback" style="margin-top: 14px;"></div>
+                <div id="quiz-question-feedback" aria-live="polite" style="margin-top: 14px;"></div>
             </div>
         `;
+        const buttons = content.querySelectorAll('[data-quiz-answer]');
+        buttons.forEach(button => button.addEventListener('click', () => {
+            if (activeLessonState.answered) return;
+            activeLessonState.answered = true;
+            const correct = Number(button.dataset.quizAnswer) === Number(q.answer);
+            if (correct) activeLessonState.score++;
+            buttons.forEach(option => { option.disabled = true; });
+            const feedback = content.querySelector('#quiz-question-feedback');
+            feedback.innerHTML = `
+                <p><strong>${escapeHtml(learningControlText(correct ? 'correct' : 'incorrect'))}</strong></p>
+                <p>${escapeHtml(localizedQuestion.displayExplanation)}</p>
+                <button type="button" class="btn btn-primary">${getMultilingualLessonText('next_q')}</button>`;
+            const next = feedback.querySelector('button');
+            next.addEventListener('click', () => {
+                activeLessonState.answered = false;
+                activeLessonState.quizIdx++;
+                renderLessonQuizStep();
+                content.querySelector('[data-quiz-answer], .btn-primary')?.focus();
+            }, { once: true });
+            next.focus();
+        }));
     }
-
-    window.answerLessonQuestion = function(chosenIdx, correctIdx, explanation) {
-        const feedbackEl = document.getElementById('quiz-question-feedback');
-        if (!feedbackEl) return;
-
-        if (chosenIdx === correctIdx) {
-            activeLessonState.score++;
-            feedbackEl.innerHTML = `
-                <div style="padding: 12px; background: rgba(16, 185, 129, 0.2); border: 1px solid var(--emerald); border-radius: 12px; color: var(--emerald);">
-                    <strong>${getMultilingualLessonText('correct_ans')}</strong>
-                    <p style="font-size: 13px; margin: 4px 0 10px 0;">${explanation}</p>
-                    <button class="btn btn-primary" style="padding: 6px 16px; font-size: 12px;" onclick="advanceQuizQuestion()">
-                        ${getMultilingualLessonText('next_q')}
-                    </button>
-                </div>
-            `;
-        } else {
-            feedbackEl.innerHTML = `
-                <div style="padding: 12px; background: rgba(244, 63, 94, 0.2); border: 1px solid var(--coral); border-radius: 12px; color: var(--coral);">
-                    <strong>${getMultilingualLessonText('incorrect_ans')}</strong>
-                    <p style="font-size: 13px; margin: 4px 0 10px 0;">${explanation}</p>
-                    <button class="btn btn-primary" style="padding: 6px 16px; font-size: 12px;" onclick="advanceQuizQuestion()">
-                        ${getMultilingualLessonText('next_q')}
-                    </button>
-                </div>
-            `;
-        }
-    };
-
-    window.advanceQuizQuestion = function() {
-        activeLessonState.quizIdx++;
-        renderLessonQuizStep();
-    };
 
     // Final Lesson Completion & Score Summary
     function renderLessonCompleteSummary() {
@@ -3768,6 +3681,7 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
             completedLessons.sort((a, b) => a - b);
             localStorage.setItem('saleem_completed_dialect_lessons', JSON.stringify(completedLessons));
             localStorage.setItem('saleem_learning_last_lesson', `dialect:${lessonId}`);
+            recordLearningDay();
         }
 
         // Update XP & Streak in localStorage
@@ -3785,7 +3699,7 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
                 <div style="display: flex; align-items: center; justify-content: center; gap: 20px; margin-bottom: 24px;">
                     <div style="background: rgba(16, 185, 129, 0.2); border: 1px solid var(--emerald); padding: 14px 20px; border-radius: 14px; text-align: center;">
                         <span style="font-size: 12px; color: var(--text-muted); display: block;">${getMultilingualLessonText('score_label')}</span>
-                        <strong style="font-size: 22px; color: var(--emerald);">${score} / 20 Correct</strong>
+                        <strong style="font-size: 22px; color: var(--emerald);">${score} / ${activeLessonState.questions.length}</strong>
                     </div>
 
                     <div style="background: rgba(232, 171, 99, 0.2); border: 1px solid var(--warm-sand); padding: 14px 20px; border-radius: 14px; text-align: center;">
@@ -3802,8 +3716,7 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
     }
 
     window.finishLessonModal = function() {
-        document.getElementById('dialect-modal').style.display = 'none';
-        renderDuolingoSnakePath();
+        closeLessonDialog(document.getElementById('dialect-modal'), true);
     };
 
     // Culture Lesson Modal (Locked for 72 Days)
@@ -3814,7 +3727,7 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
         if (!modal || !content) return;
         if (!lesson) {
             content.innerHTML = '<div style="text-align:center; padding:32px; color:var(--text-muted);">This culture lesson has no dataset record yet. No replacement content was generated.</div>';
-            modal.style.display = 'flex';
+            openLessonDialog(modal);
             return;
         }
         const selectedLanguage = getSelectedLanguage();
@@ -3835,7 +3748,7 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
                 : lesson[`category_${selectedLanguage}`];
         if (!cultureTitle || !cultureStory) {
             renderTranslationUnavailable(content, getLanguageRuntimeText('coverageNotice', selectedLanguage));
-            modal.style.display = 'flex';
+            openLessonDialog(modal);
             return;
         }
         activeCultureLessonId = Number(lessonId);
@@ -3850,13 +3763,10 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
                 <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="startSituationalTest(${Number(lessonId)})">${escapeHtml(getLanguageRuntimeText('startPractice', selectedLanguage))}</button>
             </div>
         `;
-        modal.style.display = 'flex';
-        return;
-        alert("🔒 Track 2: Egyptian Culture Track is currently locked. It will unlock in 72 days!\n🔒 مسار الثقافة المصرية مغلق حالياً وسيطرح بعد 72 يوماً.");
-        return;
+        openLessonDialog(modal);
     };
 
-    window.startSituationalTest = function(lessonId) {
+    window.startSituationalTest = function(lessonId, questionIndex = 0) {
         const testContainer = document.getElementById('practice-test-container');
         if (!testContainer) return;
 
@@ -3866,9 +3776,9 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
             return;
         }
         const selectedLanguage = getSelectedLanguage();
-        const q = lesson.practice_test[0];
+        const q = lesson.practice_test[questionIndex];
         const localizedQuestion = selectedLanguage === 'en'
-            ? { prompt: q.question_en || q.question, options: q.options, explanation: q.explanation }
+            ? { prompt: q.question_en || q.question, options: q.options_en || q.options, explanation: q.explanation_en || q.explanation }
             : selectedLanguage === 'ar'
                 ? { prompt: q.question, options: q.options, explanation: q.explanation }
                 : {
@@ -3880,44 +3790,43 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
             renderTranslationUnavailable(testContainer);
             return;
         }
-        const quizHeading = selectedLanguage === 'en' ? 'Real-Life Situation Quiz:' : 'اختبار موقف واقعي:';
-
+        const promptLanguage = selectedLanguage === 'en' && !q.question_en ? 'ar-EG' : selectedLanguage;
         testContainer.innerHTML = `
-            <div style="background: var(--surface-dark); padding: 16px; border-radius: 14px; border: 1px solid var(--glass-border-strong); margin-top: 10px;">
-                <h4 style="font-size: 16px; color: var(--warm-sand); margin-bottom: 12px;"><i class="fa-solid fa-circle-question"></i> ${quizHeading}</h4>
-                <p style="font-size: 15px; color: var(--text-light); margin-bottom: 16px;">${escapeHtml(localizedQuestion.prompt)}</p>
-                <div style="display: flex; flex-direction: column; gap: 10px;">
-                    ${localizedQuestion.options.map((opt, idx) => `
-                        <button class="btn btn-outline" style="justify-content: flex-start; text-align: left;" onclick="checkAnswer(${idx}, ${q.answer}, '${localizedQuestion.explanation.replace(/'/g, "\\'")}')">
-                            ${idx + 1}. ${escapeHtml(opt)}
-                        </button>
-                    `).join('')}
-                </div>
-                <div id="quiz-feedback" style="margin-top: 14px;"></div>
+            <p>${questionIndex + 1} / ${lesson.practice_test.length}</p>
+            <p lang="${promptLanguage}" dir="auto">${escapeHtml(localizedQuestion.prompt)}</p>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+                ${localizedQuestion.options.map((option, index) => `
+                    <button type="button" class="btn btn-outline" data-culture-answer="${index}" lang="${/[\u0600-\u06ff]/.test(option) ? 'ar-EG' : selectedLanguage}" dir="auto">
+                        ${index + 1}. ${escapeHtml(option)}
+                    </button>`).join('')}
             </div>
-        `;
-    };
+            <div id="quiz-feedback" aria-live="polite"></div>`;
 
-    window.checkAnswer = function(chosen, correct, exp) {
-        const fb = document.getElementById('quiz-feedback');
-        if (!fb) return;
+        const buttons = testContainer.querySelectorAll('[data-culture-answer]');
+        buttons.forEach(button => button.addEventListener('click', () => {
+            const correct = Number(button.dataset.cultureAnswer) === Number(q.answer);
+            const feedback = testContainer.querySelector('#quiz-feedback');
+            feedback.textContent = learningControlText(correct ? 'correct' : 'tryAgain');
+            if (!correct) return;
 
-        if (chosen === correct) {
-            fb.innerHTML = `
-                <div style="padding: 12px; background: rgba(16, 185, 129, 0.2); border: 1px solid var(--emerald); border-radius: 10px; color: var(--emerald);">
-                    <strong>🎉 إجابة ممتازة وسليمة! (+50 XP)</strong>
-                    <p style="font-size: 12px; margin-top: 4px;">${exp}</p>
-                    <button class="btn btn-primary" style="margin-top: 10px; padding: 6px 14px; font-size: 12px;" onclick="claimCultureXP(50)">Claim XP & Complete Lesson</button>
-                </div>
-            `;
-        } else {
-            fb.innerHTML = `
-                <div style="padding: 12px; background: rgba(244, 63, 94, 0.2); border: 1px solid var(--coral); border-radius: 10px; color: var(--coral);">
-                    <strong>❌ حاول مرة أخرى!</strong>
-                    <p style="font-size: 12px; margin-top: 4px;">اختر الخيار الأفضل الثقافياً ومحترماً في التعامل.</p>
-                </div>
-            `;
-        }
+            buttons.forEach(option => { option.disabled = true; });
+            const explanation = document.createElement('p');
+            explanation.lang = selectedLanguage === 'en' && !q.explanation_en ? 'ar-EG' : selectedLanguage;
+            explanation.dir = 'auto';
+            explanation.textContent = localizedQuestion.explanation;
+            const complete = document.createElement('button');
+            complete.type = 'button';
+            complete.className = 'btn btn-primary';
+            const isLastQuestion = questionIndex + 1 === lesson.practice_test.length;
+            complete.innerHTML = getMultilingualLessonText(isLastQuestion ? 'continue_btn' : 'next_q');
+            complete.addEventListener('click', () => {
+                if (isLastQuestion) window.claimCultureXP(50);
+                else window.startSituationalTest(lessonId, questionIndex + 1);
+            }, { once: true });
+            feedback.append(explanation, complete);
+            complete.focus();
+        }));
+        buttons[0]?.focus();
     };
 
     window.claimCultureXP = function(xp) {
@@ -3928,28 +3837,54 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
             completedLessons.sort((a, b) => a - b);
             localStorage.setItem('saleem_completed_culture_lessons', JSON.stringify(completedLessons));
             localStorage.setItem('saleem_learning_last_lesson', `culture:${activeCultureLessonId}`);
+            recordLearningDay();
         }
         let currentXP = parseInt(localStorage.getItem('saleem_user_xp') || '0');
         if (!alreadyCompleted) currentXP += xp;
         localStorage.setItem('saleem_user_xp', currentXP);
         updateLocalLearningStats();
 
-        document.getElementById('culture-modal').style.display = 'none';
-        renderDuolingoSnakePath();
+        closeLessonDialog(document.getElementById('culture-modal'), true);
     };
 
-    // Close Modal Listeners
-    const closeCultModal = document.getElementById('close-culture-modal');
-    if (closeCultModal) {
-        closeCultModal.addEventListener('click', () => {
-            document.getElementById('culture-modal').style.display = 'none';
-        });
+    const lessonDialogTriggers = new WeakMap();
+
+    function openLessonDialog(dialog) {
+        if (dialog.style.display !== 'flex') lessonDialogTriggers.set(dialog, document.activeElement);
+        dialog.style.display = 'flex';
+        dialog.querySelector('button')?.focus();
     }
 
-    const closeDialModal = document.getElementById('close-dialect-modal');
-    if (closeDialModal) {
-        closeDialModal.addEventListener('click', () => {
-            document.getElementById('dialect-modal').style.display = 'none';
+    function closeLessonDialog(dialog, rerender = false) {
+        const trigger = lessonDialogTriggers.get(dialog);
+        dialog.style.display = 'none';
+        if (rerender) renderDuolingoSnakePath();
+        const replacement = trigger?.dataset.lessonId
+            ? document.querySelector(`[data-lesson-id="${trigger.dataset.lessonId}"]`) : null;
+        (replacement || trigger)?.focus();
+    }
+
+    for (const track of ['dialect', 'culture']) {
+        const dialog = document.getElementById(`${track}-modal`);
+        if (!dialog) continue;
+        dialog.querySelector('button').addEventListener('click', () => closeLessonDialog(dialog));
+        dialog.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeLessonDialog(dialog);
+                return;
+            }
+            if (event.key !== 'Tab') return;
+            const controls = [...dialog.querySelectorAll('button:not(:disabled), a[href]')];
+            const first = controls[0];
+            const last = controls.at(-1);
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last?.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first?.focus();
+            }
         });
     }
 
@@ -3997,7 +3932,7 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
             </button>
         `;
 
-        modal.style.display = 'flex';
+        openLessonDialog(modal);
     };
 
     window.claimDialectXP = function(xp) {
@@ -4357,11 +4292,8 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
                 const wordsEl = document.getElementById('stat-words-learned');
                 const phrasesEl = document.getElementById('stat-phrases-mastered');
                 const localCompleted = getCompletedDialectLessons();
-                const localWords = localCompleted.reduce((total, id) => {
-                    const lesson = dialectLessons600.find(item => Number(item.id) === Number(id));
-                    return total + (lesson && Array.isArray(lesson.words) ? lesson.words.length : 0);
-                }, 0);
-                const localStreak = parseInt(localStorage.getItem('saleem_user_streak') || '0');
+                const localWords = localCompleted.length * 10;
+                const localStreak = getLearningStreak();
 
                 if (streakEl) streakEl.textContent = `🔥 ${data.streak.current_streak || 0}`;
                 if (wordsEl) wordsEl.textContent = `${data.streak.total_words_learned || 0}+`;

@@ -2,6 +2,8 @@
 // Lessons Routes - Learning content, vocabulary, quizzes
 // =============================================================
 const express = require('express');
+const fs = require('node:fs');
+const path = require('node:path');
 const router = express.Router();
 const { v4: uuidv4 } = require('uuid');
 const { authenticateToken, optionalAuth } = require('../middleware/auth');
@@ -55,6 +57,28 @@ router.get('/', optionalAuth, async (req, res) => {
         console.error('Lessons fetch error:', err);
         res.status(err.status || 500).json({ error: err.status === 503 ? 'Persistent database is temporarily unavailable.' : 'Failed to load lessons.' });
     }
+});
+
+const dialectUnitSize = 15;
+let dialectCurriculum;
+
+router.get('/dialect-unit/:unit', (req, res) => {
+    const unit = Number(req.params.unit);
+    if (!Number.isSafeInteger(unit) || unit < 1) {
+        return res.status(400).json({ error: 'Invalid unit number.' });
+    }
+    dialectCurriculum ??= JSON.parse(fs.readFileSync(
+        path.join(__dirname, '../../data/dialect_lessons_600.json'), 'utf8'
+    )).lessons;
+
+    const offset = (unit - 1) * dialectUnitSize;
+    if (offset >= dialectCurriculum.length) {
+        return res.status(404).json({ error: 'Unit not found.' });
+    }
+    return res.set('Cache-Control', 'public, max-age=3600').json({
+        total: dialectCurriculum.length,
+        lessons: dialectCurriculum.slice(offset, offset + dialectUnitSize),
+    });
 });
 
 // GET /api/lessons/:id - Get single lesson with content

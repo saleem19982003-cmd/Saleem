@@ -43,3 +43,18 @@ test('public health returns only a status, even when diagnostics are requested',
         body: '{"status":"unavailable"}',
     });
 });
+
+test('dialect units return bounded lesson data with the original IDs', async () => {
+    for (const [unit, firstId, lastId] of [[1, 1, 15], [2, 16, 30], [40, 586, 600]]) {
+        const response = await request(`/api/lessons/dialect-unit/${unit}`);
+        assert.equal(response.status, 200);
+        const data = JSON.parse(response.body);
+        assert.equal(data.total, 600);
+        assert.deepEqual(data.lessons.map(lesson => lesson.id),
+            Array.from({ length: 15 }, (_, index) => firstId + index));
+        assert.equal(data.lessons.at(-1).id, lastId);
+        assert.ok(data.lessons.every(lesson => lesson.words.length === 10 && lesson.questions.length === 20));
+    }
+    assert.equal((await request('/api/lessons/dialect-unit/0')).status, 400);
+    assert.equal((await request('/api/lessons/dialect-unit/41')).status, 404);
+});
