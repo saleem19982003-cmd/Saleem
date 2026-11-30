@@ -54,10 +54,6 @@
         <main class="main-content">
             <!-- Top Header Bar -->
             <header class="top-header">
-                <div class="search-bar">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" id="global-search-input" placeholder="Search phrases, verified services, emergency tips & guides..." data-i18n-ph="search-ph">
-                </div>
                 <div class="header-actions">
                     <!-- Global Language Selector -->
                     <div style="display:flex; align-items:center; gap:6px; background:var(--surface-dark); padding:6px 12px; border-radius:12px; border:1px solid var(--glass-border);">
@@ -82,7 +78,6 @@
                         <i class="fa-solid fa-envelope" style="color: #10B981;"></i>
                     </a>
                     <a href="/index.html#download" class="btn btn-outline desktop-only-btn" style="text-decoration:none;" data-i18n="btn-get-apk"><i class="fa-solid fa-download"></i> Get APK</a>
-                    <button class="btn btn-primary" id="btn-emergency-hotlines" data-i18n="btn-hotlines"><i class="fa-solid fa-shield-halved"></i> Hotlines</button>
                 </div>
             </header>
 
@@ -231,7 +226,7 @@
 
                         <div class="chat-input-bar">
                             <input type="text" id="chat-input" data-i18n-ph="chatPlaceholder" placeholder="Type a message in your language or Egyptian Arabic...">
-                            <button class="btn btn-primary" id="btn-send-chat"><i class="fa-solid fa-paper-plane"></i></button>
+                            <button class="btn btn-primary" id="btn-send-chat" type="button" aria-label="Send message"><i class="fa-solid fa-paper-plane"></i></button>
                         </div>
                     </div>
                 </section>
@@ -246,41 +241,12 @@
                         <p data-i18n="communityIntro">Refugee-safe peer learning space, discussion forums, practical resource sharing, weekly challenges, and community feedback.</p>
                     </div>
 
-                    <!-- Forum Categories -->
-                    <div class="card" style="margin-bottom: 20px;">
-                        <div style="display: flex; flex-wrap: wrap; gap: 8px;" id="forum-category-chips">
-                            <button class="chip-btn active" data-forum="all" data-i18n="forumAll">All Topics</button>
-                            <button class="chip-btn" data-forum="lang" data-i18n="forumLanguage">💬 Language Questions</button>
-                            <button class="chip-btn" data-forum="culture" data-i18n="forumCulture">🏛️ Cultural Discussions</button>
-                            <button class="chip-btn" data-forum="tips" data-i18n="forumTips">📍 Local Area Tips</button>
-                            <button class="chip-btn" data-forum="stories" data-i18n="forumStories">🎉 Success Stories</button>
-                        </div>
-                    </div>
-
-                    <div class="grid-2">
-                        <!-- Post Question Box -->
-                        <div class="card">
-                            <h3 data-i18n="postHeading"><i class="fa-solid fa-pen-to-square text-gold"></i> Post a Question or Tip</h3>
-                            <div class="ask-box">
-                                <input type="text" id="qa-title" data-i18n-ph="postTitlePlaceholder" placeholder="Topic Title (e.g. Best Arabic language courses in Nasr City?)">
-                                <textarea id="qa-desc" data-i18n-ph="postBodyPlaceholder" placeholder="Share details or tips with fellow refugees..."></textarea>
-                                <button class="btn btn-primary" id="btn-post-qa" data-i18n="submitPost"><i class="fa-solid fa-plus"></i> Submit Post</button>
-                            </div>
-                        </div>
-
-                        <!-- Mentor Matching & Resource Sharing -->
-                        <div class="card action-card" style="background: linear-gradient(135deg, rgba(15, 76, 129, 0.3), rgba(31, 41, 59, 0.95)); border: 1px solid var(--warm-sand);">
-                            <h3 data-i18n="mentorHeading"><i class="fa-solid fa-handshake-simple text-gold"></i> Mentor Matching & Volunteer Support</h3>
-                            <p data-i18n="mentorSub" style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">Connect with advanced learners and verified local volunteers speaking your native language.</p>
-
-                            <div style="padding: 12px; background: rgba(0,0,0,0.3); border-radius: 10px; margin-bottom: 14px;">
-                                <strong data-i18n="weeklyChallenge" style="font-size: 13px; color: var(--emerald); display: block;"><i class="fa-solid fa-award"></i> Weekly Community Challenge</strong>
-                                <span data-i18n="weeklyChallengeSub" style="font-size: 12px; color: #fff;">Complete this week's Egyptian learning challenge and earn the "Cairo Pioneer" badge!</span>
-                            </div>
-
-                            <button class="btn btn-outline" id="btn-request-mentor" style="width: 100%; justify-content: center;">
-                                <i class="fa-solid fa-user-plus"></i> <span data-i18n="requestMentor">Request Peer Mentor</span>
-                            </button>
+                    <div class="card">
+                        <h3 data-i18n="postHeading"><i class="fa-solid fa-pen-to-square text-gold"></i> Post a Question or Tip</h3>
+                        <div class="ask-box">
+                            <input type="text" id="qa-title" data-i18n-ph="postTitlePlaceholder" placeholder="Topic Title (e.g. Best Arabic language courses in Nasr City?)">
+                            <textarea id="qa-desc" data-i18n-ph="postBodyPlaceholder" placeholder="Share details or tips with fellow refugees..."></textarea>
+                            <button class="btn btn-primary" id="btn-post-qa" data-i18n="submitPost"><i class="fa-solid fa-plus"></i> Submit Post</button>
                         </div>
                     </div>
 
@@ -303,23 +269,22 @@
                             <div style="margin-bottom: 12px;">
                                 <label data-i18n="ratingScore" style="font-size: 12px; color: var(--warm-sand); font-weight: 600; display: block; margin-bottom: 6px;">Rating Score:</label>
                                 <div id="star-rating-selector" style="display: flex; gap: 8px; font-size: 22px; color: #FBBF24; cursor: pointer;">
-                                    <i class="fa-solid fa-star star-btn active" data-rating="1"></i>
-                                    <i class="fa-solid fa-star star-btn active" data-rating="2"></i>
-                                    <i class="fa-solid fa-star star-btn active" data-rating="3"></i>
-                                    <i class="fa-solid fa-star star-btn active" data-rating="4"></i>
-                                    <i class="fa-solid fa-star star-btn active" data-rating="5"></i>
+                                    <button type="button" class="star-btn" data-rating="1" aria-label="1 / 5" aria-pressed="false"><i class="fa-solid fa-star" aria-hidden="true"></i></button>
+                                    <button type="button" class="star-btn" data-rating="2" aria-label="2 / 5" aria-pressed="false"><i class="fa-solid fa-star" aria-hidden="true"></i></button>
+                                    <button type="button" class="star-btn" data-rating="3" aria-label="3 / 5" aria-pressed="false"><i class="fa-solid fa-star" aria-hidden="true"></i></button>
+                                    <button type="button" class="star-btn" data-rating="4" aria-label="4 / 5" aria-pressed="false"><i class="fa-solid fa-star" aria-hidden="true"></i></button>
+                                    <button type="button" class="star-btn" data-rating="5" aria-label="5 / 5" aria-pressed="false"><i class="fa-solid fa-star" aria-hidden="true"></i></button>
                                 </div>
                             </div>
 
                             <textarea id="review-help-text" data-i18n-ph="reviewHelpPlaceholder" placeholder="Share how Saleem helped you in Egypt..." class="form-control" style="height: 80px; margin-bottom: 10px;"></textarea>
                             <input type="text" id="review-improvement-text" data-i18n-ph="reviewImprovementPlaceholder" placeholder="Recommended improvement (optional)..." class="form-control" style="margin-bottom: 12px;">
-                            <button class="btn btn-primary" id="btn-submit-review" data-i18n="submitFeedback" style="width: 100%; justify-content: center;"><i class="fa-solid fa-paper-plane"></i> Submit Feedback</button>
+                            <button class="btn btn-primary" id="btn-submit-review" disabled data-i18n="submitFeedback" style="width: 100%; justify-content: center;"><i class="fa-solid fa-paper-plane"></i> Submit Feedback</button>
                         </div>
 
                         <!-- Average Rating Card -->
                         <div class="card" style="text-align: center; display: flex; flex-direction: column; justify-content: center; background: linear-gradient(135deg, rgba(15, 76, 129, 0.3), rgba(31, 41, 59, 0.95)); border: 1px solid var(--warm-sand);">
                             <div style="font-size: 44px; font-weight: 800; color: #FBBF24; line-height: 1;" id="avg-rating-score">0.0</div>
-                            <div style="font-size: 18px; color: #FBBF24; margin: 6px 0;">⭐⭐⭐⭐⭐</div>
                             <h4 data-i18n="communityAverage" style="font-size: 15px; color: #fff; margin-bottom: 4px;">Community Average Rating</h4>
                             <p data-i18n="noPublicReviews" style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;" id="total-reviews-count">No public reviews yet</p>
                         </div>
@@ -397,9 +362,6 @@
                                 </div>
                             </div>
 
-                            <button class="btn btn-outline" id="btn-download-offline" style="width: 100%; margin-top: 16px; justify-content: center;">
-                                <i class="fa-solid fa-download"></i> <span data-i18n="downloadOffline">Download Content for Offline Use</span>
-                            </button>
                         </div>
                     </div>
 
@@ -407,7 +369,7 @@
                     <div class="card" style="margin-top: 24px;">
                         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
                             <div>
-                                <h3 data-i18n="verifiedServices"><i class="fa-solid fa-map-location-dot text-gold"></i> Verified Services & Refugee Access Finder</h3>
+                                <h3 id="verified-services" data-i18n="verifiedServices"><i class="fa-solid fa-map-location-dot text-gold"></i> Verified Services & Refugee Access Finder</h3>
                                 <p data-i18n="verifiedServicesSub" style="font-size: 13px; color: var(--text-muted); margin: 0;">Source-backed directory for UNHCR, legal aid, healthcare, and emergency contacts. Always verify hours before visiting.</p>
                             </div>
                             <input type="text" id="institution-search-input" data-i18n-ph="searchInstitution" placeholder="Search institution by name or location..." class="form-control" style="max-width: 280px; font-size: 12px;">
@@ -481,28 +443,6 @@
             </button>
         </div>
     </nav>
-
-    <!-- More Drawer Backdrop & Drawer (Legacy fallback) -->
-    <div class="more-backdrop" id="more-backdrop"></div>
-    <div class="more-drawer" id="more-drawer">
-        <div class="more-drawer-handle"></div>
-        <button class="more-drawer-item" data-tab="tab-learn-translate">
-            <i class="fa-solid fa-graduation-cap"></i>
-            <span data-i18n="nav-learn-translate">Learn & Translate</span>
-        </button>
-        <button class="more-drawer-item" data-tab="tab-saleem-ai">
-            <i class="fa-solid fa-robot"></i>
-            <span data-i18n="nav-saleem-ai">Saleem AI (Tutor)</span>
-        </button>
-        <button class="more-drawer-item" data-tab="tab-community-hub">
-            <i class="fa-solid fa-users"></i>
-            <span data-i18n="nav-community-hub">Community Hub</span>
-        </button>
-        <button class="more-drawer-item" data-tab="tab-profile-dashboard">
-            <i class="fa-solid fa-user-gear"></i>
-            <span data-i18n="nav-profile-dashboard">Profile & Map</span>
-        </button>
-    </div>
 
     <!-- Culture Story Cheat Sheet & Situational Practice Test Modal -->
     <div id="culture-modal" role="dialog" aria-modal="true" aria-label="Culture lesson" class="modal-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:9999; align-items:center; justify-content:center; padding:20px;">

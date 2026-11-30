@@ -125,13 +125,12 @@
     justify-content: center;
     color: var(--text-muted);
     cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: box-shadow var(--transition-fast);
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
     z-index: 2;
 }
 
 .duolingo-snake-node:hover {
-    transform: scale(1.12);
     box-shadow: 0 12px 28px rgba(232, 171, 99, 0.4);
 }
 
@@ -146,7 +145,6 @@
     background: linear-gradient(135deg, #E8AB63, #D97706);
     border-color: #FBBF24;
     color: var(--nile-dark);
-    animation: pulseGlow 2s infinite;
 }
 
 .duolingo-snake-node.locked {
@@ -440,7 +438,6 @@ select option {
 
 .bottom-nav-btn i {
     font-size: 20px;
-    transition: transform var(--transition-fast);
 }
 
 .bottom-nav-btn span {
@@ -459,7 +456,6 @@ select option {
     width: 28px;
     height: 3px;
     border-radius: 0 0 3px 3px;
-    transition: transform var(--transition-smooth);
 }
 
 .bottom-nav-btn.active {
@@ -468,10 +464,6 @@ select option {
 
 .bottom-nav-btn.active::before {
     transform: translateX(-50%) scaleX(1);
-}
-
-.bottom-nav-btn.active i {
-    transform: scale(1.1);
 }
 
 /* Bottom nav accent colors */
@@ -675,7 +667,6 @@ select option {
 
 .btn-primary:hover {
     background: #d49852;
-    transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(232, 171, 99, 0.25);
 }
 
@@ -706,22 +697,18 @@ select option {
     flex: 1;
     padding: 24px;
     overflow-y: auto;
-    scroll-behavior: smooth;
+    scrollbar-gutter: stable;
+    scroll-behavior: auto;
 }
 
 .tab-pane {
     display: none;
-    animation: fadeInTab 300ms ease;
 }
 
 .tab-pane.active {
     display: block;
 }
 
-@keyframes fadeInTab {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
-}
 
 /* ============================================================
    CARDS — Refined hierarchy
@@ -856,7 +843,6 @@ select option {
 
 .guide-card:hover, .course-card:hover {
     border-color: rgba(255, 255, 255, 0.18);
-    transform: translateY(-2px);
 }
 
 .guide-card .card-badge {
@@ -1106,7 +1092,7 @@ select option {
     flex-direction: column;
     gap: 14px;
     padding-right: 8px;
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
 }
 
 .chat-message {
@@ -1380,17 +1366,7 @@ select option {
     min-height: 44px;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .service-location-tools,
-    #institutions-directory-grid .card {
-        animation: saleem-fade-in 240ms ease both;
-    }
-}
 
-@keyframes saleem-fade-in {
-    from { opacity: 0; transform: translateY(4px); }
-    to { opacity: 1; transform: translateY(0); }
-}
 
 /* ============================================================
    RTL SUPPORT
@@ -1738,7 +1714,7 @@ textarea:focus-visible {
     color: #b4cbc9;
     font-weight: 600;
     letter-spacing: 0;
-    transition: background 180ms ease, color 180ms ease, transform 180ms ease;
+    transition: background 180ms ease, color 180ms ease;
 }
 
 .nav-item i {
@@ -1749,7 +1725,6 @@ textarea:focus-visible {
 .nav-item:hover {
     color: #fff;
     background: rgba(255, 255, 255, 0.08);
-    transform: translateX(2px);
 }
 
 .nav-item.active {
@@ -1852,10 +1827,6 @@ textarea:focus-visible {
     padding: clamp(20px, 3vw, 40px) clamp(16px, 4vw, 52px) calc(48px + env(safe-area-inset-bottom, 0px));
 }
 
-.tab-pane {
-    animation: saleem-view-in 220ms ease both;
-}
-
 .card {
     background: var(--color-surface);
     color: var(--text-primary);
@@ -1922,7 +1893,6 @@ textarea:focus-visible {
 }
 
 .btn:hover {
-    transform: translateY(-1px);
 }
 
 .btn-primary {
@@ -2250,10 +2220,6 @@ textarea:focus-visible {
     border-right-color: var(--color-primary);
 }
 
-[dir="rtl"] .nav-item:hover {
-    transform: translateX(-2px);
-}
-
 [dir="rtl"] .search-bar,
 [dir="rtl"] .form-control,
 [dir="rtl"] textarea,
@@ -2261,10 +2227,6 @@ textarea:focus-visible {
     text-align: right;
 }
 
-@keyframes saleem-view-in {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: translateY(0); }
-}
 
 @media (prefers-reduced-motion: reduce) {
     *,
@@ -2972,4 +2934,16 @@ textarea::placeholder {
 .duolingo-snake-node:focus-visible {
     outline: 3px solid var(--warm-sand);
     outline-offset: 4px;
+}
+
+
+#star-rating-selector .star-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
 }

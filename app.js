@@ -1435,89 +1435,38 @@ document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------
     // 4. NAVIGATION TAB SWITCHER & GLOBAL SEARCH
     // -------------------------------------------------------------
-    const navItems = document.querySelectorAll('.nav-item');
+    const tabButtons = document.querySelectorAll('.nav-item[data-tab], .bottom-nav-btn[data-tab]');
     const tabPanes = document.querySelectorAll('.tab-pane');
-    const bottomNavBtns = document.querySelectorAll('.bottom-nav-btn');
-    const moreDrawerItems = document.querySelectorAll('.more-drawer-item');
-    const moreDrawer = document.getElementById('more-drawer');
-    const moreBackdrop = document.getElementById('more-backdrop');
 
-    // Shared tab-switching function (used by sidebar, bottom nav, and more drawer)
     function switchToTab(targetTab) {
-        // Switch tab panes
-        tabPanes.forEach(p => p.classList.remove('active'));
         const pane = document.getElementById(targetTab);
-        if (pane) pane.classList.add('active');
+        if (!pane?.classList.contains('tab-pane')) return;
 
-        // Sync sidebar nav active state
-        navItems.forEach(i => i.classList.remove('active'));
-        const sidebarItem = document.querySelector(`.nav-item[data-tab="${targetTab}"]`);
-        if (sidebarItem) sidebarItem.classList.add('active');
+        tabPanes.forEach(tab => tab.classList.toggle('active', tab === pane));
+        tabButtons.forEach(button => {
+            const selected = button.dataset.tab === targetTab;
+            button.classList.toggle('active', selected);
+            button.setAttribute('aria-pressed', String(selected));
+        });
+        SaleemAnalytics.trackEvent('page_view', { page: targetTab, category: 'navigation' });
+    }
 
-        // Sync bottom nav active state
-        const primaryTabs = ['tab-learn-translate', 'tab-saleem-ai', 'tab-community-hub', 'tab-profile-dashboard'];
-        bottomNavBtns.forEach(b => b.classList.remove('active'));
-        const bottomBtn = document.querySelector(`.bottom-nav-btn[data-tab="${targetTab}"]`);
-        if (bottomBtn) bottomBtn.classList.add('active');
-        // If it's a secondary tab (from More drawer), no bottom nav btn gets active — that's fine
+    tabButtons.forEach(button => {
+        button.addEventListener('click', () => switchToTab(button.dataset.tab));
+    });
 
-        // Close more drawer if open
-        closeMoreDrawer();
-        if (typeof SaleemAnalytics !== 'undefined') {
-            SaleemAnalytics.trackEvent('page_view', { page: targetTab, category: 'navigation' });
+    function openLinkedTab() {
+        const target = window.location.hash.slice(1);
+        if (target === 'verified-services') {
+            switchToTab('tab-profile-dashboard');
+            document.getElementById(target)?.scrollIntoView();
+        } else if (target) {
+            switchToTab(target);
         }
     }
 
-    // Sidebar nav click handlers
-    navItems.forEach(item => {
-        item.addEventListener('click', () => {
-            switchToTab(item.getAttribute('data-tab'));
-        });
-    });
-
-    // Bottom nav click handlers
-    bottomNavBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-            const tab = btn.getAttribute('data-tab');
-            if (tab === 'more') {
-                toggleMoreDrawer();
-            } else {
-                switchToTab(tab);
-            }
-        });
-    });
-
-    // More drawer item click handlers
-    moreDrawerItems.forEach(item => {
-        item.addEventListener('click', () => {
-            switchToTab(item.getAttribute('data-tab'));
-        });
-    });
-
-    // More drawer open/close
-    function toggleMoreDrawer() {
-        const isOpen = moreDrawer && moreDrawer.classList.contains('open');
-        if (isOpen) {
-            closeMoreDrawer();
-        } else {
-            openMoreDrawer();
-        }
-    }
-
-    function openMoreDrawer() {
-        if (moreDrawer) moreDrawer.classList.add('open');
-        if (moreBackdrop) moreBackdrop.classList.add('open');
-    }
-
-    function closeMoreDrawer() {
-        if (moreDrawer) moreDrawer.classList.remove('open');
-        if (moreBackdrop) moreBackdrop.classList.remove('open');
-    }
-
-    // Close more drawer on backdrop click
-    if (moreBackdrop) {
-        moreBackdrop.addEventListener('click', closeMoreDrawer);
-    }
+    window.addEventListener('hashchange', openLinkedTab);
+    openLinkedTab();
 
     // -------------------------------------------------------------
     // REAL-TIME GLOBAL SHARED COMMUNITY FORUM & REPLIES SYSTEM
@@ -1582,7 +1531,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let communityPostsCache = [];
 
     loadGlobalCommunityPosts();
-    setInterval(loadGlobalCommunityPosts, 30000);
+    setInterval(() => {
+        const inputs = communityPostsList?.querySelectorAll('input[id^="reply-input-"]');
+        if (!inputs || [...inputs].some(input => input.value || input === document.activeElement)) return;
+        loadGlobalCommunityPosts();
+    }, 30000);
 
     async function loadGlobalCommunityPosts() {
         if (!communityPostsList) return;
@@ -1599,7 +1552,9 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (err) {
             console.warn('Community sync offline mode active:', err);
             const localSaved = JSON.parse(localStorage.getItem('saleem_community_posts') || 'null');
-            postsToRender = Array.isArray(localSaved) ? localSaved : [];
+            postsToRender = Array.isArray(localSaved) ? localSaved
+                .filter(post => !post.id.startsWith('post-'))
+                .map(post => ({ ...post, replies: (post.replies || []).filter(reply => !reply.id.startsWith('rep-')) })) : [];
         }
 
         renderCommunityPostsUI(postsToRender);
@@ -1622,29 +1577,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 timestamp: reply.created_at ? new Date(reply.created_at).toLocaleString() : getLanguageRuntimeText('serviceRecentlyVerified')
             }))
         };
-    }
-
-    function mergePosts(primaryList, secondaryList) {
-        const map = new Map();
-        [...primaryList, ...secondaryList].forEach(p => {
-            if (p && p.id) {
-                if (!map.has(p.id)) {
-                    map.set(p.id, p);
-                } else {
-                    const existing = map.get(p.id);
-                    const mergedReplies = [...(existing.replies || []), ...(p.replies || [])];
-                    const uniqueReplies = Array.from(new Map(mergedReplies.map(r => [r.id || (r.author + r.text), r])).values());
-                    map.set(p.id, { ...existing, replies: uniqueReplies });
-                }
-            }
-        });
-        return Array.from(map.values());
-    }
-
-    function persistLocalCommunityPosts(posts) {
-        communityPostsCache = posts;
-        localStorage.setItem('saleem_community_posts', JSON.stringify(posts));
-        renderCommunityPostsUI(posts);
     }
 
     function renderCommunityPostsUI(posts) {
@@ -1722,7 +1654,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <!-- Interactive Reply Input Box -->
                 <div style="display: flex; gap: 8px; margin-top: 10px;">
                     <input type="text" id="reply-input-${escapeHtml(post.id)}" placeholder="Write an answer or reply..." class="form-control" style="font-size: 12px; padding: 8px 12px; margin: 0; flex: 1; border-radius: 8px; background: var(--surface-dark);">
-                    <button class="btn btn-primary" onclick="submitReply('${escapeHtml(post.id)}')" style="padding: 8px 14px; font-size: 12px; border-radius: 8px;">
+                    <button class="btn btn-primary" onclick="submitReply('${escapeHtml(post.id)}', this)" style="padding: 8px 14px; font-size: 12px; border-radius: 8px;">
                         <i class="fa-solid fa-paper-plane"></i> Reply
                     </button>
                 </div>
@@ -1767,85 +1699,52 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    window.submitReply = async function(postId) {
-        const replyInput = document.getElementById(`reply-input-${postId}`);
-        const replyText = replyInput ? replyInput.value.trim() : '';
-
-        if (!replyText) {
-            alert('Please type a reply first.');
+    window.submitReply = async function(postId, button) {
+        const input = document.getElementById(`reply-input-${postId}`);
+        const body = input?.value.trim();
+        if (!body) {
+            input?.focus();
             return;
         }
 
-        const savedPosts = communityPostsCache.length ? [...communityPostsCache] : JSON.parse(localStorage.getItem('saleem_community_posts') || '[]');
-        const postIndex = savedPosts.findIndex(p => p.id === postId);
-
-        const newReply = {
-            id: 'rep-' + Date.now(),
-            author: 'Anonymous learner',
-            text: replyText,
-            timestamp: 'Just now'
-        };
-
+        button.disabled = true;
         try {
-            const data = await API.fetch(`/community/posts/${encodeURIComponent(postId)}/reply`, {
+            await API.fetch(`/community/posts/${encodeURIComponent(postId)}/reply`, {
                 method: 'POST',
-                body: JSON.stringify({ body: replyText })
+                body: JSON.stringify({ body })
             });
-            if (data && data.reply) {
-                await loadGlobalCommunityPosts();
-                if (replyInput) replyInput.value = '';
-                return;
-            }
-        } catch (e) {
-            console.warn('Reply saved locally until connection returns:', e);
+            input.value = '';
+            await loadGlobalCommunityPosts();
+        } catch (error) {
+            alert(error.message);
+        } finally {
+            button.disabled = false;
         }
-
-        if (postIndex !== -1) {
-            if (!savedPosts[postIndex].replies) savedPosts[postIndex].replies = [];
-            savedPosts[postIndex].replies.push(newReply);
-        }
-        persistLocalCommunityPosts(savedPosts);
-        if (replyInput) replyInput.value = '';
     };
 
-    if (btnPostQa) {
-        btnPostQa.addEventListener('click', async () => {
-            const title = qaTitleInput ? qaTitleInput.value.trim() : '';
-            const desc = qaDescInput ? qaDescInput.value.trim() : '';
+    btnPostQa?.addEventListener('click', async () => {
+        const title = qaTitleInput.value.trim();
+        const body = qaDescInput.value.trim();
+        if (!title) {
+            qaTitleInput.focus();
+            return;
+        }
 
-            if (!title) {
-                alert('Please enter a question title.');
-                return;
-            }
-
-            const newPost = {
-                id: 'post-' + Date.now(),
-                author: 'Anonymous learner',
-                title: title,
-                desc: desc || title,
-                timestamp: 'Just now',
-                replies: []
-            };
-
-            try {
-                const data = await API.fetch('/community/posts', {
-                    method: 'POST',
-                    body: JSON.stringify({ title, body: desc || title, category: 'general' })
-                });
-                if (data && data.post) {
-                    await loadGlobalCommunityPosts();
-                }
-            } catch (e) {
-                console.warn('Post saved locally until connection returns:', e);
-                const savedPosts = communityPostsCache.length ? [...communityPostsCache] : JSON.parse(localStorage.getItem('saleem_community_posts') || '[]');
-                savedPosts.unshift(newPost);
-                persistLocalCommunityPosts(savedPosts);
-            }
-
-            if (qaTitleInput) qaTitleInput.value = '';
-            if (qaDescInput) qaDescInput.value = '';
-        });
-    }
+        btnPostQa.disabled = true;
+        try {
+            await API.fetch('/community/posts', {
+                method: 'POST',
+                body: JSON.stringify({ title, body: body || title, category: 'general' })
+            });
+            qaTitleInput.value = '';
+            qaDescInput.value = '';
+            await loadGlobalCommunityPosts();
+        } catch (error) {
+            alert(error.message);
+        } finally {
+            btnPostQa.disabled = false;
+        }
+    });
 
     // -------------------------------------------------------------
     // REAL-TIME GLOBAL SHARED REVIEWS & RATINGS SYSTEM
@@ -1858,19 +1757,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const totalReviewsCount = document.getElementById('total-reviews-count');
     const starBtns = document.querySelectorAll('#star-rating-selector .star-btn');
 
-    let currentSelectedRating = 5;
+    let currentSelectedRating = 0;
 
     // Interactive Star Rating Selector
     starBtns.forEach(btn => {
         btn.addEventListener('click', () => {
             currentSelectedRating = parseInt(btn.getAttribute('data-rating') || '5', 10);
             updateStarSelectorUI(currentSelectedRating);
+            if (btnSubmitReview) btnSubmitReview.disabled = false;
         });
     });
 
     function updateStarSelectorUI(rating) {
         starBtns.forEach(btn => {
             const btnRating = parseInt(btn.getAttribute('data-rating') || '0', 10);
+            btn.setAttribute('aria-pressed', String(btnRating === rating));
             if (btnRating <= rating) {
                 btn.style.color = '#FBBF24';
             } else {
@@ -1879,7 +1780,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    const defaultUserReviews = [];
+    updateStarSelectorUI(0);
 
     loadGlobalUserReviews();
     setInterval(loadGlobalUserReviews, 5000);
@@ -1910,40 +1811,11 @@ document.addEventListener('DOMContentLoaded', () => {
             console.warn('Reviews sync offline mode active:', err);
             const localSaved = JSON.parse(localStorage.getItem('saleem_user_reviews') || 'null');
             if (localSaved && localSaved.length > 0) {
-                reviewsToRender = localSaved;
+                reviewsToRender = localSaved.filter(review => !review.id.startsWith('rev-'));
             }
         }
 
         renderReviewsUI(reviewsToRender);
-    }
-
-    function mergeReviews(primaryList, secondaryList) {
-        const map = new Map();
-        [...primaryList, ...secondaryList].forEach(r => {
-            if (r && r.id && !map.has(r.id)) map.set(r.id, r);
-        });
-        return Array.from(map.values());
-    }
-
-    async function pushReviewsToCloudDB(newReview) {
-        try {
-            await API.fetch('/community/reviews', {
-                method: 'POST',
-                body: JSON.stringify({
-                    rating: newReview.rating,
-                    help_text: newReview.helpText,
-                    improvement_text: newReview.improvementText
-                })
-            });
-        } catch (e) {
-            console.warn('Review save offline fallback:', e);
-        }
-
-        const localSaved = JSON.parse(localStorage.getItem('saleem_user_reviews') || '[]');
-        localSaved.unshift(newReview);
-        localStorage.setItem('saleem_user_reviews', JSON.stringify(localSaved));
-        renderReviewsUI(localSaved);
-        loadGlobalUserReviews();
     }
 
     function renderReviewsUI(reviews) {
@@ -2027,7 +1899,7 @@ document.addEventListener('DOMContentLoaded', () => {
         targetContainer.innerHTML = `<span style="font-size: 12px; color: var(--warm-sand);"><i class="fa-solid fa-spinner fa-spin"></i> ${escapeHtml(getAppActionText('translating'))}</span>`;
 
         const savedReviews = JSON.parse(localStorage.getItem('saleem_user_reviews') || '[]');
-        const review = savedReviews.find(r => r.id === reviewId) || defaultUserReviews.find(r => r.id === reviewId);
+        const review = savedReviews.find(r => r.id === reviewId);
 
         if (!review) return;
 
@@ -2184,44 +2056,26 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const newReview = {
-                id: 'rev-' + Date.now(),
-                author: 'Anonymous learner',
-                rating: currentSelectedRating,
-                helpText: helpText,
-                improvementText: improvementText,
-                timestamp: 'Just now'
-            };
-
-            if (reviewHelpInput) reviewHelpInput.value = '';
-            if (reviewImprovementInput) reviewImprovementInput.value = '';
-
-            await pushReviewsToCloudDB(newReview);
-            alert('Thank you for your review! Your feedback is now live for everyone.');
-        });
-    }
-
-    // Global Search Filter
-    const searchInput = document.querySelector('.search-bar input');
-    if (searchInput) {
-        searchInput.addEventListener('input', (e) => {
-            const query = e.target.value.toLowerCase().trim();
-            if (!query) {
-                document.querySelectorAll('.service-card, .guide-card, .slang-item').forEach(card => card.style.display = '');
-                return;
+            btnSubmitReview.disabled = true;
+            try {
+                await API.fetch('/community/reviews', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        rating: currentSelectedRating,
+                        help_text: helpText,
+                        improvement_text: improvementText,
+                    }),
+                });
+                reviewHelpInput.value = '';
+                reviewImprovementInput.value = '';
+                currentSelectedRating = 0;
+                updateStarSelectorUI(0);
+                await loadGlobalUserReviews();
+            } catch (error) {
+                alert(error.message);
+            } finally {
+                btnSubmitReview.disabled = !currentSelectedRating;
             }
-            document.querySelectorAll('.service-card, .guide-card, .slang-item').forEach(card => {
-                const text = card.textContent.toLowerCase();
-                card.style.display = text.includes(query) ? '' : 'none';
-            });
-        });
-    }
-
-    // Emergency Hotlines Navigation Button
-    const btnHotlines = document.getElementById('btn-emergency-hotlines');
-    if (btnHotlines) {
-        btnHotlines.addEventListener('click', () => {
-            switchToTab('tab-legal');
         });
     }
 

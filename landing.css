@@ -12,7 +12,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: auto; }
 body.landing-page { margin: 0; min-width: 320px; overflow-x: hidden; color: var(--landing-ink); background: var(--landing-paper); font: 400 16px/1.5 var(--landing-sans); letter-spacing: 0; }
 a { color: inherit; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
@@ -42,8 +42,7 @@ a { color: inherit; }
 .hero-title::first-line { color: var(--landing-ink); }
 .hero-subtitle { max-width: 650px; margin: 34px 0 0; color: var(--landing-ink-soft); font-size: clamp(17px, 1.4vw, 22px); line-height: 1.65; }
 .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 40px; }
-.button { min-height: 56px; padding: 0 22px; display: inline-flex; align-items: center; justify-content: center; gap: 16px; border: 1px solid var(--landing-ink); border-radius: 0; text-decoration: none; font-size: 14px; font-weight: 800; transition: transform 180ms ease, background 180ms ease, color 180ms ease; }
-.button:hover { transform: translateY(-2px); }
+.button { min-height: 56px; padding: 0 22px; display: inline-flex; align-items: center; justify-content: center; gap: 16px; border: 1px solid var(--landing-ink); border-radius: 0; text-decoration: none; font-size: 14px; font-weight: 800; transition: background 180ms ease, color 180ms ease; }
 .button-primary { color: white; background: var(--landing-ink); }
 .button-primary i { color: var(--landing-mustard); }
 .button-secondary { color: var(--landing-ink); background: transparent; }
@@ -123,8 +122,8 @@ a { color: inherit; }
 .download-copy h2 { color: white; }
 .download-copy > p:last-child { margin-top: 24px; color: #bad0ca; }
 .download-actions { display: grid; gap: 14px; }
-.download-option { min-height: 138px; padding: 24px 28px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 20px; color: var(--landing-ink); background: var(--landing-paper); border: 1px solid transparent; text-decoration: none; transition: transform 180ms ease, border-color 180ms ease; }
-.download-option:hover { transform: translateX(6px); border-color: var(--landing-coral); }
+.download-option { min-height: 138px; padding: 24px 28px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 20px; color: var(--landing-ink); background: var(--landing-paper); border: 1px solid transparent; text-decoration: none; transition: border-color 180ms ease; }
+.download-option:hover { border-color: var(--landing-coral); }
 .download-icon { width: 54px; height: 54px; display: grid; place-items: center; color: white; background: var(--landing-coral); font-size: 23px; }
 .download-web .download-icon { color: var(--landing-ink); background: var(--landing-mustard); }
 .download-label { display: grid; gap: 5px; }

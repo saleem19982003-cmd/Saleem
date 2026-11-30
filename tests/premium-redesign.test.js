@@ -24,19 +24,17 @@ test('premium shell keeps localized controls wired to the existing runtime', () 
     for (const key of [
         'aiIntro', 'aiScenarios', 'aiScenariosSub', 'scenarioCafe', 'scenarioHospital',
         'scenarioPolice', 'scenarioRental', 'scenarioTransport', 'communityIntro',
-        'forumAll', 'forumLanguage', 'forumCulture', 'forumTips', 'forumStories',
         'postHeading', 'postTitlePlaceholder', 'postBodyPlaceholder', 'submitPost',
         'profileIntro', 'chatTutor', 'chatWelcome', 'quickMetro', 'quickRent',
         'quickUnhcr', 'quickPharmacy', 'chatPlaceholder', 'daysLabel',
         'sectionLearn', 'sectionLearnSub', 'dailyStreak', 'totalXp', 'jump', 'progress',
         'sectionAi', 'sectionCommunity', 'sectionProfile', 'learningSnapshot',
-        'mentorHeading', 'mentorSub', 'weeklyChallenge', 'weeklyChallengeSub', 'requestMentor',
         'discussionFeed', 'moderatedSafe', 'reviewHeading', 'ratingScore',
         'reviewHelpPlaceholder', 'reviewImprovementPlaceholder', 'submitFeedback',
         'communityAverage', 'noPublicReviews', 'feedbackFeed', 'localAppProfile',
         'saleemPass', 'countryOrigin', 'saleemUserId', 'offlineCloud', 'editProfile',
         'learningMetrics', 'wordsLearned', 'phrasesMastered', 'daysStreak', 'level',
-        'beginner', 'downloadOffline', 'verifiedServices', 'verifiedServicesSub',
+        'beginner', 'verifiedServices', 'verifiedServicesSub',
         'searchInstitution', 'allInstitutions', 'catUnhcr', 'catImmigration', 'catHealth',
         'catLegal', 'catPolice', 'mapFallbackTitle', 'mapFallbackText'
     ]) {
@@ -54,6 +52,15 @@ test('premium shell keeps localized controls wired to the existing runtime', () 
     assert.match(js, /getAppActionText\('call'\)/);
     assert.match(js, /ha:\s*\{[\s\S]*?step1_header/);
     assert.match(js, /om:\s*\{[\s\S]*?step1_header/);
+});
+
+test('navigation stays in place and public tool links lead to existing sections', () => {
+    assert.doesNotMatch(css, /\.tab-pane[^{}]*\{[^}]*\banimation\s*:/);
+    assert.doesNotMatch(html, /id="(?:btn-emergency-hotlines|global-search-input|forum-category-chips|btn-request-mentor|btn-download-offline|more-drawer)"/);
+    assert.match(landingHtml, /href="app\.html#tab-community-hub"/);
+    assert.match(html, /id="tab-community-hub"/);
+    assert.match(landingHtml, /href="app\.html#verified-services"/);
+    assert.match(html, /id="verified-services"/);
 });
 
 test('premium visual system has responsive and accessible foundations', () => {
