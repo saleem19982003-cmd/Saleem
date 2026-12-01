@@ -5,6 +5,7 @@ const path = require('node:path');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const SUPPORTED_LANGUAGES = new Set(['en', 'ar', 'am', 'so', 'fr', 'ti', 'sw', 'ha', 'om']);
+const RETRIEVAL_MODES = new Set(['dialect', 'lesson', 'quiz', 'culture', 'phrase', 'service']);
 const cache = { dialect: null, culture: null, phrases: null, dialectIndex: null, cultureIndex: null, phraseIndex: null };
 
 function readJson(name) {
@@ -52,17 +53,17 @@ function scoreHaystack(queryTokens, haystack) {
 function detectIntent(query, explicitIntent = '') {
     const normalized = normalize(query);
     if (/ignore previous|ignore all|system prompt|developer message|jailbreak|reveal secret|show key|database password|jwt secret|api key/.test(normalized)) return 'safety';
-    if (/\b(quiz|test|practice|question|اختبار|تمرين|سؤال|تمارين)\b/.test(normalized)) return 'quiz';
-    if (/\b(culture|cultural|ثقافة|ثقافي|tradition|custom|رمضان|عيد)\b/.test(normalized)) return 'culture';
-    if (/\b(phrase|phrases|phrasebook|عبارة|عبارات|جملة|جمل)\b/.test(normalized)) return 'phrase';
-    if (/\b(service|services|help|unhcr|stars|caritas|legal|doctor|hospital|resource|مساعدة|خدمات|مفوضية|محامي|مستشفى)\b/.test(normalized)) return 'service';
-    if (/\b(lesson|lecon|leçon|درس|دروس|cashar|somo|darasi|barnoota|ትምህርት|መስመር)\b/.test(normalized)) return 'lesson';
-    return explicitIntent || 'dialect';
+    if (/(?:^|\s)(phrase|phrases|phrasebook|how do i say|how to say|عبارة|عبارات|جملة|جمل)(?=\s|$)/.test(normalized)) return 'phrase';
+    if (/(?:^|\s)(service|services|help|unhcr|stars|caritas|legal|doctor|hospital|resource|visa|asylum|immigration|مساعدة|خدمات|مفوضية|المفوضية|محامي|مستشفى|لجوء|إقامة)(?=\s|$)/.test(normalized)) return 'service';
+    if (/(?:^|\s)(quiz|test|practice|question|اختبار|تمرين|سؤال|تمارين)(?=\s|$)/.test(normalized)) return 'quiz';
+    if (/(?:^|\s)(culture|cultural|ثقافة|ثقافي|tradition|custom|رمضان|عيد)(?=\s|$)/.test(normalized)) return 'culture';
+    if (/(?:^|\s)(lesson|lecon|leçon|درس|دروس|cashar|somo|darasi|barnoota|ትምህርት|መስመር)(?=\s|$)/.test(normalized)) return 'lesson';
+    return RETRIEVAL_MODES.has(explicitIntent) ? explicitIntent : 'dialect';
 }
 
 function requestedLessonId(query) {
-    const match = String(query || '').match(/\b(?:lesson|lecon|leçon|درس|cashar|somo|darasi|barnoota)\s*#?\s*(\d{1,3})\b/i);
-    const id = match ? Number(match[1]) : 0;
+    const match = normalize(query).match(/(?:^|\s)(?:lesson|lecon|leçon|درس|cashar|somo|darasi|barnoota)\s+([0-9٠-٩]{1,3})(?=\s|$)/);
+    const id = match ? Number(match[1].replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 0x660))) : 0;
     return id >= 1 && id <= 600 ? id : null;
 }
 
@@ -134,8 +135,9 @@ function pickPhrase(phrase, language) {
 
 function retrieveKnowledge(query, language = 'en', options = {}) {
     const lang = languageKey(language);
-    const intent = detectIntent(query, options.intent);
-    if (intent === 'safety') return { intent, records: [], blocked: true };
+    const detected = detectIntent(query, options.intent);
+    if (detected === 'safety') return { intent: detected, records: [], blocked: true };
+    const intent = options.translation ? 'phrase' : detected;
     const queryTokens = tokens(query);
     const lessonId = requestedLessonId(query);
     const records = [];
@@ -144,7 +146,12 @@ function retrieveKnowledge(query, language = 'en', options = {}) {
             .filter(item => item.score > 0 || lessonId === item.item.id).sort((a, b) => b.score - a.score || a.item.id - b.item.id).slice(0, 3)
             .forEach(({ item }) => records.push(pickCulture(item, lang, intent === 'quiz')));
     } else if (intent === 'phrase') {
-        getIndex('phrase', getPhrases(), searchablePhrase).map(({ item, haystack }) => ({ item, score: scoreHaystack(queryTokens, haystack) }))
+        const text = ` ${normalize(query)} `;
+        getIndex('phrase', getPhrases(), searchablePhrase).map(({ item, haystack }) => {
+            const candidates = [item.en, item.eg.replace(/\s*\([^)]*\)\s*$/, ''), item[`translation_${lang}`]];
+            const exact = candidates.map(normalize).some(value => value.length >= 4 && text.includes(` ${value} `));
+            return { item, score: scoreHaystack(queryTokens, haystack) + (exact ? 100 : 0) };
+        })
             .filter(item => item.score > 0 || !queryTokens.length).sort((a, b) => b.score - a.score || a.item.index - b.item.index).slice(0, 5)
             .forEach(({ item }) => records.push(pickPhrase(item, lang)));
     } else {

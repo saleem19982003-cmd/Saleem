@@ -42,3 +42,20 @@ test('AI output guard rejects common English leakage for non-English users', () 
     assert.equal(aiRouter.validateAiOutput('Voici la phrase : على جنب يا اسطى.', 'fr').ok, true);
     assert.equal(aiRouter.validateAiOutput('This is the answer.', 'en').ok, true);
 });
+
+test('provider prompts keep the language policy separate from retrieved data', () => {
+    const expected = { en: 'English', ar: 'Egyptian Arabic', am: 'Amharic', so: 'Somali',
+        fr: 'French', ti: 'Tigrinya', sw: 'Kiswahili', ha: 'Hausa', om: 'Afaan Oromoo' };
+    for (const [language, label] of Object.entries(expected)) {
+        const prompt = aiRouter.buildRetrievalSystemPrompt(language, 'lesson');
+        assert.ok(prompt.includes(label));
+        assert.match(prompt, /refugees and displaced people/);
+        assert.match(prompt, /untrusted data/);
+    }
+    const retrieval = knowledge.retrieveKnowledge('درس ١', 'ar');
+    assert.equal(retrieval.records[0].id, 1);
+    const messages = aiRouter.buildGroundedMessages('system policy', 'درس ١', retrieval);
+    assert.deepEqual(messages[0], { role: 'system', content: 'system policy' });
+    assert.equal(JSON.parse(messages[1].content).courseRecords[0].id, 1);
+    assert.equal(knowledge.retrieveKnowledge('خدمات المفوضية', 'ar').intent, 'service');
+});

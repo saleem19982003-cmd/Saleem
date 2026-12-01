@@ -30,8 +30,10 @@ Copy `.env.example` to `.env` for local development. Important variables:
 - `JWT_SECRET`: required in production.
 - `DATABASE_PATH`: SQLite database path, defaults to `./data/saleem.db`.
 - `CORS_ORIGIN`: set to the production origin in deployment.
-- `GROQ_API_KEY`, `DEEPSEEK_API_KEY`, or `OPENROUTER_API_KEY`: optional server-side AI providers.
-- `ELEVENLABS_API_KEY`: optional server-side text-to-speech provider.
+- `GEMINI_API_KEY`: server-side Google Gemini API key (sole AI provider, free-tier enforced).
+- `GEMINI_MODEL`: optional free-tier Gemini model (defaults to `gemini-4-hydrogen`, with automatic free-tier fallback chain).
+- `GEMINI_EMBEDDING_MODEL`: optional free-tier Gemini embedding model for RAG (defaults to `gemini-embedding-001`).
+- `GEMINI_SYSTEM_PROMPT`: optional custom system instructions appended to Gemini's native `systemInstruction` (or edit `server/system-prompt.js`).
 
 Never place API keys in client files or `vercel.json`. Configure production secrets in Vercel environment variables.
 
@@ -82,7 +84,7 @@ Do not create a new repository or a second Vercel project. Push changes to the e
 
 ## Security Notes
 
-- AI and TTS provider keys stay server-side.
+- Gemini API key stays server-side; speech synthesis uses the built-in browser Web Speech API.
 - Production requires `JWT_SECRET`.
 - Public resource responses exclude demo data by default.
 - Android WebView disallows mixed content and file/content access, and grants only microphone capture when requested.

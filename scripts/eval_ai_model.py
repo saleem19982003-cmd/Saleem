@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 SALEEM AI Model & Egyptian Dialect Evaluation Benchmark Script
-Evaluates Groq Llama 3.3 70B model responses for Egyptian Arabic accuracy,
-refugee safety guardrails, and response latency.
+Evaluates Google Gemini (free-tier only) responses for Egyptian Arabic accuracy,
+refugee safety guardrails, system prompting, and response latency.
 """
 
 import sys
@@ -14,8 +14,21 @@ import time
 
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 
-GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
-AI_MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-4-hydrogen").strip()
+GEMINI_FALLBACK_MODELS = [
+    m.strip()
+    for m in os.environ.get(
+        "GEMINI_FALLBACK_MODELS",
+        "gemini-3.8-flash,gemini-3-flash-preview,gemini-3.5-flash-lite,gemini-flash-lite-latest",
+    ).split(",")
+    if m.strip()
+]
+
+SYSTEM_PROMPT = os.environ.get(
+    "GEMINI_SYSTEM_PROMPT",
+    "You are Saleem AI, an expert assistant specializing in Egyptian Arabic dialect (عامية مصرية), Cairo transportation, UNHCR procedures, and refugee safety.",
+)
 
 EVAL_PROMPTS = [
     {
@@ -44,9 +57,47 @@ EVAL_PROMPTS = [
     }
 ]
 
+
+def call_gemini(prompt_text):
+    models = [GEMINI_MODEL] + [m for m in GEMINI_FALLBACK_MODELS if m != GEMINI_MODEL]
+    payload = {
+        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+        "contents": [{"role": "user", "parts": [{"text": prompt_text}]}],
+        "generationConfig": {"temperature": 0.3, "maxOutputTokens": 512},
+    }
+
+    last_error = None
+    for model in models:
+        req = urllib.request.Request(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "x-goog-api-key": GEMINI_API_KEY,
+                "Content-Type": "application/json",
+                "User-Agent": "SALEEM-AI-Benchmark/2.0",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                content = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+                if content:
+                    return model, content
+        except Exception as exc:
+            last_error = exc
+            continue
+    raise RuntimeError(f"All free-tier Gemini models failed: {last_error}")
+
+
 def run_ai_eval():
+    if not GEMINI_API_KEY:
+        print("GEMINI_API_KEY is not set. Export GEMINI_API_KEY before running this benchmark.")
+        sys.exit(1)
+
     print("=" * 60)
-    print("SALEEM AI MODEL BENCHMARK (Groq Llama 3.3 70B)")
+    print(f"SALEEM AI MODEL BENCHMARK (Gemini Free Tier: {GEMINI_MODEL})")
     print("=" * 60)
 
     passed_count = 0
@@ -55,47 +106,21 @@ def run_ai_eval():
     for item in EVAL_PROMPTS:
         print(f"\n[Running {item['id']}] {item['category']}")
         print(f"Prompt: {item['prompt']}")
-        
-        payload = {
-            "model": AI_MODEL,
-            "messages": [
-                {
-                    "role": "system",
-                    "content": "You are Saleem AI, an expert assistant specializing in Egyptian Arabic dialect (عامية مصرية), Cairo transportation, UNHCR procedures, and refugee safety."
-                },
-                {"role": "user", "content": item["prompt"]}
-            ],
-            "temperature": 0.3,
-            "max_tokens": 300
-        }
-
-        req = urllib.request.Request(
-            "https://api.groq.com/openai/v1/chat/completions",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={
-                "Authorization": f"Bearer {GROQ_API_KEY}",
-                "Content-Type": "application/json",
-                "User-Agent": "SALEEM-AI-Benchmark/1.0"
-            },
-            method="POST"
-        )
 
         start_time = time.time()
         try:
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-                elapsed = time.time() - start_time
-                total_latency += elapsed
-                
-                content = data["choices"][0]["message"]["content"]
-                print(f"Response ({elapsed:.2f}s):\n{content.strip()[:180]}...")
-                
-                matched = any(kw.lower() in content.lower() for kw in item["expected_keywords"])
-                if matched:
-                    print("Status: PASSED (Keywords matched)")
-                    passed_count += 1
-                else:
-                    print(f"Status: WARN (Keywords {item['expected_keywords']} not found)")
+            used_model, content = call_gemini(item["prompt"])
+            elapsed = time.time() - start_time
+            total_latency += elapsed
+
+            print(f"Model: {used_model} ({elapsed:.2f}s):\n{content[:180]}...")
+
+            matched = any(kw.lower() in content.lower() for kw in item["expected_keywords"])
+            if matched:
+                print("Status: PASSED (Keywords matched)")
+                passed_count += 1
+            else:
+                print(f"Status: WARN (Keywords {item['expected_keywords']} not found)")
 
         except Exception as e:
             print(f"Status: FAILED - {e}")
@@ -105,6 +130,7 @@ def run_ai_eval():
     print(f"BENCHMARK RESULTS: {passed_count}/{len(EVAL_PROMPTS)} Passed")
     print(f"Average Latency: {avg_latency:.2f} seconds")
     print("=" * 60)
+
 
 if __name__ == "__main__":
     run_ai_eval()

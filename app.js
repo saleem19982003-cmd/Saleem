@@ -2315,7 +2315,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // -------------------------------------------------------------
-    // 6. REAL MULTILINGUAL AI ASSISTANT CHAT (GROQ LLAMA-3.3-70B)
+    // 6. REAL MULTILINGUAL AI ASSISTANT CHAT (GEMINI AI + RAG)
     // -------------------------------------------------------------
     const chatInput = document.getElementById('chat-input');
     const btnSendChat = document.getElementById('btn-send-chat');
@@ -2351,101 +2351,56 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    const chatStatusText = {
+        en: ['From the Saleem library', 'Chat is unavailable. Your message is still here. Try again.'],
+        ar: ['من مكتبة سليم', 'الشات مش متاح دلوقتي. رسالتك لسه موجودة، جرّب تاني.'],
+        am: ['ከሳሊም ቤተ መጻሕፍት', 'ውይይቱ አይገኝም። መልእክትዎ አለ። እንደገና ይሞክሩ።'],
+        so: ['Maktabadda Saleem', 'Wadahadalku ma shaqaynayo. Fariintaadu way kuu taallaa. Mar kale isku day.'],
+        fr: ['Bibliothèque de Saleem', 'Le chat est indisponible. Votre message est conservé. Réessayez.'],
+        ti: ['ካብ ቤተ መጻሕፍቲ ሳሊም', 'ዕላል ኣይሰርሕን ኣሎ። መልእኽትኻ ኣሎ። እንደገና ፈትን።'],
+        sw: ['Kutoka maktaba ya Saleem', 'Gumzo halipatikani. Ujumbe wako bado upo. Jaribu tena.'],
+        ha: ['Daga ɗakin karatu na Saleem', 'Ba a samun hira yanzu. Saƙonka yana nan. Sake gwadawa.'],
+        om: ['Mana kitaabaa Saleem irraa', 'Mariin hin hojjatu. Ergaan kee as jira. Irra deebi’ii yaali.'],
+    };
+    let sendingChatMessage = false;
+
     async function handleSendMessage() {
+        if (!chatInput || !chatHistory || sendingChatMessage) return;
         const prompt = chatInput.value.trim();
         if (!prompt) return;
 
-        appendMessageUI('user', prompt);
-        chatInput.value = '';
-
-        const typingDiv = document.createElement('div');
-        typingDiv.id = 'typing-indicator';
-        typingDiv.className = 'chat-message assistant';
-        typingDiv.innerHTML = `<div class="msg-content" style="color: var(--warm-sand);"><i class="fa-solid fa-bolt fa-spin text-gold"></i> ${escapeHtml(getUiTranslation('chatTutor'))}</div>`;
-        chatHistory.appendChild(typingDiv);
+        sendingChatMessage = true;
+        if (btnSendChat) btnSendChat.disabled = true;
+        const language = getSelectedLanguage();
+        const [libraryLabel, unavailable] = chatStatusText[language];
+        const typing = document.createElement('div');
+        typing.className = 'chat-message assistant';
+        typing.setAttribute('role', 'status');
+        typing.textContent = getUiTranslation('chatTutor');
+        chatHistory.appendChild(typing);
         chatHistory.scrollTop = chatHistory.scrollHeight;
 
         try {
             const data = await API.fetch('/ai/chat', {
                 method: 'POST',
-                body: JSON.stringify({
-                    message: prompt,
-                    primary_language: getSelectedLanguage(),
-                    service_need: prompt,
-                    service_city: JSON.parse(localStorage.getItem('saleem_service_area') || '{}').city || '',
-                    service_category: document.querySelector('.chip-btn.active')?.getAttribute('data-inst-cat') || ''
-                })
+                body: JSON.stringify({ message: prompt, primary_language: language }),
             });
+            const reply = typeof data?.response === 'string'
+                ? data.response.replace(/<think>[\s\S]*?<\/think>/gi, '').trim() : '';
+            if (!reply) throw new Error('Empty chat response');
 
-            if (data && data.response && data.source !== 'fallback') {
-                const indicator = document.getElementById('typing-indicator');
-                if (indicator) indicator.remove();
-                const cleanResp = data.response.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
-                appendMessageUI('assistant', cleanResp);
-                return;
-            }
-        } catch (err) {
-            console.warn('Backend AI route offline/fallback active:', err);
+            typing.remove();
+            appendMessageUI('user', prompt);
+            if (chatInput.value.trim() === prompt) chatInput.value = '';
+            const label = data.source === 'ai' ? data.provider : libraryLabel;
+            appendMessageUI('assistant', label ? `${label}\n${reply}` : reply);
+        } catch {
+            typing.remove();
+            appendMessageUI('assistant', unavailable, false);
+        } finally {
+            sendingChatMessage = false;
+            if (btnSendChat) btnSendChat.disabled = false;
         }
-
-        const indicator = document.getElementById('typing-indicator');
-        if (indicator) indicator.remove();
-        const fallbackMessage = `${getUiTranslation('chatWelcome')} ${getLanguageRuntimeText('translationUnavailable')}`;
-        appendMessageUI('assistant', fallbackMessage);
-        return;
-
-        try {
-            const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-                method: "POST",
-                headers: {
-                    "Authorization": "Bearer ",
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    model: "llama-3.3-70b-versatile",
-                    messages: [
-                        {
-                            role: "system",
-                            content: `You are Saleem AI, a warm multilingual integration assistant. Do not invent service details; tell users to verify high-stakes legal, medical, immigration, and protection information with official providers.
-
-USER CONTEXT: Name: ${savedName}, Origin: ${savedNat}.
-
-KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
-- UNHCR Egypt Reception Centre: 17 Mecca El-Mokarrama Street, 7th District, 6th of October City. Verify appointment rules before visiting.
-- Legal Aid Partners: StARS (Saint Andrew's Refugee Services), ECRR (Egyptian Council for Refugee Rights) for legal counsel, residency permits (تصريح إقامة), asylum protection (حماية دولية).
-- Housing & Rent: Faisal, 6th of October, Maadi, Nasr City. Advise obtaining formal written lease contract (عقد إيجار - Aqd Igar).
-- Healthcare & Emergency: Ambulance 123. Medical & psychosocial aid via Caritas Egypt, Egyptian Red Crescent, and PSTIC.
-- Education & Children: Public/community schools accept refugee children with UNHCR card & birth certificate (شهادة ميلاد).
-- Work & Vocational Training: Free skills training via IRC & CRS (sewing, electrical, mobile repair). Bank accounts can be opened with UNHCR card/passport.
-- Dialect Adaptation: Speak fluently in Egyptian Arabic (عامية مصرية), Sudanese Arabic (لهجة سودانية), Amharic, Somali, Tigrinya, English, or Standard Arabic matching whatever user asks.`
-                        },
-                        { role: "user", content: prompt }
-                    ],
-                    temperature: 0.6,
-                    max_tokens: 1024
-                })
-            });
-
-            const indicator = document.getElementById('typing-indicator');
-            if (indicator) indicator.remove();
-
-            if (res.ok) {
-                const groqData = await res.json();
-                let aiReply = groqData.choices?.[0]?.message?.content?.trim();
-                if (aiReply) {
-                    aiReply = aiReply.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
-                    appendMessageUI('assistant', aiReply);
-                    return;
-                }
-            }
-        } catch (e) {
-            console.warn('Direct Groq LLM API connection error:', e);
-        }
-
-        // Offline Emergency Fallback
-        const finalIndicator = document.getElementById('typing-indicator');
-        if (finalIndicator) finalIndicator.remove();
-        appendMessageUI('assistant', `Ahlan ${savedName}! I am Saleem AI. For housing, public transport, or UNHCR residency renewals, feel free to ask!`);
     }
 
     if (btnSendChat) btnSendChat.addEventListener('click', handleSendMessage);
@@ -2456,7 +2411,7 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
     }
 
     window.sendQuickQuestion = function(qText) {
-        if (chatInput) {
+        if (chatInput && !sendingChatMessage) {
             chatInput.value = qText;
             handleSendMessage();
         }
@@ -2490,7 +2445,7 @@ KNOWLEDGE BASE & REFUGEE SERVICES DIRECTORY (EGYPT):
 
     window.startAiScenario = function(scenarioKey) {
         const scenario = aiScenarios[scenarioKey];
-        if (!scenario || !chatInput) return;
+        if (!scenario || !chatInput || sendingChatMessage) return;
         chatInput.value = scenario.prompt;
         handleSendMessage();
     };
