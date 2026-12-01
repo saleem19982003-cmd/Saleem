@@ -1528,36 +1528,150 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     ];
 
+    const communityComposer = document.getElementById('community-composer');
+    const composeToggle = document.getElementById('community-compose-toggle');
+    const communitySearch = document.getElementById('community-search');
+    const categoryFilter = document.getElementById('community-category-filter');
+    const postCategory = document.getElementById('community-post-category');
+    const customCategory = document.getElementById('community-custom-category');
+    const newCategory = document.getElementById('community-new-category');
+    const categoryHint = document.getElementById('community-category-hint');
+    const postStatus = document.getElementById('community-post-status');
+    const feedStatus = document.getElementById('community-feed-status');
+    const morePosts = document.getElementById('community-more');
+    const coreCategories = ['general', 'lang', 'culture', 'transport', 'housing', 'services'];
+    const communityWords = {
+        en: { compose: 'Ask or post', search: 'Search questions and replies', category: 'Category',
+            title: 'Title', details: 'Details (optional)', categoryName: 'New category name',
+            publicNote: 'Posts are public under an anonymous name. Leave out names, addresses and case numbers.',
+            more: 'Load more', all: 'All categories', general: 'General', lang: 'Language', culture: 'Culture',
+            transport: 'Transport', housing: 'Housing', services: 'Services', newCategory: '+ New category',
+            similar: 'Existing category', loading: 'Loading posts…', empty: 'No posts found. Ask a question to start a conversation.',
+            unavailable: 'Could not load posts. Try again.', retry: 'Retry', published: 'Published',
+            comment: 'Optional comment', anonymous: 'Anonymous learner', reply: 'Reply' },
+        ar: { compose: 'اسأل أو انشر', search: 'ابحث في الأسئلة والردود', category: 'التصنيف',
+            title: 'العنوان', details: 'التفاصيل (اختياري)', categoryName: 'اسم التصنيف الجديد',
+            publicNote: 'المنشورات عامة باسم مجهول. ما تكتبش أسماء أو عناوين أو أرقام ملفات شخصية.',
+            more: 'عرض المزيد', all: 'كل التصنيفات', general: 'عام', lang: 'اللغة', culture: 'الثقافة',
+            transport: 'المواصلات', housing: 'السكن', services: 'الخدمات', newCategory: '+ تصنيف جديد',
+            similar: 'تصنيف موجود', loading: 'جاري تحميل المنشورات…', empty: 'مفيش منشورات مطابقة. اسأل سؤال عشان تبدأ النقاش.',
+            unavailable: 'المنشورات ما اتحمّلتش. جرّب تاني.', retry: 'حاول تاني', published: 'تم النشر',
+            comment: 'تعليق اختياري', anonymous: 'متعلّم مجهول', reply: 'رد' },
+    };
+    const communityText = key => (communityWords[getSelectedLanguage()] || communityWords.en)[key];
+    const categoryLabel = value => coreCategories.includes(value) ? communityText(value) : value;
     let communityPostsCache = [];
+    let communityCategories = coreCategories;
+    let communityPage = 1;
+    let communityRequest = 0;
+    let communityLoading = false;
+    let searchTimer;
 
-    loadGlobalCommunityPosts();
-    setInterval(() => {
-        const inputs = communityPostsList?.querySelectorAll('input[id^="reply-input-"]');
-        if (!inputs || [...inputs].some(input => input.value || input === document.activeElement)) return;
+    function refreshCommunityLabels() {
+        document.querySelectorAll('[data-community-text]').forEach(element => {
+            element.textContent = communityText(element.dataset.communityText);
+        });
+        const comment = document.getElementById('review-help-text');
+        if (comment) comment.placeholder = communityText('comment');
+        renderCategoryOptions();
+    }
+
+    function renderCategoryOptions() {
+        if (!categoryFilter || !postCategory) return;
+        const filterValue = categoryFilter.value || 'all';
+        const composerValue = postCategory.value || 'general';
+        const options = communityCategories.map(value => new Option(categoryLabel(value), value));
+        categoryFilter.replaceChildren(new Option(communityText('all'), 'all'), ...options);
+        postCategory.replaceChildren(...options.map(option => option.cloneNode(true)), new Option(communityText('newCategory'), '+'));
+        categoryFilter.value = communityCategories.includes(filterValue) ? filterValue : 'all';
+        postCategory.value = communityCategories.includes(composerValue) || composerValue === '+' ? composerValue : 'general';
+    }
+
+    function setComposerOpen(open) {
+        communityComposer.hidden = !open;
+        composeToggle.setAttribute('aria-expanded', String(open));
+        if (open) qaTitleInput.focus();
+    }
+
+    if (communityPostsList) {
+        refreshCommunityLabels();
         loadGlobalCommunityPosts();
-    }, 30000);
+        composeToggle?.addEventListener('click', () => setComposerOpen(communityComposer.hidden));
+        communitySearch?.addEventListener('input', () => {
+            clearTimeout(searchTimer);
+            communityRequest++;
+            communityLoading = true;
+            morePosts.hidden = true;
+            searchTimer = setTimeout(loadGlobalCommunityPosts, 250);
+        });
+        categoryFilter?.addEventListener('change', () => {
+            clearTimeout(searchTimer);
+            loadGlobalCommunityPosts();
+        });
+        postCategory?.addEventListener('change', () => {
+            customCategory.hidden = postCategory.value !== '+';
+            newCategory.required = !customCategory.hidden;
+            if (!customCategory.hidden) newCategory.focus();
+        });
+        newCategory?.addEventListener('input', () => {
+            const existing = matchingCategory(newCategory.value);
+            categoryHint.textContent = existing ? `${communityText('similar')}: ${categoryLabel(existing)}` : '';
+        });
+        morePosts?.addEventListener('click', () => {
+            if (!communityLoading) loadGlobalCommunityPosts(true);
+        });
+        document.getElementById('ui-lang-switcher')?.addEventListener('change', refreshCommunityLabels);
+    }
 
-    async function loadGlobalCommunityPosts() {
+    function matchingCategory(value) {
+        const key = value.trim().replace(/\s+/g, ' ').toLowerCase();
+        return communityCategories.find(category => category.toLowerCase() === key || categoryLabel(category).toLowerCase() === key);
+    }
+
+    async function loadGlobalCommunityPosts(append = false) {
         if (!communityPostsList) return;
 
-        let postsToRender = [];
+        const request = ++communityRequest;
+        const page = append ? communityPage + 1 : 1;
+        const query = new URLSearchParams({
+            category: categoryFilter.value, q: communitySearch.value.trim(), page: String(page),
+        });
+        communityLoading = true;
+        morePosts.disabled = true;
+        feedStatus.textContent = communityText('loading');
 
         try {
-            const data = await API.fetch('/community/posts');
-            if (data && Array.isArray(data.posts)) {
-                postsToRender = data.posts.map(mapServerPost);
-                communityPostsCache = postsToRender;
-                localStorage.setItem('saleem_community_posts', JSON.stringify(postsToRender));
+            const data = await API.fetch(`/community/posts?${query}`);
+            if (request !== communityRequest) return;
+            if (!Array.isArray(data.posts)) throw new Error('Invalid community response');
+            const categories = new Map(coreCategories.map(value => [value, value]));
+            for (const value of data.categories || []) {
+                const key = value.toLowerCase();
+                if (!categories.has(key)) categories.set(key, value);
             }
-        } catch (err) {
-            console.warn('Community sync offline mode active:', err);
-            const localSaved = JSON.parse(localStorage.getItem('saleem_community_posts') || 'null');
-            postsToRender = Array.isArray(localSaved) ? localSaved
-                .filter(post => !post.id.startsWith('post-'))
-                .map(post => ({ ...post, replies: (post.replies || []).filter(reply => !reply.id.startsWith('rep-')) })) : [];
+            communityCategories = [...categories.values()];
+            renderCategoryOptions();
+            communityPage = page;
+            const incoming = data.posts.map(mapServerPost);
+            const seen = new Set(communityPostsCache.map(post => post.id));
+            communityPostsCache = append ? [...communityPostsCache, ...incoming.filter(post => !seen.has(post.id))] : incoming;
+            renderCommunityPostsUI(communityPostsCache);
+            morePosts.hidden = !data.hasMore;
+            feedStatus.textContent = '';
+        } catch {
+            if (request !== communityRequest) return;
+            feedStatus.textContent = communityText('unavailable') + ' ';
+            const retry = document.createElement('button');
+            retry.className = 'btn btn-outline';
+            retry.textContent = communityText('retry');
+            retry.addEventListener('click', () => loadGlobalCommunityPosts(append), { once: true });
+            feedStatus.append(retry);
+        } finally {
+            if (request === communityRequest) {
+                communityLoading = false;
+                morePosts.disabled = false;
+            }
         }
-
-        renderCommunityPostsUI(postsToRender);
     }
 
     function mapServerPost(post) {
@@ -1581,87 +1695,65 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderCommunityPostsUI(posts) {
         if (!communityPostsList) return;
-        communityPostsList.innerHTML = '';
+        const previousReplies = new Map([...communityPostsList.querySelectorAll('details[data-thread]')].map(thread => [
+            thread.dataset.thread, { open: thread.open, draft: thread.querySelector('input')?.value },
+        ]));
+        communityPostsList.replaceChildren();
 
-        if (!Array.isArray(posts) || posts.length === 0) {
-            communityPostsList.innerHTML = `
-                <div class="empty-state">
-                    <i class="fa-solid fa-comments"></i>
-                    <h4>${escapeHtml(getUiTranslation('discussionFeed'))}</h4>
-                    <p>${escapeHtml(getUiTranslation('privateProgress'))}</p>
-                </div>
-            `;
+        if (!posts.length) {
+            const empty = document.createElement('div');
+            empty.className = 'card empty-state';
+            const message = document.createElement('p');
+            message.textContent = communityText('empty');
+            const ask = document.createElement('button');
+            ask.className = 'btn btn-primary';
+            ask.textContent = communityText('compose');
+            ask.addEventListener('click', () => setComposerOpen(true));
+            empty.append(message, ask);
+            communityPostsList.append(empty);
             return;
         }
 
-        posts.forEach(post => {
-            const replies = post.replies || [];
-            const postCard = document.createElement('div');
-            postCard.className = 'card action-card';
-            postCard.style.padding = '18px 20px';
-            postCard.style.marginBottom = '0';
-            postCard.style.background = 'var(--bg-dark)';
-            postCard.style.border = '1px solid var(--glass-border)';
-
-            let repliesHTML = '';
-            replies.forEach(r => {
-                repliesHTML += `
-                    <div style="padding: 10px 14px; background: var(--surface-dark); border-radius: 10px; border-left: 3px solid var(--warm-sand); margin-top: 8px;">
-                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                            <div style="display: flex; align-items: center; gap: 6px;">
-                                <strong style="font-size: 12px; color: #fff;">Anonymous learner</strong>
-                            </div>
-                            <span style="font-size: 10px; color: var(--text-dim);">${escapeHtml(r.timestamp || getLanguageRuntimeText('serviceRecentlyVerified'))}</span>
-                        </div>
-                        <p style="font-size: 13px; color: var(--text-light); margin: 0; line-height: 1.4;">${escapeHtml(r.text)}</p>
-                    </div>
-                `;
+        for (const post of posts) {
+            const card = document.createElement('article');
+            card.className = 'card community-post';
+            const id = escapeHtml(post.id);
+            const body = post.desc !== post.title ? `<p dir="auto">${escapeHtml(post.desc)}</p>` : '';
+            card.innerHTML = `
+                <div class="community-post-meta">
+                    <span class="community-topic">${escapeHtml(categoryLabel(post.category))}</span>
+                    <span>${escapeHtml(communityText('anonymous'))} · ${escapeHtml(post.timestamp)}</span>
+                </div>
+                <h4 dir="auto">${escapeHtml(post.title)}</h4>
+                ${body}
+                <button type="button" class="btn btn-outline community-translate">${escapeHtml(getLanguageRuntimeText('languagePair'))}</button>
+                <div id="post-translation-${id}" role="status"></div>
+                <details data-thread="${id}">
+                    <summary>${post.replies.length} ${escapeHtml(getAppActionText('replies'))}</summary>
+                    ${post.replies.map(reply => `<div class="community-reply">
+                        <strong>${escapeHtml(communityText('anonymous'))}</strong>
+                        <p dir="auto">${escapeHtml(reply.text)}</p>
+                    </div>`).join('')}
+                    <form class="community-reply-form">
+                        <input class="form-control" required maxlength="2000" id="reply-input-${id}" aria-label="${escapeHtml(communityText('reply'))}">
+                        <button type="submit" class="btn btn-primary">${escapeHtml(communityText('reply'))}</button>
+                        <span class="community-reply-status" role="status"></span>
+                    </form>
+                </details>`;
+            const thread = card.querySelector('details');
+            const previous = previousReplies.get(post.id);
+            if (previous) {
+                thread.open = previous.open;
+                thread.querySelector('input').value = previous.draft || '';
+            }
+            card.querySelector('.community-translate').addEventListener('click', () => window.translatePost(post.id));
+            const replyForm = card.querySelector('form');
+            replyForm.addEventListener('submit', event => {
+                event.preventDefault();
+                window.submitReply(post.id, replyForm.querySelector('button'));
             });
-
-            postCard.innerHTML = `
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <div class="avatar" style="width: 32px; height: 32px; font-size: 14px;"><i class="fa-solid fa-user-astronaut"></i></div>
-                        <div>
-                            <span style="font-size: 14px; font-weight: 600; color: #fff; display: block;">Anonymous learner</span>
-                        </div>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <button class="btn btn-outline" onclick="translatePost('${escapeHtml(post.id)}')" style="padding: 4px 8px; font-size: 11px;">
-                            <i class="fa-solid fa-language"></i> ${escapeHtml(getLanguageRuntimeText('languagePair'))}
-                        </button>
-                        <span style="font-size: 11px; color: var(--text-dim);"><i class="fa-regular fa-clock"></i> ${escapeHtml(post.timestamp || 'Recently')}</span>
-                    </div>
-                </div>
-
-                <h4 style="font-size: 16px; font-weight: 600; color: var(--warm-sand); margin-bottom: 8px; line-height: 1.3;">${escapeHtml(post.title)}</h4>
-                <p style="font-size: 14px; color: var(--text-muted); line-height: 1.5; margin-bottom: 10px;">${escapeHtml(post.desc)}</p>
-
-                <!-- Translation Container -->
-                <div id="post-translation-${post.id}"></div>
-
-                <!-- Answers / Replies List -->
-                <div style="margin-bottom: 14px; margin-top: 10px;">
-                    <div style="font-size: 12px; font-weight: 600; color: var(--emerald); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;">
-                        <span><i class="fa-solid fa-comments"></i> ${replies.length} ${escapeHtml(getAppActionText('replies'))}</span>
-                        <span style="font-size: 11px; color: var(--text-dim);"><i class="fa-solid fa-globe"></i> ${escapeHtml(getAppActionText('visible'))}</span>
-                    </div>
-                    <div id="replies-container-${post.id}">
-                        ${repliesHTML}
-                    </div>
-                </div>
-
-                <!-- Interactive Reply Input Box -->
-                <div style="display: flex; gap: 8px; margin-top: 10px;">
-                    <input type="text" id="reply-input-${escapeHtml(post.id)}" placeholder="Write an answer or reply..." class="form-control" style="font-size: 12px; padding: 8px 12px; margin: 0; flex: 1; border-radius: 8px; background: var(--surface-dark);">
-                    <button class="btn btn-primary" onclick="submitReply('${escapeHtml(post.id)}', this)" style="padding: 8px 14px; font-size: 12px; border-radius: 8px;">
-                        <i class="fa-solid fa-paper-plane"></i> Reply
-                    </button>
-                </div>
-            `;
-
-            communityPostsList.appendChild(postCard);
-        });
+            communityPostsList.append(card);
+        }
     }
 
     window.translatePost = async function(postId) {
@@ -1707,6 +1799,8 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        const status = button.form.querySelector('.community-reply-status');
+        status.textContent = '';
         button.disabled = true;
         try {
             await API.fetch(`/community/posts/${encodeURIComponent(postId)}/reply`, {
@@ -1716,31 +1810,42 @@ document.addEventListener('DOMContentLoaded', () => {
             input.value = '';
             await loadGlobalCommunityPosts();
         } catch (error) {
-            alert(error.message);
+            status.textContent = error.message;
         } finally {
             button.disabled = false;
         }
     };
 
-    btnPostQa?.addEventListener('click', async () => {
+    communityComposer?.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (btnPostQa.disabled) return;
         const title = qaTitleInput.value.trim();
         const body = qaDescInput.value.trim();
-        if (!title) {
-            qaTitleInput.focus();
-            return;
-        }
+        const selected = postCategory.value === '+' ? newCategory.value.trim() : postCategory.value;
+        const category = matchingCategory(selected) || selected;
+        if (!title || !category) return;
 
+        postStatus.textContent = '';
         btnPostQa.disabled = true;
         try {
             await API.fetch('/community/posts', {
                 method: 'POST',
-                body: JSON.stringify({ title, body: body || title, category: 'general' })
+                body: JSON.stringify({ title, body, category }),
             });
             qaTitleInput.value = '';
             qaDescInput.value = '';
+            newCategory.value = '';
+            categoryHint.textContent = '';
+            postCategory.value = 'general';
+            postCategory.dispatchEvent(new Event('change'));
+            communitySearch.value = '';
+            if (!communityCategories.includes(category)) communityCategories = [...communityCategories, category];
+            renderCategoryOptions();
+            categoryFilter.value = category;
+            postStatus.textContent = communityText('published');
             await loadGlobalCommunityPosts();
         } catch (error) {
-            alert(error.message);
+            postStatus.textContent = error.message;
         } finally {
             btnPostQa.disabled = false;
         }
@@ -1751,17 +1856,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------
     const btnSubmitReview = document.getElementById('btn-submit-review');
     const reviewHelpInput = document.getElementById('review-help-text');
-    const reviewImprovementInput = document.getElementById('review-improvement-text');
     const reviewsFeedContainer = document.getElementById('reviews-feed-container');
     const avgRatingScore = document.getElementById('avg-rating-score');
     const totalReviewsCount = document.getElementById('total-reviews-count');
     const starBtns = document.querySelectorAll('#star-rating-selector .star-btn');
 
     let currentSelectedRating = 0;
+    let sendingReview = false;
 
     // Interactive Star Rating Selector
     starBtns.forEach(btn => {
         btn.addEventListener('click', () => {
+            if (sendingReview) return;
             currentSelectedRating = parseInt(btn.getAttribute('data-rating') || '5', 10);
             updateStarSelectorUI(currentSelectedRating);
             if (btnSubmitReview) btnSubmitReview.disabled = false;
@@ -2048,32 +2154,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (btnSubmitReview) {
         btnSubmitReview.addEventListener('click', async () => {
+            if (sendingReview || !currentSelectedRating) return;
             const helpText = reviewHelpInput ? reviewHelpInput.value.trim() : '';
-            const improvementText = reviewImprovementInput ? reviewImprovementInput.value.trim() : '';
-
-            if (!helpText) {
-                alert('Please describe how Saleem helped you.');
-                return;
-            }
-
+            const status = document.getElementById('community-review-status');
+            status.textContent = '';
+            const rating = currentSelectedRating;
+            sendingReview = true;
             btnSubmitReview.disabled = true;
             try {
                 await API.fetch('/community/reviews', {
                     method: 'POST',
                     body: JSON.stringify({
-                        rating: currentSelectedRating,
+                        rating,
                         help_text: helpText,
-                        improvement_text: improvementText,
                     }),
                 });
                 reviewHelpInput.value = '';
-                reviewImprovementInput.value = '';
                 currentSelectedRating = 0;
                 updateStarSelectorUI(0);
+                status.textContent = communityText('published');
                 await loadGlobalUserReviews();
             } catch (error) {
-                alert(error.message);
+                status.textContent = error.message;
             } finally {
+                sendingReview = false;
                 btnSubmitReview.disabled = !currentSelectedRating;
             }
         });

@@ -209,6 +209,31 @@ describe('Anonymous Auth: GET /api/config/public', () => {
 });
 
 describe('Anonymous Auth: Security Checks', () => {
+    it('searches post and reply text by category and accepts an optional review comment', async () => {
+        const learner = await request('POST', '/api/auth/register-anon', {
+            supabase_uid: 'community-search-learner', name: 'Guest',
+        });
+        assert.equal(learner.status, 201);
+        const headers = { Authorization: `Bearer ${learner.data.token}` };
+        const created = await request('POST', '/api/community/posts', {
+            title: 'Useful transit question', category: '  Getting   Around ',
+        }, headers);
+        assert.equal(created.status, 201);
+        assert.equal(created.data.post.category, 'Getting Around');
+        const reply = await request('POST', `/api/community/posts/${created.data.post.id}/reply`, {
+            body: 'Try the blue shuttle',
+        }, headers);
+        assert.equal(reply.status, 201);
+        const feed = await request('GET', '/api/community/posts?category=getting%20around&q=BLUE%20SHUTTLE');
+        assert.equal(feed.status, 200);
+        assert.deepEqual(feed.data.posts.map(post => post.id), [created.data.post.id]);
+        assert.ok(feed.data.categories.includes('Getting Around'));
+        assert.equal(feed.data.hasMore, false);
+        const review = await request('POST', '/api/community/reviews', { rating: 4 }, headers);
+        assert.equal(review.status, 201);
+        assert.equal(review.data.review.help_text, '');
+    });
+
     it('keeps profile details and account IDs out of community responses', async () => {
         const uid = 'community-privacy-learner';
         const registration = await request('POST', '/api/auth/register-anon', {

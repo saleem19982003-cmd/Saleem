@@ -650,14 +650,30 @@ class PostgresStore {
         return true;
     }
 
-    async listCommunityPosts({ category, page = 1, limit = 20, includeDemo = false }) {
+    async listCommunityPosts({ category, search, offset = 0, limit = 20, includeDemo = false }) {
         const values = [];
-        let where = includeDemo ? '' : 'WHERE is_demo_data = 0';
-        if (category && category !== 'all') { values.push(category); where += `${where ? ' AND' : 'WHERE'} category = $${values.length}`; }
-        values.push(Number(limit), (Number(page) - 1) * Number(limit));
-        const posts = await this.many(`SELECT * FROM community_posts ${where} ORDER BY is_pinned DESC, created_at DESC LIMIT $${values.length - 1} OFFSET $${values.length}`, values);
+        const conditions = includeDemo ? [] : ['is_demo_data = 0'];
+        if (category && category !== 'all') {
+            values.push(category);
+            conditions.push(`LOWER(category) = LOWER($${values.length})`);
+        }
+        if (search) {
+            values.push(search);
+            const needle = `LOWER($${values.length})`;
+            conditions.push(`(strpos(LOWER(title), ${needle}) > 0 OR strpos(LOWER(body), ${needle}) > 0
+                OR EXISTS (SELECT 1 FROM post_replies WHERE post_id = community_posts.id AND strpos(LOWER(body), ${needle}) > 0))`);
+        }
+        const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+        values.push(limit, offset);
+        const posts = await this.many(`SELECT * FROM community_posts ${where} ORDER BY is_pinned DESC, created_at DESC, id DESC LIMIT $${values.length - 1} OFFSET $${values.length}`, values);
         for (const post of posts) post.replies = await this.many('SELECT * FROM post_replies WHERE post_id = $1 ORDER BY created_at ASC', [post.id]);
         return posts;
+    }
+
+    async listCommunityCategories() {
+        const rows = await this.many(`SELECT MIN(TRIM(category)) AS category FROM community_posts
+            WHERE is_demo_data = 0 AND TRIM(category) <> '' GROUP BY LOWER(TRIM(category)) ORDER BY 1`);
+        return rows.map(row => row.category);
     }
 
     async createCommunityPost(post) {

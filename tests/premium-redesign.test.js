@@ -23,14 +23,14 @@ test('Saleem brand mark is wired into the favicon and visible headers', () => {
 test('premium shell keeps localized controls wired to the existing runtime', () => {
     for (const key of [
         'aiIntro', 'aiScenarios', 'aiScenariosSub', 'scenarioCafe', 'scenarioHospital',
-        'scenarioPolice', 'scenarioRental', 'scenarioTransport', 'communityIntro',
-        'postHeading', 'postTitlePlaceholder', 'postBodyPlaceholder', 'submitPost',
+        'scenarioPolice', 'scenarioRental', 'scenarioTransport',
+        'postHeading', 'submitPost',
         'profileIntro', 'chatTutor', 'chatWelcome', 'quickMetro', 'quickRent',
         'quickUnhcr', 'quickPharmacy', 'chatPlaceholder', 'daysLabel',
         'sectionLearn', 'sectionLearnSub', 'dailyStreak', 'totalXp', 'jump', 'progress',
         'sectionAi', 'sectionCommunity', 'sectionProfile', 'learningSnapshot',
-        'discussionFeed', 'moderatedSafe', 'reviewHeading', 'ratingScore',
-        'reviewHelpPlaceholder', 'reviewImprovementPlaceholder', 'submitFeedback',
+        'discussionFeed', 'reviewHeading', 'ratingScore',
+        'reviewHelpPlaceholder', 'submitFeedback',
         'communityAverage', 'noPublicReviews', 'feedbackFeed', 'localAppProfile',
         'saleemPass', 'countryOrigin', 'saleemUserId', 'offlineCloud', 'editProfile',
         'learningMetrics', 'wordsLearned', 'phrasesMastered', 'daysStreak', 'level',

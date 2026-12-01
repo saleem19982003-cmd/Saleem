@@ -18,12 +18,19 @@ router.get('/posts', optionalAuth, async (req, res) => {
     try {
         const db = req.app.locals.db;
         const durableDb = req.app.locals.userDb;
-        const { category, page = 1, limit = 20 } = req.query;
+        const category = typeof req.query.category === 'string' ? req.query.category.trim().slice(0, 60) : '';
+        const search = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 120) : '';
+        const page = Math.min(10000, Math.max(1, parseInt(req.query.page, 10) || 1));
+        const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
+        const offset = (page - 1) * limit;
         const includeDemo = req.user?.role === 'admin' && ['1', 'true'].includes(req.query.include_demo);
 
         if (durableDb) {
-            const posts = await durableDb.listCommunityPosts({ category, page, limit, includeDemo });
-            return res.json({ posts: posts.map(publicEntry) });
+            const [posts, categories] = await Promise.all([
+                durableDb.listCommunityPosts({ category, search, offset, limit: limit + 1, includeDemo }),
+                durableDb.listCommunityCategories(),
+            ]);
+            return res.json({ posts: posts.slice(0, limit).map(publicEntry), categories, hasMore: posts.length > limit });
         }
 
         let query = 'SELECT * FROM community_posts WHERE 1=1';
@@ -34,22 +41,31 @@ router.get('/posts', optionalAuth, async (req, res) => {
         }
 
         if (category && category !== 'all') {
-            query += ' AND category = ?';
+            query += ' AND LOWER(category) = LOWER(?)';
             params.push(category);
         }
 
-        const offset = (parseInt(page) - 1) * parseInt(limit);
-        query += ' ORDER BY is_pinned DESC, created_at DESC LIMIT ? OFFSET ?';
-        params.push(parseInt(limit), offset);
+        if (search) {
+            query += ` AND (instr(LOWER(title), LOWER(?)) > 0 OR instr(LOWER(body), LOWER(?)) > 0
+                OR EXISTS (SELECT 1 FROM post_replies WHERE post_id = community_posts.id AND instr(LOWER(body), LOWER(?)) > 0))`;
+            params.push(search, search, search);
+        }
+        query += ' ORDER BY is_pinned DESC, created_at DESC, id DESC LIMIT ? OFFSET ?';
+        params.push(limit + 1, offset);
 
         const posts = db.prepare(query).all(...params);
+        const hasMore = posts.length > limit;
+        if (hasMore) posts.pop();
+        const categories = db.prepare(`SELECT MIN(TRIM(category)) AS category FROM community_posts
+            WHERE is_demo_data = 0 AND TRIM(category) <> '' GROUP BY LOWER(TRIM(category)) ORDER BY 1`).all()
+            .map(row => row.category);
 
         // Attach replies
         posts.forEach(post => {
             post.replies = db.prepare('SELECT * FROM post_replies WHERE post_id = ? ORDER BY created_at ASC').all(post.id);
         });
 
-        res.json({ posts: posts.map(publicEntry) });
+        res.json({ posts: posts.map(publicEntry), categories, hasMore });
     } catch (err) {
         res.status(err.status || 500).json({ error: err.status === 503 ? 'Persistent database is temporarily unavailable.' : 'Failed to load community posts.' });
     }
@@ -65,9 +81,17 @@ router.post('/posts', authenticateToken, async (req, res) => {
         if (!title || !isValidLength(title, 3, 200)) {
             return res.status(400).json({ error: 'Title must be 3-200 characters.' });
         }
+        if (body !== undefined && (typeof body !== 'string' || body.length > 4000)) {
+            return res.status(400).json({ error: 'Post details must be 4000 characters or fewer.' });
+        }
+
+        const cleanCategory = typeof category === 'string' ? category.trim().replace(/\s+/g, ' ') : '';
+        if (cleanCategory && (cleanCategory.length > 60 || !/^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} &'-]*$/u.test(cleanCategory) || cleanCategory.toLowerCase() === 'all')) {
+            return res.status(400).json({ error: 'Use a category name up to 60 characters.' });
+        }
 
         if (durableDb) {
-            const post = await durableDb.createCommunityPost({ id: uuidv4(), author_id: req.user.id, title: sanitizeHtml(title), body: sanitizeHtml(body || title), category: category || 'general' });
+            const post = await durableDb.createCommunityPost({ id: uuidv4(), author_id: req.user.id, title: sanitizeHtml(title), body: sanitizeHtml(body || title), category: cleanCategory || 'general' });
             return res.status(201).json({ post: publicEntry(post) });
         }
 
@@ -76,7 +100,7 @@ router.post('/posts', authenticateToken, async (req, res) => {
         db.prepare(`
             INSERT INTO community_posts (id, author_id, author_name, author_nationality, title, body, category)
             VALUES (?, ?, ?, ?, ?, ?, ?)
-        `).run(id, req.user.id, 'Anonymous learner', null, sanitizeHtml(title), sanitizeHtml(body || title), category || 'general');
+        `).run(id, req.user.id, 'Anonymous learner', null, sanitizeHtml(title), sanitizeHtml(body || title), cleanCategory || 'general');
 
         const post = db.prepare('SELECT * FROM community_posts WHERE id = ?').get(id);
         post.replies = [];
@@ -147,15 +171,15 @@ router.post('/reviews', authenticateToken, async (req, res) => {
         const durableDb = req.app.locals.userDb;
         const { rating, help_text, improvement_text } = req.body;
 
-        if (!rating || rating < 1 || rating > 5) {
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
             return res.status(400).json({ error: 'Rating must be 1-5.' });
         }
-        if (!help_text || !isValidLength(help_text, 5, 1000)) {
-            return res.status(400).json({ error: 'Please describe how Saleem helped you (5+ characters).' });
+        if (help_text !== undefined && (typeof help_text !== 'string' || help_text.length > 1000)) {
+            return res.status(400).json({ error: 'Feedback must be 1000 characters or fewer.' });
         }
 
         if (durableDb) {
-            const review = await durableDb.createReview({ id: uuidv4(), author_id: req.user.id, rating, help_text: sanitizeHtml(help_text), improvement_text: sanitizeHtml(improvement_text || '') });
+            const review = await durableDb.createReview({ id: uuidv4(), author_id: req.user.id, rating, help_text: sanitizeHtml(help_text || ''), improvement_text: sanitizeHtml(improvement_text || '') });
             return res.status(201).json({ review: publicEntry(review) });
         }
 
@@ -164,7 +188,7 @@ router.post('/reviews', authenticateToken, async (req, res) => {
         db.prepare(`
             INSERT INTO reviews (id, author_id, author_name, author_nationality, rating, help_text, improvement_text)
             VALUES (?, ?, ?, ?, ?, ?, ?)
-        `).run(id, req.user.id, 'Anonymous learner', null, rating, sanitizeHtml(help_text), sanitizeHtml(improvement_text || ''));
+        `).run(id, req.user.id, 'Anonymous learner', null, rating, sanitizeHtml(help_text || ''), sanitizeHtml(improvement_text || ''));
 
         const review = db.prepare('SELECT * FROM reviews WHERE id = ?').get(id);
         res.status(201).json({ review: publicEntry(review) });

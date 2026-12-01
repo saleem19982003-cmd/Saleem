@@ -2947,3 +2947,108 @@ textarea::placeholder {
     font: inherit;
     cursor: pointer;
 }
+
+
+.community-header,
+.community-post-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    flex-wrap: wrap;
+}
+
+.community-header {
+    margin-block-end: 1rem;
+}
+
+.community-tools {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto minmax(9rem, 12rem);
+    align-items: center;
+    gap: .75rem;
+    margin-block-end: 1rem;
+}
+
+.community-tools label,
+.community-composer label {
+    font-weight: 650;
+    color: var(--text-secondary);
+}
+
+.community-composer:not([hidden]) {
+    display: grid;
+    gap: .6rem;
+}
+
+.community-composer input,
+.community-composer textarea,
+.community-composer select,
+.community-tools input,
+.community-tools select {
+    width: 100%;
+}
+
+#community-posts-list {
+    display: grid;
+    gap: 1rem;
+}
+
+.community-post {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.community-post-meta {
+    justify-content: flex-start;
+    color: var(--text-secondary);
+    font-size: .875rem;
+    margin-block-end: .65rem;
+}
+
+.community-topic {
+    background: var(--color-primary-soft);
+    color: var(--color-primary-dark);
+    border-radius: .5rem;
+    padding: .2rem .6rem;
+    font-weight: 650;
+}
+
+.community-post summary,
+.community-rating summary {
+    cursor: pointer;
+    width: fit-content;
+    font-weight: 700;
+    padding-block: .5rem;
+}
+
+.community-reply {
+    border-inline-start: 2px solid var(--border-soft);
+    padding-inline-start: .75rem;
+    margin-block: .75rem;
+}
+
+.community-reply-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .5rem;
+}
+
+.community-reply-status {
+    grid-column: 1 / -1;
+}
+
+#community-more {
+    margin-block-start: 1rem;
+}
+
+#tab-community-hub [hidden] {
+    display: none;
+}
+
+@media (max-width: 640px) {
+    .community-tools {
+        grid-template-columns: minmax(0, 1fr);
+        gap: .4rem;
+    }
+}

@@ -236,36 +236,48 @@
                      SECTION C: COMMUNITY HUB
                      ============================================================ -->
                 <section id="tab-community-hub" class="tab-pane">
-                    <div class="card header-card">
-                        <h2 data-i18n="sectionCommunity"><i class="fa-solid fa-users text-gold"></i> <span>Section C: Refugee Community Hub & Peer Forums</span></h2>
-                        <p data-i18n="communityIntro">Refugee-safe peer learning space, discussion forums, practical resource sharing, weekly challenges, and community feedback.</p>
+                    <header class="community-header">
+                        <h2 data-i18n="sectionCommunity">Community Hub</h2>
+                        <button type="button" id="community-compose-toggle" class="btn btn-primary" aria-controls="community-composer" aria-expanded="false" data-community-text="compose">Ask or post</button>
+                    </header>
+
+                    <div class="community-tools">
+                        <label for="community-search" data-community-text="search">Search questions and replies</label>
+                        <input id="community-search" class="form-control" type="search" maxlength="120">
+                        <label for="community-category-filter" data-community-text="category">Category</label>
+                        <select id="community-category-filter" class="form-control"></select>
                     </div>
 
-                    <div class="card">
-                        <h3 data-i18n="postHeading"><i class="fa-solid fa-pen-to-square text-gold"></i> Post a Question or Tip</h3>
-                        <div class="ask-box">
-                            <input type="text" id="qa-title" data-i18n-ph="postTitlePlaceholder" placeholder="Topic Title (e.g. Best Arabic language courses in Nasr City?)">
-                            <textarea id="qa-desc" data-i18n-ph="postBodyPlaceholder" placeholder="Share details or tips with fellow refugees..."></textarea>
-                            <button class="btn btn-primary" id="btn-post-qa" data-i18n="submitPost"><i class="fa-solid fa-plus"></i> Submit Post</button>
+                    <form id="community-composer" class="card community-composer" hidden>
+                        <h3 data-i18n="postHeading">Post a Question or Tip</h3>
+                        <p data-community-text="publicNote">Posts are public under an anonymous name. Leave out names, addresses and case numbers.</p>
+                        <label for="qa-title" data-community-text="title">Title</label>
+                        <input id="qa-title" class="form-control" required minlength="3" maxlength="200">
+                        <label for="qa-desc" data-community-text="details">Details (optional)</label>
+                        <textarea id="qa-desc" class="form-control" rows="3" maxlength="4000"></textarea>
+                        <label for="community-post-category" data-community-text="category">Category</label>
+                        <select id="community-post-category" class="form-control"></select>
+                        <div id="community-custom-category" hidden>
+                            <label for="community-new-category" data-community-text="categoryName">New category name</label>
+                            <input id="community-new-category" class="form-control" maxlength="60">
+                            <p id="community-category-hint" role="status"></p>
                         </div>
-                    </div>
+                        <button type="submit" class="btn btn-primary" id="btn-post-qa" data-i18n="submitPost">Publish post</button>
+                        <p id="community-post-status" role="status"></p>
+                    </form>
 
-                    <!-- Discussion Feed -->
-                    <div class="card" style="margin-top: 20px;">
-                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
-                            <h3 data-i18n="discussionFeed"><i class="fa-solid fa-comments text-gold"></i> Community Discussion Feed</h3>
-                            <span class="tag tag-ngo" data-i18n="moderatedSafe"><i class="fa-solid fa-earth-africa"></i> Moderated & Safe</span>
-                        </div>
-                        <div id="community-posts-list" style="display: flex; flex-direction: column; gap: 14px;">
-                            <!-- Community posts render dynamically -->
-                        </div>
-                    </div>
+                    <section class="community-feed" aria-labelledby="community-feed-heading">
+                        <h3 id="community-feed-heading" data-i18n="discussionFeed">Community Discussion Feed</h3>
+                        <p id="community-feed-status" role="status"></p>
+                        <div id="community-posts-list"></div>
+                        <button type="button" class="btn btn-outline" id="community-more" data-community-text="more" hidden>Load more</button>
+                    </section>
 
                     <!-- Live User Reviews & Impact -->
                     <div style="margin-top: 24px;" class="grid-2">
                         <!-- Submit Review Card -->
-                        <div class="card action-card">
-                            <h3 data-i18n="reviewHeading"><i class="fa-solid fa-star text-gold"></i> Rate Saleem & Recommend Improvements</h3>
+                        <details class="card action-card community-rating">
+                            <summary data-i18n="reviewHeading"><i class="fa-solid fa-star text-gold"></i> Rate Saleem & Recommend Improvements</summary>
                             <div style="margin-bottom: 12px;">
                                 <label data-i18n="ratingScore" style="font-size: 12px; color: var(--warm-sand); font-weight: 600; display: block; margin-bottom: 6px;">Rating Score:</label>
                                 <div id="star-rating-selector" style="display: flex; gap: 8px; font-size: 22px; color: #FBBF24; cursor: pointer;">
@@ -277,10 +289,10 @@
                                 </div>
                             </div>
 
-                            <textarea id="review-help-text" data-i18n-ph="reviewHelpPlaceholder" placeholder="Share how Saleem helped you in Egypt..." class="form-control" style="height: 80px; margin-bottom: 10px;"></textarea>
-                            <input type="text" id="review-improvement-text" data-i18n-ph="reviewImprovementPlaceholder" placeholder="Recommended improvement (optional)..." class="form-control" style="margin-bottom: 12px;">
+                            <textarea id="review-help-text" data-i18n-ph="reviewHelpPlaceholder" aria-label="Optional review comment" maxlength="1000" placeholder="Optional comment" class="form-control" style="height: 80px; margin-bottom: 10px;"></textarea>
                             <button class="btn btn-primary" id="btn-submit-review" disabled data-i18n="submitFeedback" style="width: 100%; justify-content: center;"><i class="fa-solid fa-paper-plane"></i> Submit Feedback</button>
-                        </div>
+                            <p id="community-review-status" role="status"></p>
+                        </details>
 
                         <!-- Average Rating Card -->
                         <div class="card" style="text-align: center; display: flex; flex-direction: column; justify-content: center; background: linear-gradient(135deg, rgba(15, 76, 129, 0.3), rgba(31, 41, 59, 0.95)); border: 1px solid var(--warm-sand);">
