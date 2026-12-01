@@ -1532,6 +1532,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const composeToggle = document.getElementById('community-compose-toggle');
     const communitySearch = document.getElementById('community-search');
     const categoryFilter = document.getElementById('community-category-filter');
+    const categoryList = document.getElementById('community-category-list');
     const postCategory = document.getElementById('community-post-category');
     const customCategory = document.getElementById('community-custom-category');
     const newCategory = document.getElementById('community-new-category');
@@ -1585,6 +1586,25 @@ document.addEventListener('DOMContentLoaded', () => {
         postCategory.replaceChildren(...options.map(option => option.cloneNode(true)), new Option(communityText('newCategory'), '+'));
         categoryFilter.value = communityCategories.includes(filterValue) ? filterValue : 'all';
         postCategory.value = communityCategories.includes(composerValue) || composerValue === '+' ? composerValue : 'general';
+        renderCategoryRail();
+    }
+
+    function renderCategoryRail() {
+        if (!categoryList) return;
+        const focused = document.activeElement?.dataset.communityCategory;
+        categoryList.replaceChildren(...['all', ...communityCategories].map(value => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.communityCategory = value;
+            button.textContent = value === 'all' ? communityText('all') : categoryLabel(value);
+            button.setAttribute('aria-pressed', String(categoryFilter.value === value));
+            button.addEventListener('click', () => {
+                categoryFilter.value = value;
+                categoryFilter.dispatchEvent(new Event('change'));
+            });
+            return button;
+        }));
+        if (focused) [...categoryList.children].find(button => button.dataset.communityCategory === focused)?.focus();
     }
 
     function setComposerOpen(open) {
@@ -1606,6 +1626,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         categoryFilter?.addEventListener('change', () => {
             clearTimeout(searchTimer);
+            renderCategoryRail();
             loadGlobalCommunityPosts();
         });
         postCategory?.addEventListener('change', () => {
@@ -1716,20 +1737,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         for (const post of posts) {
             const card = document.createElement('article');
-            card.className = 'card community-post';
+            card.className = 'community-post';
             const id = escapeHtml(post.id);
             const body = post.desc !== post.title ? `<p dir="auto">${escapeHtml(post.desc)}</p>` : '';
             card.innerHTML = `
                 <div class="community-post-meta">
-                    <span class="community-topic">${escapeHtml(categoryLabel(post.category))}</span>
+                    <button type="button" class="community-topic">${escapeHtml(categoryLabel(post.category))}</button>
                     <span>${escapeHtml(communityText('anonymous'))} · ${escapeHtml(post.timestamp)}</span>
                 </div>
                 <h4 dir="auto">${escapeHtml(post.title)}</h4>
                 ${body}
-                <button type="button" class="btn btn-outline community-translate">${escapeHtml(getLanguageRuntimeText('languagePair'))}</button>
-                <div id="post-translation-${id}" role="status"></div>
                 <details data-thread="${id}">
-                    <summary>${post.replies.length} ${escapeHtml(getAppActionText('replies'))}</summary>
+                    <summary><i class="fa-regular fa-comment" aria-hidden="true"></i> ${post.replies.length} ${escapeHtml(getAppActionText('replies'))}</summary>
                     ${post.replies.map(reply => `<div class="community-reply">
                         <strong>${escapeHtml(communityText('anonymous'))}</strong>
                         <p dir="auto">${escapeHtml(reply.text)}</p>
@@ -1739,7 +1758,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         <button type="submit" class="btn btn-primary">${escapeHtml(communityText('reply'))}</button>
                         <span class="community-reply-status" role="status"></span>
                     </form>
-                </details>`;
+                </details>
+                <button type="button" class="community-translate">${escapeHtml(getLanguageRuntimeText('languagePair'))}</button>
+                <div class="community-translation" id="post-translation-${id}" role="status"></div>`;
             const thread = card.querySelector('details');
             const previous = previousReplies.get(post.id);
             if (previous) {
@@ -1747,6 +1768,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 thread.querySelector('input').value = previous.draft || '';
             }
             card.querySelector('.community-translate').addEventListener('click', () => window.translatePost(post.id));
+            card.querySelector('.community-topic').addEventListener('click', () => {
+                const category = communityCategories.find(value => value.toLowerCase() === post.category.toLowerCase());
+                if (!category) return;
+                categoryFilter.value = category;
+                categoryFilter.dispatchEvent(new Event('change'));
+                document.getElementById('community-feed-heading')?.focus();
+            });
             const replyForm = card.querySelector('form');
             replyForm.addEventListener('submit', event => {
                 event.preventDefault();

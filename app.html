@@ -291,8 +291,10 @@
                     <div class="community-tools">
                         <label for="community-search" data-community-text="search">Search questions and replies</label>
                         <input id="community-search" class="form-control" type="search" maxlength="120">
-                        <label for="community-category-filter" data-community-text="category">Category</label>
-                        <select id="community-category-filter" class="form-control"></select>
+                        <div class="community-category-field">
+                            <label for="community-category-filter" data-community-text="category">Category</label>
+                            <select id="community-category-filter" class="form-control"></select>
+                        </div>
                     </div>
 
                     <form id="community-composer" class="card community-composer" hidden>
@@ -313,12 +315,18 @@
                         <p id="community-post-status" role="status"></p>
                     </form>
 
-                    <section class="community-feed" aria-labelledby="community-feed-heading">
-                        <h3 id="community-feed-heading" data-i18n="discussionFeed">Community Discussion Feed</h3>
-                        <p id="community-feed-status" role="status"></p>
-                        <div id="community-posts-list"></div>
-                        <button type="button" class="btn btn-outline" id="community-more" data-community-text="more" hidden>Load more</button>
-                    </section>
+                    <div class="community-layout">
+                        <aside class="community-category-rail card" aria-labelledby="community-category-heading">
+                            <h3 id="community-category-heading" data-community-text="category">Category</h3>
+                            <div id="community-category-list"></div>
+                        </aside>
+                        <section class="community-feed" aria-labelledby="community-feed-heading">
+                            <h3 id="community-feed-heading" tabindex="-1" data-i18n="discussionFeed">Community Discussion Feed</h3>
+                            <p id="community-feed-status" role="status"></p>
+                            <div id="community-posts-list"></div>
+                            <button type="button" class="btn btn-outline" id="community-more" data-community-text="more" hidden>Load more</button>
+                        </section>
+                    </div>
 
                     <!-- Live User Reviews & Impact -->
                     <div style="margin-top: 24px;" class="grid-2">
