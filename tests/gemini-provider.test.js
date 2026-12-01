@@ -183,3 +183,43 @@ test('RAG embedding and cosine similarity ranking helpers work with gemini-embed
         if (prevKey === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = prevKey;
     }
 });
+
+test('official Egypt refugee RAG knowledge base covers all core pillars with official URLs', () => {
+    const knowledge = require('../server/ai-knowledge');
+    const guides = knowledge.getRefugeeGuides();
+    assert.ok(guides.length >= 12, 'Should include at least 12 official refugee support guides');
+    for (const guide of guides) {
+        assert.ok(guide.id && guide.title && guide.summary, `Guide ${guide.id} missing core fields`);
+        assert.match(guide.source_url, /^https?:\/\//, `Guide ${guide.id} must cite an official URL`);
+    }
+
+    // Typo & Arabic conversational greeting detection
+    assert.equal(knowledge.isGreetingOrOpenHelp('hellp'), true);
+    assert.equal(knowledge.isGreetingOrOpenHelp('عامل اي'), true);
+    assert.equal(knowledge.isGreetingOrOpenHelp('bonjour'), true);
+
+    const greetingResult = knowledge.retrieveKnowledge('عامل اي', 'ar');
+    assert.equal(greetingResult.isGreetingOrHelp, true);
+    assert.ok(greetingResult.officialGuides.length >= 3);
+
+    const unhcrAr = knowledge.retrieveKnowledge('عايز اجدد الكارت الاصفر في المفوضية', 'ar');
+    assert.equal(unhcrAr.intent, 'service');
+    assert.equal(unhcrAr.officialGuides[0].id, 'unhcr-registration-documents');
+
+    const healthFr = knowledge.retrieveKnowledge('Je suis malade, quel hôpital ou médecin pour les réfugiés ?', 'fr');
+    assert.ok(healthFr.officialGuides.some(g => g.id === 'healthcare-medical-services'));
+
+    const schoolEn = knowledge.retrieveKnowledge('How can my children enroll in school with CRS grants?', 'en');
+    assert.ok(schoolEn.officialGuides.some(g => g.id === 'education-schools-crs-stars'));
+
+    const emergency = knowledge.retrieveKnowledge('emergency police ambulance child helpline', 'en');
+    assert.ok(emergency.officialGuides.some(g => g.id === 'emergency-protection-hotlines'));
+});
+
+test('multilingual output guard permits official source URLs in non-English agent responses', () => {
+    const arabicReply = 'أهلاً بيك! لتجديد الكارت الأصفر اتصل بخط معلومات المفوضية 0231330000 أو راجع الرابط الرسمي: https://help.unhcr.org/egypt/en/contacts/';
+    assert.equal(aiRouter.validateAiOutput(arabicReply, 'ar').ok, true);
+
+    const frenchReply = 'Voici les coordonnées officielles du HCR Égypte (0231330000) : https://help.unhcr.org/egypt/en/contacts/ et StARS : https://stars-egypt.org/';
+    assert.equal(aiRouter.validateAiOutput(frenchReply, 'fr').ok, true);
+});

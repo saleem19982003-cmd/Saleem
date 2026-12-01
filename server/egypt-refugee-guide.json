@@ -1,0 +1,458 @@
+{
+  "metadata": {
+    "version": "2026-12-01",
+    "scope": "Official and source-backed refugee orientation & support knowledge base for Egypt",
+    "policy": "Every organization, hotline, address, and URL is grounded in official public pages. All UNHCR and official partner services are strictly free of charge."
+  },
+  "guides": [
+    {
+      "id": "unhcr-registration-documents",
+      "category": "registration",
+      "title": "UNHCR Egypt Registration, Yellow/Blue Cards & Appointments",
+      "keywords": [
+        "unhcr", "registration", "register", "yellow card", "blue card", "asylum", "refugee card",
+        "renewal", "renew", "appointment", "infoline", "6th of october", "october", "alexandria",
+        "zamalek", "my unhcr", "file", "case", "reopen", "مفوضية", "المفوضية", "تسجيل", "الكارت الاصفر",
+        "الكارت الازرق", "تجديد", "موعد", "أكتوبر", "اكتوبر", "لجوء", "لاجئ", "وثائق", "ملف",
+        "enregistrement", "carte jaune", "asile", "diiwaangelin", "qaxooti", "ምዝገባ", "ስደተኛ",
+        "usajili", "mkimbizi", "rajista", "galmee", "baqataa"
+      ],
+      "summary": "UNHCR Egypt handles refugee and asylum-seeker registration, card issuance (Asylum-Seeker Yellow Card and Refugee Blue Card), card renewal, and protection counselling. Only people contacted with a confirmed appointment (phone/SMS or My UNHCR Portal) can enter UNHCR offices. All UNHCR and partner services are 100% free of charge.",
+      "steps": [
+        "Call the UNHCR Egypt Infoline at 0231330000 (Sun–Wed 08:15–15:30, Thu 08:15–14:00) from Cairo, Alexandria, or any governorate.",
+        "Use the My UNHCR Portal via https://help.unhcr.org/egypt/ to self-verify identity, renew cards, or view/book appointments.",
+        "Wait for official SMS or phone confirmation with your appointment date, time, and venue before traveling to an office.",
+        "Bring your existing UNHCR document or case number and any available identity papers to your scheduled appointment.",
+        "Never pay anyone for registration, appointments, or renewal — report fraud immediately via official UNHCR channels."
+      ],
+      "contacts": [
+        {
+          "name": "UNHCR Egypt Infoline (Nationwide)",
+          "phone": "0231330000",
+          "hours": "Sun–Wed 08:15–15:30; Thu 08:15–14:00"
+        },
+        {
+          "name": "UNHCR Egypt Main Reception Centre (Greater Cairo)",
+          "address": "17 Mecca El-Mokarrama Street, 7th District, 6th of October City, Giza",
+          "notes": "Appointment required before entry"
+        },
+        {
+          "name": "UNHCR Egypt Alexandria Office",
+          "address": "13 Nordon, Kafr Abdou, Alexandria",
+          "hours": "Sun–Thu 08:00–16:00 (verify appointment requirements before travel)"
+        },
+        {
+          "name": "UNHCR Egypt File Reopening Email",
+          "email": "arecaapr@unhcr.org",
+          "notes": "For closed-file reopening inquiries only; other inquiries use the online contact form on help.unhcr.org/egypt"
+        }
+      ],
+      "useful_egyptian_phrases": [
+        { "egyptian": "عندي معاد في المفوضية", "transliteration": "Andi ma'ad fil-mufawadiyya", "meaning": "I have an appointment at UNHCR" },
+        { "egyptian": "عايز أجدد الكارت الأصفر", "transliteration": "Ayez agadded el-kart el-asfar", "meaning": "I want to renew the Yellow Card" }
+      ],
+      "source_name": "UNHCR Egypt Help & Contacts",
+      "source_url": "https://help.unhcr.org/egypt/en/contacts/",
+      "last_verified_at": "2026-12-01"
+    },
+    {
+      "id": "egypt-residency-permits",
+      "category": "residency",
+      "title": "Residence Permits in Egypt & Abbassiya Passports Office",
+      "keywords": [
+        "residency", "residence", "permit", "visa", "iqama", "abbassiya", "mogamma", "passport",
+        "immigration", "stamp", "stay", "legal stay", "overstay", "fine", "إقامة", "اقامة", "تأشيرة",
+        "جوازات", "العباسية", "عباسية", "باسبور", "تجديد الاقامة", "résidence", "séjour", "degenaansho",
+        "መኖሪያ", "ፈቃድ", "uakaazi", "izinin zama", "hayyama jireenyaa"
+      ],
+      "summary": "Registered refugees and asylum-seekers in Egypt need a valid UNHCR card to request and renew temporary legal residence permits through Egyptian immigration authorities (Passports, Immigration and Nationality Administration in Abbassiya, Cairo). UNHCR's My UNHCR Portal provides appointment booking and procedural guidance.",
+      "steps": [
+        "Make sure your UNHCR Asylum-Seeker Certificate (Yellow Card) or Refugee Card (Blue Card) is valid and not expired.",
+        "Check current residency booking procedures and appointment windows on the My UNHCR Portal (https://help.unhcr.org/egypt/).",
+        "Keep copies of your UNHCR card, passport (if available), and appointment confirmation before visiting the Passports, Immigration and Nationality Administration in Abbassiya.",
+        "If you face legal questions about residency status or detention, contact StARS legal aid or UNHCR Protection — never share personal case numbers in public forums."
+      ],
+      "contacts": [
+        {
+          "name": "UNHCR Egypt Residency Guidance & My UNHCR Portal",
+          "phone": "0231330000",
+          "url": "https://help.unhcr.org/egypt/"
+        }
+      ],
+      "useful_egyptian_phrases": [
+        { "egyptian": "عايز أقدم على الإقامة", "transliteration": "Ayez a'addem ala el-iqama", "meaning": "I want to apply for residency" },
+        { "egyptian": "فين مصلحة الجوازات في العباسية؟", "transliteration": "Fein maslahat el-gawazat fil-Abbassiya?", "meaning": "Where is the Passports Office in Abbassiya?" }
+      ],
+      "source_name": "UNHCR Egypt Help — Residence Permits",
+      "source_url": "https://help.unhcr.org/egypt/",
+      "last_verified_at": "2026-12-01"
+    },
+    {
+      "id": "stars-legal-aid-protection",
+      "category": "legal",
+      "title": "Free Legal Aid, RSD & Protection — St. Andrew's Refugee Services (StARS) & EFRR",
+      "keywords": [
+        "legal", "lawyer", "stars", "st andrew", "rsd", "appeal", "detention", "arrest", "police",
+        "rights", "efrr", "protection", "counseling", "counselling", "unaccompanied", "child protection",
+        "محامي", "قانوني", "استشارة قانونية", "ستارز", "حماية", "شرطة", "قبض", "تظلم", "حقوق",
+        "juridique", "avocat", "sharci", "qareen", "ሕጋዊ", "ጠበቃ", "sheria", "wakili", "doka", "seera"
+      ],
+      "summary": "St. Andrew's Refugee Services (StARS) is a major UNHCR partner in Downtown Cairo offering free, client-centered legal aid (UNHCR registration, Refugee Status Determination/RSD, and appeal guidance), child protection, psychosocial support, and education. The Egyptian Foundation for Refugee Rights (EFRR) also provides legal assistance in detention and protection matters.",
+      "steps": [
+        "Call StARS infolines first to ask about intake days and free appointment availability before going in person.",
+        "Prepare your UNHCR file number (only to share directly with the legal aid organization, never publicly) and any relevant paperwork.",
+        "For urgent protection or detention emergencies, contact UNHCR Protection via 0231330000 or official UNHCR channels at https://help.unhcr.org/egypt/."
+      ],
+      "contacts": [
+        {
+          "name": "St. Andrew's Refugee Services (StARS)",
+          "address": "38 26th of July Street, Esaaf Square, Downtown Cairo (near Nasser Metro Station)",
+          "phone": "+20 103 331 6644 / +20 103 331 6655 / +20 105 022 7388 / +20 2 2575 9451",
+          "email": "info@stars-egypt.org",
+          "hours": "Sun–Thu (call infoline to confirm intake window)",
+          "url": "https://stars-egypt.org/"
+        },
+        {
+          "name": "UNHCR Egypt Protection & Legal Aid Directory",
+          "phone": "0231330000",
+          "url": "https://help.unhcr.org/egypt/"
+        }
+      ],
+      "useful_egyptian_phrases": [
+        { "egyptian": "محتاج استشارة قانونية مجانية", "transliteration": "Mehtag istishara qanuniyya magganiyya", "meaning": "I need a free legal consultation" },
+        { "egyptian": "معايا كارت المفوضية", "transliteration": "Ma'aya kart el-mufawadiyya", "meaning": "I have my UNHCR card" }
+      ],
+      "source_name": "StARS Official Website & UNHCR Egypt Partner Network",
+      "source_url": "https://stars-egypt.org/",
+      "last_verified_at": "2026-12-01"
+    },
+    {
+      "id": "healthcare-medical-services",
+      "category": "healthcare",
+      "title": "Healthcare, Clinics, Hospitals & Medical Support in Egypt",
+      "keywords": [
+        "health", "healthcare", "medical", "doctor", "hospital", "clinic", "sick", "ill", "medicine",
+        "pharmacy", "pregnant", "maternity", "surgery", "ambulance", "caritas", "mersal", "refuge egypt",
+        "صحة", "دكتور", "طبيب", "مستشفى", "عيادة", "مريض", "تعبان", "دواء", "صيدلية", "كاريتاس",
+        "مرسال", "اسعاف", "إسعاف", "حامل", "ولادة", "علاج", "santé", "médecin", "hôpital", "pharmacie",
+        "caafimaad", "dhakhtar", "isbitaal", "ጤና", "ሐኪም", "ሆስፒታል", "afya", "daktari", "hospitali",
+        "lafiya", "likita", "fayyaa", "doktoora"
+      ],
+      "summary": "Registered refugees and asylum-seekers in Egypt can access public primary healthcare clinics run by the Egyptian Ministry of Health, as well as medical referrals, subsidized care, maternal health, and specialized support through UNHCR partners including Caritas Egypt, Mersal Foundation, and Refuge Egypt. In any life-threatening emergency, call 123 for an ambulance immediately.",
+      "steps": [
+        "For immediate medical emergencies, dial 123 (Egypt nationwide Ambulance).",
+        "For routine primary care, vaccinations, or maternal care, visit your nearest Egyptian Ministry of Health primary healthcare unit with your UNHCR card.",
+        "For medical referrals, chronic illness support, or subsidized hospital care, contact Caritas Egypt, Mersal Foundation (19340), or Refuge Egypt by phone first to check eligibility and intake hours.",
+        "Always bring your UNHCR card and any previous prescriptions or medical reports."
+      ],
+      "contacts": [
+        {
+          "name": "Egypt Emergency Ambulance",
+          "phone": "123",
+          "hours": "24/7 nationwide"
+        },
+        {
+          "name": "Caritas Egypt Refugee Medical & Social Program",
+          "address": "1 Mahmoud Sedki Street, Shoubra, Cairo (and partner centers in Greater Cairo)",
+          "phone": "(02)27961771 / (02)2964441",
+          "email": "info@caritas-egypt.org",
+          "url": "https://caritas-egypt.org/en/immigrants/"
+        },
+        {
+          "name": "Mersal Foundation (Charitable Medical Care & Refugee Support)",
+          "phone": "19340 / +20 2 21206845",
+          "url": "https://www.mersal-ngo.org"
+        },
+        {
+          "name": "Refuge Egypt (Medical, Maternal & Community Clinics)",
+          "address": "All Saints Cathedral compound, Zamalek, Cairo",
+          "phone": "+20 2 2736 4836 / +20 2 2736 4837",
+          "url": "http://www.refuge-egypt.org"
+        }
+      ],
+      "useful_egyptian_phrases": [
+        { "egyptian": "محتاج دكتور ضروري", "transliteration": "Mehtag doktor daroori", "meaning": "I need a doctor urgently" },
+        { "egyptian": "فين أقرب صيدلية أو مستشفى؟", "transliteration": "Fein aqrab saydaliyya aw mustashfa?", "meaning": "Where is the nearest pharmacy or hospital?" },
+        { "egyptian": "ممكن دواء للصداع / للحرارة؟", "transliteration": "Momkin dawa lel-suda' / lel-harara?", "meaning": "Can I get medicine for a headache / fever?" }
+      ],
+      "source_name": "UNHCR Egypt Health, Caritas Egypt, Mersal & Refuge Egypt",
+      "source_url": "https://caritas-egypt.org/en/immigrants/",
+      "last_verified_at": "2026-12-01"
+    },
+    {
+      "id": "mental-health-psychosocial-pstic",
+      "category": "mental_health",
+      "title": "Mental Health & Psychosocial Support (MHPSS) — PSTIC / Terre des hommes",
+      "keywords": [
+        "mental health", "psychosocial", "therapy", "counseling", "trauma", "stress", "anxiety",
+        "depression", "sad", "overwhelmed", "crisis", "pstic", "terre des hommes", "tdh",
+        "نفسي", "نفسية", "دعم نفسي", "اكتئاب", "قلق", "ضغط", "صدمة", "زعلان", "تعبان نفسيا",
+        "santé mentale", "psychosocial", "caafimaadka maskaxda", "የአእምሮ ጤና", "afya ya akili"
+      ],
+      "summary": "PSTIC (Psycho-Social Services and Training Institute in Cairo), operating under Terre des hommes Egypt in partnership with UNHCR, provides free, confidential community-based mental health and psychosocial support delivered by trained workers from refugee communities across Greater Cairo (including 6th of October, Nasr City, and Maadi). StARS and Caritas also offer psychosocial counselling.",
+      "steps": [
+        "Reach out to PSTIC via intake@pstic-egypt.org or ask UNHCR Infoline (0231330000) for the nearest community space referral.",
+        "Support is confidential, free of charge, and available in multiple refugee community languages.",
+        "If someone is in immediate physical danger or acute medical emergency, call 123 (Ambulance) or 122 (Police) right away."
+      ],
+      "contacts": [
+        {
+          "name": "PSTIC (Terre des hommes Egypt / UNHCR Partner)",
+          "email": "intake@pstic-egypt.org",
+          "notes": "Community spaces in 6th of October City, Nasr City, and Maadi"
+        },
+        {
+          "name": "StARS Psychosocial Support",
+          "phone": "+20 103 331 6644 / +20 103 331 6655",
+          "url": "https://stars-egypt.org/"
+        }
+      ],
+      "useful_egyptian_phrases": [
+        { "egyptian": "محتاج أتكلم مع أخصائي دعم نفسي", "transliteration": "Mehtag atkallem ma'a akhissa'i da'm nafsi", "meaning": "I need to speak with a psychosocial support specialist" }
+      ],
+      "source_name": "UNHCR Egypt Partner Information — PSTIC / Terre des hommes",
+      "source_url": "https://help.unhcr.org/egypt/",
+      "last_verified_at": "2026-12-01"
+    },
+    {
+      "id": "cash-basic-needs-assistance",
+      "category": "cash_assistance",
+      "title": "Cash Assistance, Winter Grants & Basic Needs — UNHCR & Caritas Egypt",
+      "keywords": [
+        "cash", "money", "financial", "assistance", "grant", "winter", "mpca", "food", "rent help",
+        "basic needs", "voucher", "vulnerability", "caritas", "wfp", "مساعدة مالية", "مساعدة نقدية",
+        "فلوس", "منحة", "شتاء", "كاريتاس", "اكل", "أكل", "مساعدة", "aide financière", "argent",
+        "kaalmo lacag", "የገንዘብ እርዳታ", "msaada wa kifedha", "taimakon kudi", "gargaarsa maallaqaa"
+      ],
+      "summary": "UNHCR Egypt provides Multipurpose Cash Assistance (MPCA) and seasonal grants to the most vulnerable registered refugees and asylum-seekers based on formal vulnerability assessments and available funding. Caritas Egypt coordinates assessments, emergency grants, and cash-assistance inquiries/appeals with UNHCR.",
+      "steps": [
+        "Ensure your household information and phone number are up to date with UNHCR via 0231330000 or https://help.unhcr.org/egypt/.",
+        "Because funding is limited, regular cash assistance is prioritized for the most vulnerable cases following an assessment.",
+        "For cash inquiries, appeals, or emergency assistance assessments, contact Caritas Egypt ((02)27961771 / (02)2964441) or submit an inquiry on https://help.unhcr.org/egypt/.",
+        "Fraud warning: Neither UNHCR nor Caritas ever charges a fee to apply for or receive cash assistance."
+      ],
+      "contacts": [
+        {
+          "name": "UNHCR Egypt Infoline & Online Contact Form",
+          "phone": "0231330000",
+          "url": "https://help.unhcr.org/egypt/"
+        },
+        {
+          "name": "Caritas Egypt Refugee Assistance",
+          "phone": "(02)27961771 / (02)2964441",
+          "email": "info@caritas-egypt.org",
+          "url": "https://caritas-egypt.org/en/immigrants/"
+        }
+      ],
+      "useful_egyptian_phrases": [
+        { "egyptian": "عايز أستفسر عن المساعدة المالية", "transliteration": "Ayez astafsar an el-musa'ada el-maliyya", "meaning": "I want to inquire about financial assistance" }
+      ],
+      "source_name": "UNHCR Egypt Cash Assistance & Caritas Egypt",
+      "source_url": "https://help.unhcr.org/egypt/",
+      "last_verified_at": "2026-12-01"
+    },
+    {
+      "id": "education-schools-crs-stars",
+      "category": "education",
+      "title": "Education, School Enrollment & Grants — CRS Egypt & StARS",
+      "keywords": [
+        "school", "education", "study", "children", "kids", "student", "grant", "crs", "university",
+        "scholarship", "classes", "english classes", "arabic classes", "مدرسة", "مدارس", "تعليم",
+        "أطفال", "اطفال", "دراسة", "منحة دراسية", "جامعة", "école", "éducation", "dugsi", "waxbarasho",
+        "ትምህርት ቤት", "shule", "elimu", "makaranta", "mana barumsaa"
+      ],
+      "summary": "Registered refugee children in Egypt can access schooling with support from UNHCR education partners, especially Catholic Relief Services (CRS Egypt) for school grants and educational guidance, and StARS for children's schooling and adult courses. Eligibility for public schools varies by nationality and Ministry of Education regulations.",
+      "steps": [
+        "Contact the CRS Egypt Education Hotlines (+20 128 500 3114 or +20 103 049 9923) or visit https://egrefugees.crs.org/ for school grant windows and enrollment steps.",
+        "Keep copies of your UNHCR card, children's birth certificates or school transcripts (if available) ready for registration.",
+        "For community schooling or adult language/vocational classes, also check StARS (https://stars-egypt.org/) and Caritas Egypt."
+      ],
+      "contacts": [
+        {
+          "name": "Catholic Relief Services (CRS Egypt) — Education & Livelihoods",
+          "address": "Building 33, Street 106, Hadayek El-Maadi, Cairo",
+          "phone": "Education: +20 128 500 3114 / +20 103 049 9923 | Accountability: +20 100 056 4747",
+          "url": "https://egrefugees.crs.org/"
+        },
+        {
+          "name": "StARS Education Services",
+          "phone": "+20 103 331 6644 / +20 103 331 6655",
+          "url": "https://stars-egypt.org/"
+        }
+      ],
+      "useful_egyptian_phrases": [
+        { "egyptian": "عايز أقدم لأولادي في المدرسة", "transliteration": "Ayez a'addem le-awladi fil-madrasa", "meaning": "I want to enroll my children in school" }
+      ],
+      "source_name": "CRS Egypt Refugee Portal & UNHCR Egypt Education",
+      "source_url": "https://egrefugees.crs.org/",
+      "last_verified_at": "2026-12-01"
+    },
+    {
+      "id": "emergency-protection-hotlines",
+      "category": "emergency",
+      "title": "Official Egypt Emergency, Child Protection & Women's Safety Hotlines",
+      "keywords": [
+        "emergency", "urgent", "danger", "police", "ambulance", "fire", "122", "123", "180", "16000",
+        "15115", "violence", "abuse", "harassment", "gbv", "women", "child", "safety", "help me",
+        "طوارئ", "خطر", "نجدة", "شرطة", "اسعاف", "مطافي", "حريق", "عنف", "تحرش", "طفل", "سيدات",
+        "النجدة", "الحقوني", "urgence", "secours", "degdeg", "ድንገተኛ", "dharura", "gaggawa", "balaa"
+      ],
+      "summary": "In immediate danger in Egypt, use official nationwide emergency numbers: 122 (Police), 123 (Ambulance), and 180 (Fire). For specialized confidential protection, call 16000 (24/7 National Child Helpline — NCCM) or 15115 (National Council for Women Complaints & Protection Hotline). UNHCR Protection (0231330000) also supports survivors of GBV and unaccompanied children.",
+      "steps": [
+        "Call 122 for Police, 123 for Ambulance, or 180 for Fire in any immediate emergency.",
+        "Call 16000 (24/7) if a child is at risk, missing, or experiencing abuse.",
+        "Call 15115 (National Council for Women) for free confidential legal/social protection against violence or harassment.",
+        "For refugee-specific protection follow-up, contact UNHCR Egypt at 0231330000 or via https://help.unhcr.org/egypt/."
+      ],
+      "contacts": [
+        { "name": "Egypt Police Emergency", "phone": "122", "hours": "24/7" },
+        { "name": "Egypt Ambulance Emergency", "phone": "123", "hours": "24/7" },
+        { "name": "Egypt Fire Department", "phone": "180", "hours": "24/7" },
+        { "name": "National Child Helpline (NCCM)", "phone": "16000", "hours": "24/7" },
+        { "name": "National Council for Women (NCW) Complaints & Protection Hotline", "phone": "15115", "notes": "Free legal & social support" }
+      ],
+      "useful_egyptian_phrases": [
+        { "egyptian": "ساعدني من فضلك، دي حالة طوارئ!", "transliteration": "Sa'edni min fadlak, di halet tawari'!", "meaning": "Please help me, this is an emergency!" },
+        { "egyptian": "اطلب الإسعاف / الشرطة!", "transliteration": "Otlob el-is'af / el-shorta!", "meaning": "Call an ambulance / the police!" }
+      ],
+      "source_name": "Official Egyptian Emergency Numbers & UNHCR Egypt Protection",
+      "source_url": "https://help.unhcr.org/egypt/",
+      "last_verified_at": "2026-12-01"
+    },
+    {
+      "id": "humanitarian-relief-erc-refuge",
+      "category": "humanitarian",
+      "title": "Humanitarian Relief & Community Support — Egyptian Red Crescent & Refuge Egypt",
+      "keywords": [
+        "red crescent", "erc", "relief", "food aid", "clothes", "blankets", "baby", "infant", "new arrival",
+        "newly arrived", "sudan", "gaza", "community center", "الهلال الأحمر", "الهلال الاحمر", "إغاثة",
+        "اغاثة", "ملابس", "بطاطين", "جديد في مصر", "croissant rouge", "bisha cas"
+      ],
+      "summary": "The Egyptian Red Crescent (ERC) delivers humanitarian relief, emergency aid, and community services across Egypt. Refuge Egypt (Zamalek, Cairo) offers medical, maternal/infant, educational, and livelihood programs tailored for refugees and asylum-seekers, including newly arrived families.",
+      "steps": [
+        "Contact the Egyptian Red Crescent (+20 2 26703979 / +20 2 26703981, https://egyptianrc.org) for relief and community support centers.",
+        "Contact Refuge Egypt (+20 2 2736 4836 / +20 2 2736 4837, http://www.refuge-egypt.org) for maternal/infant care, medical clinics, and livelihood programs.",
+        "Register with UNHCR (0231330000) as soon as possible if you have not yet registered so you can access partner services."
+      ],
+      "contacts": [
+        {
+          "name": "Egyptian Red Crescent (ERC)",
+          "phone": "+20 2 26703979 / +20 2 26703981",
+          "url": "https://egyptianrc.org"
+        },
+        {
+          "name": "Refuge Egypt",
+          "address": "Zamalek, Cairo",
+          "phone": "+20 2 2736 4836 / +20 2 2736 4837",
+          "url": "http://www.refuge-egypt.org"
+        }
+      ],
+      "useful_egyptian_phrases": [
+        { "egyptian": "أنا لسه واصل مصر جديد ومحتاج مساعدة", "transliteration": "Ana lessa wasel Masr gedeed w mehtag musa'ada", "meaning": "I just arrived in Egypt and need help" }
+      ],
+      "source_name": "Egyptian Red Crescent & Refuge Egypt Official Sites",
+      "source_url": "https://egyptianrc.org",
+      "last_verified_at": "2026-12-01"
+    },
+    {
+      "id": "housing-renting-egypt",
+      "category": "housing",
+      "title": "Renting an Apartment Safely in Egypt (Lease & Tenant Tips)",
+      "keywords": [
+        "rent", "apartment", "flat", "housing", "house", "landlord", "lease", "contract", "aqd igar",
+        "deposit", "eviction", "room", "shelter", "سكن", "شقة", "إيجار", "ايجار", "عقد إيجار",
+        "عقد ايجار", "تأمين", "مالك", "لاندلورد", "سماسرة", "appartement", "loyer", "guri", "kiro",
+        "ቤት", "ኪራይ", "nyumba", "kodi", "gida", "haya", "mana", "kiraa"
+      ],
+      "summary": "When renting an apartment in Cairo or other Egyptian cities, always sign a clear written lease (Aqd Igar — عقد إيجار) stating monthly rent, deposit (تأمين), duration, and utility responsibilities (electricity, gas, water, building maintenance). Always collect signed payment receipts (إيصال دفع) for every payment.",
+      "steps": [
+        "Inspect the apartment in person and check electricity/gas/water meters and prepaid cards before paying any money.",
+        "Insist on a written lease agreement (عقد إيجار) with the landlord's full name, copy of ownership/authority proof if possible, clear rent amount, and security deposit refund terms.",
+        "Always get a written, signed receipt (إيصال) for your deposit and every monthly rent payment.",
+        "If you face an unfair eviction or lease dispute, contact StARS legal aid (https://stars-egypt.org/) for free legal counselling."
+      ],
+      "contacts": [
+        {
+          "name": "StARS Free Legal Aid (Housing/Rental Legal Advice)",
+          "phone": "+20 103 331 6644 / +20 103 331 6655",
+          "url": "https://stars-egypt.org/"
+        }
+      ],
+      "useful_egyptian_phrases": [
+        { "egyptian": "الإيجار كام في الشهر؟ والتأمين كام؟", "transliteration": "El-igar kam fel-shahr? Wel-ta'meen kam?", "meaning": "How much is the monthly rent? And how much is the deposit?" },
+        { "egyptian": "محتاج عقد إيجار رسمي وإيصال دفع", "transliteration": "Mehtag aqd igar rasmi w isal daf'", "meaning": "I need an official rental contract and a payment receipt" },
+        { "egyptian": "آخر كلام كام يا حاج؟", "transliteration": "Akher kalam kam ya hagg?", "meaning": "What is your final price?" }
+      ],
+      "source_name": "Saleem Egypt Practical Orientation & StARS Legal Aid Referral",
+      "source_url": "https://stars-egypt.org/",
+      "last_verified_at": "2026-12-01"
+    },
+    {
+      "id": "transport-cairo-metro-microbus",
+      "category": "transport",
+      "title": "Navigating Cairo & Egypt: Metro, Microbuses & Taxis",
+      "keywords": [
+        "metro", "transport", "transportation", "bus", "microbus", "taxi", "uber", "indrive",
+        "directions", "station", "ramses", "maadi", "faisal", "nasr city", "fare", "ticket",
+        "مترو", "مواصلات", "ميكروباص", "تاكسي", "أوبر", "محطة", "تذكرة", "أجرة", "فين", "اتجاهات",
+        "métro", "transport", "bas", "gaadiid", "ትራንስፖርት", "usafiri", "sufuri", "geejjiba"
+      ],
+      "summary": "Cairo's Metro has 3 main lines (Line 1 Helwan–New El-Marg, Line 2 Shobra El-Kheima–El-Mounib, Line 3 Adly Mansour–Rod El-Farag/Cairo University) with dedicated ladies-only carriages in the middle of every train. Microbuses are affordable shared vans where passengers pass the fare forward and say 'على جنب يا اسطى' (Ala gamb ya osta) when they want to stop.",
+      "steps": [
+        "Buy a Cairo Metro ticket at the station counter based on the number of stations (check current fares posted at the station window).",
+        "Look for the pink/marked signs on the platform for the ladies-only carriages in the center of the train.",
+        "On a microbus, confirm the destination before boarding (e.g., 'رايح رمسيس؟' — Going to Ramses?) and tell the driver 'على جنب يا اسطى' slightly before your stop.",
+        "For taxis or ride-hailing apps, verify the license plate before entering and share your trip with a trusted friend when traveling at night."
+      ],
+      "contacts": [],
+      "useful_egyptian_phrases": [
+        { "egyptian": "فين أقرب محطة مترو؟", "transliteration": "Fein aqrab mahattet metro?", "meaning": "Where is the nearest metro station?" },
+        { "egyptian": "على جنب يا اسطى من فضلك", "transliteration": "Ala gamb ya osta min fadlak", "meaning": "Pull over on the side please, driver" },
+        { "egyptian": "بكام الأجرة؟", "transliteration": "Bikam el-ogra?", "meaning": "How much is the fare?" }
+      ],
+      "source_name": "Saleem Egypt Daily Orientation Guide",
+      "source_url": "https://help.unhcr.org/egypt/",
+      "last_verified_at": "2026-12-01"
+    },
+    {
+      "id": "livelihoods-work-fraud-prevention",
+      "category": "livelihoods",
+      "title": "Livelihoods, Vocational Training & Fraud Prevention in Egypt",
+      "keywords": [
+        "work", "job", "employment", "livelihood", "training", "vocational", "skills", "business",
+        "fraud", "scam", "bribe", "resettlement", "شغل", "عمل", "وظيفة", "تدريب", "مهني", "نصب",
+        "احتيال", "توطين", "travail", "emploi", "formation", "shaqo", "tababar", "ሥራ", "kazi",
+        "aiki", "hojii"
+      ],
+      "summary": "UNHCR partners including CRS Egypt, Caritas Egypt, StARS, and Refuge Egypt run free vocational training, language courses, soft-skills workshops, and livelihood programs for refugees in Egypt. All official UNHCR and partner services — including registration, cash aid, and resettlement — are completely free; anyone demanding money is committing fraud.",
+      "steps": [
+        "Check CRS Egypt (https://egrefugees.crs.org/), Caritas Egypt (https://caritas-egypt.org/en/immigrants/), and StARS (https://stars-egypt.org/) for current free vocational training and job-readiness intakes.",
+        "Never pay brokers, intermediaries, or social-media pages promising faster UNHCR appointments, cash grants, or resettlement.",
+        "Report any fraud, corruption, or sexual exploitation/abuse (PSEA) immediately via official UNHCR channels at https://help.unhcr.org/egypt/ or 0231330000."
+      ],
+      "contacts": [
+        {
+          "name": "CRS Egypt Livelihoods & Vocational Training",
+          "phone": "+20 100 056 4747",
+          "url": "https://egrefugees.crs.org/"
+        },
+        {
+          "name": "Caritas Egypt Vocational & Livelihood Support",
+          "phone": "(02)27961771 / (02)2964441",
+          "url": "https://caritas-egypt.org/en/immigrants/"
+        },
+        {
+          "name": "UNHCR Egypt Fraud & Protection Reporting",
+          "phone": "0231330000",
+          "url": "https://help.unhcr.org/egypt/"
+        }
+      ],
+      "useful_egyptian_phrases": [
+        { "egyptian": "في كورسات تدريب مهني مجانية؟", "transliteration": "Fi korsat tadreeb mehani magganiyya?", "meaning": "Are there free vocational training courses?" }
+      ],
+      "source_name": "UNHCR Egypt, CRS Egypt & Caritas Egypt",
+      "source_url": "https://help.unhcr.org/egypt/",
+      "last_verified_at": "2026-12-01"
+    }
+  ]
+}

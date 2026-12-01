@@ -2327,27 +2327,45 @@ document.addEventListener('DOMContentLoaded', () => {
         const saved = JSON.parse(localStorage.getItem('saleem_chat_messages') || '[]');
         if (saved.length > 0 && chatHistory) {
             chatHistory.innerHTML = '';
-            saved.forEach(msg => appendMessageUI(msg.sender, msg.text, false));
+            saved.forEach(msg => appendMessageUI(msg.sender, msg.text, false, msg.sources || []));
         }
     }
 
-    function appendMessageUI(sender, text, shouldSave = true) {
+    function appendMessageUI(sender, text, shouldSave = true, sources = []) {
         if (!chatHistory) return;
         const savedName = localStorage.getItem('saleem_user_name') || 'You';
         const formattedText = formatTrustedText(text);
+        const safeSources = Array.isArray(sources)
+            ? sources.filter(s => s && typeof s.url === 'string' && /^https?:\/\//i.test(s.url))
+            : [];
+        const sourcesHtml = sender === 'assistant' && safeSources.length > 0
+            ? `<div class="msg-sources" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;font-size:12px;">${safeSources.map(s => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:rgba(15,118,110,0.12);color:var(--color-primary,#0f766e);text-decoration:none;font-weight:600;"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(s.name || s.url)}</a>`).join('')}</div>`
+            : '';
         const msgDiv = document.createElement('div');
         msgDiv.className = `chat-message ${sender}`;
         msgDiv.innerHTML = `
             <div class="msg-avatar"><i class="fa-solid ${sender === 'user' ? 'fa-user' : 'fa-robot'}"></i></div>
-            <div class="msg-content"><strong>${sender === 'user' ? escapeHtml(savedName) : 'Saleem AI'}:</strong> ${formattedText}</div>
+            <div class="msg-content"><strong>${sender === 'user' ? escapeHtml(savedName) : 'Saleem AI'}:</strong> ${formattedText}${sourcesHtml}</div>
         `;
         chatHistory.appendChild(msgDiv);
         chatHistory.scrollTop = chatHistory.scrollHeight;
 
         if (shouldSave) {
             const saved = JSON.parse(localStorage.getItem('saleem_chat_messages') || '[]');
-            saved.push({ sender, text, time: new Date().toISOString() });
-            localStorage.setItem('saleem_chat_messages', JSON.stringify(saved));
+            saved.push({ sender, text, sources: safeSources, time: new Date().toISOString() });
+            localStorage.setItem('saleem_chat_messages', JSON.stringify(saved.slice(-40)));
+        }
+    }
+
+    function getRecentChatHistoryForAgent() {
+        try {
+            const saved = JSON.parse(localStorage.getItem('saleem_chat_messages') || '[]');
+            return saved
+                .slice(-8)
+                .filter(m => m && (m.sender === 'user' || m.sender === 'assistant') && typeof m.text === 'string' && m.text.trim())
+                .map(m => ({ role: m.sender, content: m.text.trim().slice(0, 1000) }));
+        } catch {
+            return [];
         }
     }
 
@@ -2381,9 +2399,10 @@ document.addEventListener('DOMContentLoaded', () => {
         chatHistory.scrollTop = chatHistory.scrollHeight;
 
         try {
+            const history = getRecentChatHistoryForAgent();
             const data = await API.fetch('/ai/chat', {
                 method: 'POST',
-                body: JSON.stringify({ message: prompt, primary_language: language }),
+                body: JSON.stringify({ message: prompt, primary_language: language, history }),
             });
             const reply = typeof data?.response === 'string'
                 ? data.response.replace(/<think>[\s\S]*?<\/think>/gi, '').trim() : '';
@@ -2392,8 +2411,8 @@ document.addEventListener('DOMContentLoaded', () => {
             typing.remove();
             appendMessageUI('user', prompt);
             if (chatInput.value.trim() === prompt) chatInput.value = '';
-            const label = data.source === 'ai' ? data.provider : libraryLabel;
-            appendMessageUI('assistant', label ? `${label}\n${reply}` : reply);
+            const officialSources = Array.isArray(data.sources) ? data.sources : [];
+            appendMessageUI('assistant', reply, true, officialSources);
         } catch {
             typing.remove();
             appendMessageUI('assistant', unavailable, false);

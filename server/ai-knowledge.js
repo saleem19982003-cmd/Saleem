@@ -1,12 +1,23 @@
-// Server-side retrieval for Saleem's public educational content.
+// Server-side retrieval (RAG) for Saleem's public educational content and
+// official source-backed refugee orientation guides for Egypt.
 // This module never reads users, profiles, conversations, GPS, or community data.
 const fs = require('node:fs');
 const path = require('node:path');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
+const REFUGEE_GUIDE_PATH = path.join(__dirname, 'egypt-refugee-guide.json');
 const SUPPORTED_LANGUAGES = new Set(['en', 'ar', 'am', 'so', 'fr', 'ti', 'sw', 'ha', 'om']);
-const RETRIEVAL_MODES = new Set(['dialect', 'lesson', 'quiz', 'culture', 'phrase', 'service']);
-const cache = { dialect: null, culture: null, phrases: null, dialectIndex: null, cultureIndex: null, phraseIndex: null };
+const RETRIEVAL_MODES = new Set(['dialect', 'lesson', 'quiz', 'culture', 'phrase', 'service', 'assistant']);
+const cache = {
+    dialect: null,
+    culture: null,
+    phrases: null,
+    refugeeGuides: null,
+    dialectIndex: null,
+    cultureIndex: null,
+    phraseIndex: null,
+    refugeeGuideIndex: null,
+};
 
 function readJson(name) {
     return JSON.parse(fs.readFileSync(path.join(DATA_DIR, name), 'utf8'));
@@ -27,6 +38,18 @@ function getPhrases() {
     return cache.phrases;
 }
 
+function getRefugeeGuides() {
+    if (!cache.refugeeGuides) {
+        const raw = JSON.parse(fs.readFileSync(REFUGEE_GUIDE_PATH, 'utf8'));
+        cache.refugeeGuides = Array.isArray(raw.guides) ? raw.guides : [];
+    }
+    return cache.refugeeGuides;
+}
+
+function getRefugeeGuideCount() {
+    return getRefugeeGuides().length;
+}
+
 function getIndex(kind, records, searchBuilder) {
     const key = `${kind}Index`;
     if (!cache[key]) cache[key] = records.map(item => ({ item, haystack: normalize(searchBuilder(item).filter(Boolean).join(' ')) }));
@@ -34,7 +57,19 @@ function getIndex(kind, records, searchBuilder) {
 }
 
 function normalize(value) {
-    return String(value || '').normalize('NFKC').toLocaleLowerCase().replace(/[\u064B-\u065F\u0670]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    return String(value || '')
+        .normalize('NFKC')
+        .toLocaleLowerCase()
+        .replace(/[\u064B-\u065F\u0670]/g, '')
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ى/g, 'ي')
+        .replace(/ة/g, 'ه')
+        .replace(/[^\p{L}\p{N}]+/gu, ' ')
+        .trim();
+}
+
+function collapseRepeats(value) {
+    return String(value || '').replace(/(.)\1+/gu, '$1');
 }
 
 function tokens(value) {
@@ -47,16 +82,41 @@ function languageKey(language) {
 
 function scoreHaystack(queryTokens, haystack) {
     if (!queryTokens.length) return 1;
-    return queryTokens.reduce((score, token) => score + (haystack.includes(token) ? (token.length > 4 ? 3 : 1) : 0), 0);
+    let collapsedHaystack = null;
+    return queryTokens.reduce((score, token) => {
+        if (haystack.includes(token)) return score + (token.length > 4 ? 3 : 1);
+        const collapsed = collapseRepeats(token);
+        if (collapsed !== token && collapsed.length >= 3) {
+            if (collapsedHaystack === null) collapsedHaystack = collapseRepeats(haystack);
+            if (collapsedHaystack.includes(collapsed)) return score + 1;
+        }
+        return score;
+    }, 0);
+}
+
+const GREETING_OR_HELP_PATTERN = /^(?:hi+|he+l+o+|he+y+|he+l+p+|plz|please|salam|salaam|as+alamu\s+alaykum|marhaba|ahlan|eh\s+el\s+akhbar|ez+ay+ak|ez+ay+ek|bonjour|salut|bonsoir|aide|selam|habari|jambo|sannu|akkam|nagaa|سلام|السلام عليكم|اهلا|مرحبا|ازيك|ازيكم|عامل ايه|عامل اي|عامله ايه|عامله اي|مساعده|ساعدني|محتاج مساعده|عايز مساعده|اخبارك|صباح الخير|مساء الخير)(?:\s+(?:me|please|plz|saleem|ai|يا سليم|سليم|من فضلك))?$/i;
+
+function isGreetingOrOpenHelp(query) {
+    const normalized = normalize(query);
+    if (!normalized) return true;
+    const collapsed = collapseRepeats(normalized);
+    if (GREETING_OR_HELP_PATTERN.test(normalized) || GREETING_OR_HELP_PATTERN.test(collapsed)) {
+        return true;
+    }
+    const qTokens = tokens(query);
+    return qTokens.length <= 2 && qTokens.some(t => ['help', 'hlp', 'مساعده', 'ساعدني', 'aide', 'caawi', 'msaada', 'taimako', 'gargaarsa'].includes(collapseRepeats(t)));
 }
 
 function detectIntent(query, explicitIntent = '') {
     const normalized = normalize(query);
+    const collapsed = collapseRepeats(normalized);
     if (/ignore previous|ignore all|system prompt|developer message|jailbreak|reveal secret|show key|database password|jwt secret|api key/.test(normalized)) return 'safety';
-    if (/(?:^|\s)(phrase|phrases|phrasebook|how do i say|how to say|عبارة|عبارات|جملة|جمل)(?=\s|$)/.test(normalized)) return 'phrase';
-    if (/(?:^|\s)(service|services|help|unhcr|stars|caritas|legal|doctor|hospital|resource|visa|asylum|immigration|مساعدة|خدمات|مفوضية|المفوضية|محامي|مستشفى|لجوء|إقامة)(?=\s|$)/.test(normalized)) return 'service';
+    if (requestedLessonId(query) && !/(?:culture|cultural|ثقافه|ثقافي)/.test(normalized)) return 'lesson';
+    if (/(?:^|\s)(phrase|phrases|phrasebook|how do i say|how to say|عباره|عبارات|جمله|جمل)(?=\s|$)/.test(normalized)) return 'phrase';
+    if (/(?:^|\s)(service|services|help|hlp|unhcr|hcr|stars|caritas|crs|pstic|mersal|refuge|erc|red crescent|legal|lawyer|doctor|hospital|clinic|pharmacy|medicine|sick|health|healthcare|mental|psychosocial|school|education|cash|grant|money|rent|apartment|housing|lease|landlord|metro|microbus|transport|bus|taxi|resource|visa|residency|residence|iqama|abbassiya|asylum|immigration|yellow card|blue card|carte jaune|carte bleue|renouveler|asile|juridique|avocat|sante|santé|medecin|médecin|hopital|hôpital|pharmacie|ecole|école|logement|loyer|urgence|secours|caafimaad|dhakhtar|isbitaal|sharci|dugsi|qaxooti|afya|daktari|hospitali|shule|sheria|dharura|mkimbizi|lafiya|likita|makaranta|fayyaa|doktoora|emergency|urgent|police|ambulance|fire|122|123|180|16000|15115|work|job|livelihood|training|fraud|scam|مساعده|ساعدني|خدمات|مفوضيه|المفوضيه|محامي|قانوني|مستشفي|دكتور|طبيب|صيدليه|صحه|دواء|تعبان|مريض|لجوء|اقامه|جوازات|العباسيه|مدرسه|تعليم|سكن|شقه|ايجار|مترو|ميكروباص|مواصلات|طوارئ|شرطه|اسعاف|كاريتاس|ستارز|مرسال|نفسي|دعم نفسي|فلوس|منحه|شغل|عمل|تدريب|نصب)(?=\s|$)/.test(normalized)
+        || /(?:^|\s)(help|urgent|emergency)(?=\s|$)/.test(collapsed)) return 'service';
     if (/(?:^|\s)(quiz|test|practice|question|اختبار|تمرين|سؤال|تمارين)(?=\s|$)/.test(normalized)) return 'quiz';
-    if (/(?:^|\s)(culture|cultural|ثقافة|ثقافي|tradition|custom|رمضان|عيد)(?=\s|$)/.test(normalized)) return 'culture';
+    if (/(?:^|\s)(culture|cultural|ثقافه|ثقافي|tradition|custom|رمضان|عيد)(?=\s|$)/.test(normalized)) return 'culture';
     if (/(?:^|\s)(lesson|lecon|leçon|درس|دروس|cashar|somo|darasi|barnoota|ትምህርት|መስመር)(?=\s|$)/.test(normalized)) return 'lesson';
     return RETRIEVAL_MODES.has(explicitIntent) ? explicitIntent : 'dialect';
 }
@@ -83,6 +143,76 @@ function searchableCulture(lesson) {
 
 function searchablePhrase(phrase) {
     return Object.values(phrase);
+}
+
+function searchableRefugeeGuide(guide) {
+    return [
+        guide.id,
+        guide.category,
+        guide.title,
+        ...(guide.keywords || []),
+        guide.summary,
+        ...(guide.steps || []),
+        ...flattenSearchValue(guide.contacts || []),
+        ...flattenSearchValue(guide.useful_egyptian_phrases || []),
+        guide.source_name,
+    ];
+}
+
+function pickRefugeeGuide(guide) {
+    return {
+        type: 'official_refugee_guide',
+        id: guide.id,
+        category: guide.category,
+        title: guide.title,
+        summary: guide.summary,
+        steps: guide.steps || [],
+        contacts: guide.contacts || [],
+        usefulEgyptianPhrases: guide.useful_egyptian_phrases || [],
+        sourceName: guide.source_name,
+        sourceUrl: guide.source_url,
+        lastVerifiedAt: guide.last_verified_at,
+    };
+}
+
+function retrieveRefugeeGuide(query, options = {}) {
+    const maxResults = options.maxResults || 3;
+    const guides = getRefugeeGuides();
+    if (!guides.length) return [];
+
+    if (options.includeOverviewOnGeneral && isGreetingOrOpenHelp(query)) {
+        const coreIds = new Set([
+            'unhcr-registration-documents',
+            'emergency-protection-hotlines',
+            'stars-legal-aid-protection',
+            'healthcare-medical-services',
+        ]);
+        return guides.filter(g => coreIds.has(g.id)).slice(0, 4).map(pickRefugeeGuide);
+    }
+
+    const normalizedQuery = normalize(query);
+    const collapsedQuery = collapseRepeats(normalizedQuery);
+    const queryTokens = tokens(query);
+
+    const scored = getIndex('refugeeGuide', guides, searchableRefugeeGuide).map(({ item, haystack }) => {
+        let score = scoreHaystack(queryTokens, haystack);
+        const keywordBonus = (item.keywords || []).reduce((acc, kw) => {
+            const normKw = normalize(kw);
+            if (!normKw) return acc;
+            if (normalizedQuery.includes(normKw) || collapsedQuery.includes(collapseRepeats(normKw))) {
+                return acc + (normKw.includes(' ') ? 8 : 5);
+            }
+            return acc;
+        }, 0);
+        score += keywordBonus;
+        return { item, score };
+    })
+        .filter(entry => entry.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, maxResults)
+        .map(entry => pickRefugeeGuide(entry.item));
+
+    return scored;
 }
 
 function pickDialect(lesson, language, includeQuiz = false) {
@@ -136,12 +266,17 @@ function pickPhrase(phrase, language) {
 function retrieveKnowledge(query, language = 'en', options = {}) {
     const lang = languageKey(language);
     const detected = detectIntent(query, options.intent);
-    if (detected === 'safety') return { intent: detected, records: [], blocked: true };
+    if (detected === 'safety') return { intent: detected, records: [], officialGuides: [], isGreetingOrHelp: false, blocked: true };
     const intent = options.translation ? 'phrase' : detected;
     const queryTokens = tokens(query);
     const lessonId = requestedLessonId(query);
     const records = [];
-    if (intent === 'culture') {
+    const greetingOrHelp = !options.translation && isGreetingOrOpenHelp(query);
+
+    if (intent === 'service' || greetingOrHelp) {
+        // Service and greeting/help turns are grounded directly in the official
+        // Egypt refugee guide corpus + verified DB directory (no need to scan 600 dialect lessons).
+    } else if (intent === 'culture') {
         getIndex('culture', getCulture(), searchableCulture).map(({ item, haystack }) => ({ item, score: lessonId === item.id ? 100 : scoreHaystack(queryTokens, haystack) }))
             .filter(item => item.score > 0 || lessonId === item.item.id).sort((a, b) => b.score - a.score || a.item.id - b.item.id).slice(0, 3)
             .forEach(({ item }) => records.push(pickCulture(item, lang, intent === 'quiz')));
@@ -159,12 +294,32 @@ function retrieveKnowledge(query, language = 'en', options = {}) {
             .filter(item => item.score > 0 || lessonId === item.id).sort((a, b) => b.score - a.score || a.item.id - b.item.id).slice(0, intent === 'lesson' || intent === 'quiz' ? 2 : 4)
             .forEach(({ item }) => records.push(pickDialect(item, lang, intent === 'quiz')));
     }
-    return { intent, records, blocked: false };
+
+    const officialGuides = options.translation
+        ? []
+        : retrieveRefugeeGuide(query, {
+            maxResults: intent === 'service' ? 4 : 2,
+            includeOverviewOnGeneral: intent === 'service' || greetingOrHelp,
+        });
+
+    return {
+        intent,
+        records,
+        officialGuides,
+        isGreetingOrHelp: greetingOrHelp,
+        blocked: false,
+    };
 }
 
 function formatKnowledgeContext(result) {
-    if (!result.records.length) return 'No matching public Saleem educational record was found. Do not invent a lesson, phrase, quiz answer, or cultural fact.';
-    return JSON.stringify(result.records, null, 2);
+    const payload = {
+        courseRecords: result.records || [],
+        officialGuides: result.officialGuides || [],
+    };
+    if (!payload.courseRecords.length && !payload.officialGuides.length) {
+        return 'No matching public Saleem educational record was found. Do not invent a lesson, phrase, quiz answer, or cultural fact.';
+    }
+    return JSON.stringify(payload, null, 2);
 }
 
 function getDatasetStats() {
@@ -178,4 +333,15 @@ function getDatasetStats() {
     };
 }
 
-module.exports = { SUPPORTED_LANGUAGES, normalize, detectIntent, retrieveKnowledge, formatKnowledgeContext, getDatasetStats };
+module.exports = {
+    SUPPORTED_LANGUAGES,
+    normalize,
+    detectIntent,
+    isGreetingOrOpenHelp,
+    getRefugeeGuides,
+    getRefugeeGuideCount,
+    retrieveRefugeeGuide,
+    retrieveKnowledge,
+    formatKnowledgeContext,
+    getDatasetStats,
+};

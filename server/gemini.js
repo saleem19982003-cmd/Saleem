@@ -9,12 +9,12 @@ const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 // Most powerful free-tier model available on the Gemini API (1M input tokens, 65K output tokens).
 const DEFAULT_GEMINI_MODEL = 'gemini-4-hydrogen';
 
-// Verified free-tier fallback chain used automatically if the primary model hits
-// temporary free-tier high demand (503) or rate limits (429).
+// Verified free-tier fallback chain ordered for fast serverless recovery if the
+// primary model hits temporary free-tier high demand (503) or rate limits (429).
 const DEFAULT_FALLBACK_MODELS = [
-    'gemini-3.8-flash',
     'gemini-3-flash-preview',
     'gemini-3.5-flash-lite',
+    'gemini-3.8-flash',
     'gemini-flash-lite-latest',
 ];
 
@@ -40,6 +40,10 @@ const FREE_TIER_EMBEDDING_MODELS = new Set(['gemini-embedding-001']);
 
 function getGeminiApiKey() {
     return (process.env.GEMINI_API_KEY || '').trim();
+}
+
+function isServerlessRuntime() {
+    return process.env.VERCEL === '1' || process.env.VERCEL === 'true';
 }
 
 function normalizeModelName(modelName) {
@@ -140,7 +144,7 @@ function buildGeminiRequestBody({
         contents,
         generationConfig: {
             temperature,
-            maxOutputTokens: Math.max(Number(maxTokens) || 1024, 512),
+            maxOutputTokens: Math.max(Number(maxTokens) || 2048, 2048),
         },
     };
 
@@ -163,6 +167,14 @@ function extractGeminiText(data) {
         .trim();
 }
 
+function getThinkingConfig(modelName) {
+    const clean = normalizeModelName(modelName);
+    if (clean.includes('lite') || clean.startsWith('gemma')) return null;
+    if (clean.startsWith('gemini-4')) return { thinkingLevel: 'low' };
+    if (clean.startsWith('gemini-3')) return { thinkingLevel: 'minimal' };
+    return null;
+}
+
 /**
  * Generates a completion using Gemini (free-tier models only) with native
  * `systemInstruction` and optional RAG grounding context.
@@ -171,15 +183,16 @@ async function generateWithGemini({
     messages = [],
     systemPrompt = '',
     ragContext = null,
-    maxTokens = 1024,
+    maxTokens = 2048,
     temperature = 0.6,
-    timeoutMs = 25000,
+    timeoutMs = isServerlessRuntime() ? 4500 : 9000,
+    totalBudgetMs = isServerlessRuntime() ? 8500 : 30000,
     fetchImpl = fetch,
 } = {}) {
     const apiKey = getGeminiApiKey();
     if (!apiKey) return null;
 
-    const payload = buildGeminiRequestBody({
+    const basePayload = buildGeminiRequestBody({
         messages,
         systemPrompt,
         ragContext,
@@ -187,11 +200,27 @@ async function generateWithGemini({
         temperature,
     });
 
-    if (!payload.contents.length) return null;
+    if (!basePayload.contents.length) return null;
 
     const models = getModelChain();
+    const deadline = Date.now() + totalBudgetMs;
 
     for (const model of models) {
+        const remainingMs = deadline - Date.now();
+        if (remainingMs < 1200) break;
+        const attemptTimeout = Math.min(timeoutMs, remainingMs);
+
+        const thinkingConfig = getThinkingConfig(model);
+        const modelPayload = thinkingConfig
+            ? {
+                ...basePayload,
+                generationConfig: {
+                    ...basePayload.generationConfig,
+                    thinkingConfig,
+                },
+            }
+            : basePayload;
+
         try {
             const response = await fetchImpl(
                 `${GEMINI_API_BASE}/models/${encodeURIComponent(model)}:generateContent`,
@@ -201,8 +230,8 @@ async function generateWithGemini({
                         'Content-Type': 'application/json',
                         'x-goog-api-key': apiKey,
                     },
-                    body: JSON.stringify(payload),
-                    signal: AbortSignal.timeout(timeoutMs),
+                    body: JSON.stringify(modelPayload),
+                    signal: AbortSignal.timeout(attemptTimeout),
                 }
             );
 
