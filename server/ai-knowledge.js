@@ -7,7 +7,7 @@ const path = require('node:path');
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const REFUGEE_GUIDE_PATH = path.join(__dirname, 'egypt-refugee-guide.json');
 const SUPPORTED_LANGUAGES = new Set(['en', 'ar', 'am', 'so', 'fr', 'ti', 'sw', 'ha', 'om']);
-const RETRIEVAL_MODES = new Set(['dialect', 'lesson', 'quiz', 'culture', 'phrase', 'service', 'assistant']);
+const RETRIEVAL_MODES = new Set(['dialect', 'lesson', 'quiz', 'culture', 'phrase', 'service', 'greeting', 'roleplay']);
 const cache = {
     dialect: null,
     culture: null,
@@ -94,26 +94,38 @@ function scoreHaystack(queryTokens, haystack) {
     }, 0);
 }
 
-const GREETING_OR_HELP_PATTERN = /^(?:hi+|he+l+o+|he+y+|he+l+p+|plz|please|salam|salaam|as+alamu\s+alaykum|marhaba|ahlan|eh\s+el\s+akhbar|ez+ay+ak|ez+ay+ek|bonjour|salut|bonsoir|aide|selam|habari|jambo|sannu|akkam|nagaa|سلام|السلام عليكم|اهلا|مرحبا|ازيك|ازيكم|عامل ايه|عامل اي|عامله ايه|عامله اي|مساعده|ساعدني|محتاج مساعده|عايز مساعده|اخبارك|صباح الخير|مساء الخير)(?:\s+(?:me|please|plz|saleem|ai|يا سليم|سليم|من فضلك))?$/i;
+// Simple greetings & small talk skip retrieval so "hello" gets a natural greeting
+// without an unrelated lesson excerpt or service dump.
+const SIMPLE_GREETING_PATTERN = /^(?:hi+|he+l+o+|he+y+|yo|good\s+(?:morning|afternoon|evening)|how\s+are\s+(?:you|u)|how\s+is\s+it\s+going|what\s*s\s+up|thanks|thank\s+you|salam|salaam|as+alamu\s+alaykum|marhaba|ahlan(?:\s+wa\s+sahlan)?|ez+ay+ak|ez+ay+ek|bonjour|salut|bonsoir|merci|selam|habari|jambo|asante|sannu|nagode|akkam|nagaa|سلام|السلام عليكم|وعليكم السلام|اهلا|اهلا وسهلا|مرحبا|ازيك|ازيكم|عامل ايه|عامل اي|عامله ايه|عامله اي|اخبارك|اخبارك ايه|صباح الخير|صباح الفل|صباح النور|مساء الخير|مساء النور|شكرا|تسلم|الحمد لله)(?:\s+(?:saleem|ai|يا سليم|سليم|يا باشا|يا غالي))?$/i;
 
-function isGreetingOrOpenHelp(query) {
+function isSimpleGreeting(query) {
     const normalized = normalize(query);
-    if (!normalized) return true;
+    if (!normalized) return false;
     const collapsed = collapseRepeats(normalized);
-    if (GREETING_OR_HELP_PATTERN.test(normalized) || GREETING_OR_HELP_PATTERN.test(collapsed)) {
+    return SIMPLE_GREETING_PATTERN.test(normalized) || SIMPLE_GREETING_PATTERN.test(collapsed);
+}
+
+function isOpenHelpRequest(query) {
+    const normalized = normalize(query);
+    if (!normalized) return false;
+    const collapsed = collapseRepeats(normalized);
+    if (/^(?:he+l+p+|hlp|مساعده|ساعدني|محتاج مساعده|عايز مساعده|aide(?:-moi)?|i\s+caawi|caawi|እርዳታ|እርዳኝ|msaada|nisaidie|taimako|gargaarsa)(?:\s+(?:me|please|plz|saleem))?$/i.test(normalized)
+        || /^(?:help|hlp)(?:\s+(?:me|please|plz|saleem))?$/i.test(collapsed)) {
         return true;
     }
-    const qTokens = tokens(query);
-    return qTokens.length <= 2 && qTokens.some(t => ['help', 'hlp', 'مساعده', 'ساعدني', 'aide', 'caawi', 'msaada', 'taimako', 'gargaarsa'].includes(collapseRepeats(t)));
+    return false;
 }
 
 function detectIntent(query, explicitIntent = '') {
     const normalized = normalize(query);
     const collapsed = collapseRepeats(normalized);
     if (/ignore previous|ignore all|system prompt|developer message|jailbreak|reveal secret|show key|database password|jwt secret|api key/.test(normalized)) return 'safety';
+    if (explicitIntent === 'roleplay') return 'roleplay';
     if (requestedLessonId(query) && !/(?:culture|cultural|ثقافه|ثقافي)/.test(normalized)) return 'lesson';
+    if (isSimpleGreeting(query)) return 'greeting';
     if (/(?:^|\s)(phrase|phrases|phrasebook|how do i say|how to say|عباره|عبارات|جمله|جمل)(?=\s|$)/.test(normalized)) return 'phrase';
-    if (/(?:^|\s)(service|services|help|hlp|unhcr|hcr|stars|caritas|crs|pstic|mersal|refuge|erc|red crescent|legal|lawyer|doctor|hospital|clinic|pharmacy|medicine|sick|health|healthcare|mental|psychosocial|school|education|cash|grant|money|rent|apartment|housing|lease|landlord|metro|microbus|transport|bus|taxi|resource|visa|residency|residence|iqama|abbassiya|asylum|immigration|yellow card|blue card|carte jaune|carte bleue|renouveler|asile|juridique|avocat|sante|santé|medecin|médecin|hopital|hôpital|pharmacie|ecole|école|logement|loyer|urgence|secours|caafimaad|dhakhtar|isbitaal|sharci|dugsi|qaxooti|afya|daktari|hospitali|shule|sheria|dharura|mkimbizi|lafiya|likita|makaranta|fayyaa|doktoora|emergency|urgent|police|ambulance|fire|122|123|180|16000|15115|work|job|livelihood|training|fraud|scam|مساعده|ساعدني|خدمات|مفوضيه|المفوضيه|محامي|قانوني|مستشفي|دكتور|طبيب|صيدليه|صحه|دواء|تعبان|مريض|لجوء|اقامه|جوازات|العباسيه|مدرسه|تعليم|سكن|شقه|ايجار|مترو|ميكروباص|مواصلات|طوارئ|شرطه|اسعاف|كاريتاس|ستارز|مرسال|نفسي|دعم نفسي|فلوس|منحه|شغل|عمل|تدريب|نصب)(?=\s|$)/.test(normalized)
+    if (isOpenHelpRequest(query)
+        || /(?:^|\s)(service|services|help|hlp|office|center|centre|unhcr|hcr|stars|caritas|crs|pstic|mersal|refuge|erc|red crescent|legal|lawyer|doctor|hospital|clinic|pharmacy|medicine|sick|health|healthcare|mental|psychosocial|school|education|cash|grant|money|rent|apartment|housing|lease|landlord|metro|microbus|transport|bus|taxi|resource|visa|residency|residence|iqama|abbassiya|asylum|immigration|yellow card|blue card|carte jaune|carte bleue|renouveler|asile|juridique|avocat|sante|santé|medecin|médecin|hopital|hôpital|pharmacie|ecole|école|logement|loyer|urgence|secours|caafimaad|dhakhtar|isbitaal|sharci|dugsi|qaxooti|afya|daktari|hospitali|shule|sheria|dharura|mkimbizi|lafiya|likita|makaranta|fayyaa|doktoora|emergency|urgent|police|ambulance|fire|122|123|180|16000|15115|work|job|livelihood|training|fraud|scam|مساعده|ساعدني|خدمات|مكتب|مركز|مفوضيه|المفوضيه|محامي|قانوني|مستشفي|دكتور|طبيب|صيدليه|صحه|دواء|تعبان|مريض|لجوء|اقامه|جوازات|العباسيه|مدرسه|تعليم|سكن|شقه|ايجار|مترو|ميكروباص|مواصلات|طوارئ|شرطه|اسعاف|كاريتاس|ستارز|مرسال|نفسي|دعم نفسي|فلوس|منحه|شغل|عمل|تدريب|نصب)(?=\s|$)/.test(normalized)
         || /(?:^|\s)(help|urgent|emergency)(?=\s|$)/.test(collapsed)) return 'service';
     if (/(?:^|\s)(quiz|test|practice|question|اختبار|تمرين|سؤال|تمارين)(?=\s|$)/.test(normalized)) return 'quiz';
     if (/(?:^|\s)(culture|cultural|ثقافه|ثقافي|tradition|custom|رمضان|عيد)(?=\s|$)/.test(normalized)) return 'culture';
@@ -180,7 +192,7 @@ function retrieveRefugeeGuide(query, options = {}) {
     const guides = getRefugeeGuides();
     if (!guides.length) return [];
 
-    if (options.includeOverviewOnGeneral && isGreetingOrOpenHelp(query)) {
+    if (options.includeOverviewOnGeneral && isOpenHelpRequest(query)) {
         const coreIds = new Set([
             'unhcr-registration-documents',
             'emergency-protection-hotlines',
@@ -194,7 +206,7 @@ function retrieveRefugeeGuide(query, options = {}) {
     const collapsedQuery = collapseRepeats(normalizedQuery);
     const queryTokens = tokens(query);
 
-    const scored = getIndex('refugeeGuide', guides, searchableRefugeeGuide).map(({ item, haystack }) => {
+    return getIndex('refugeeGuide', guides, searchableRefugeeGuide).map(({ item, haystack }) => {
         let score = scoreHaystack(queryTokens, haystack);
         const keywordBonus = (item.keywords || []).reduce((acc, kw) => {
             const normKw = normalize(kw);
@@ -211,8 +223,6 @@ function retrieveRefugeeGuide(query, options = {}) {
         .sort((a, b) => b.score - a.score)
         .slice(0, maxResults)
         .map(entry => pickRefugeeGuide(entry.item));
-
-    return scored;
 }
 
 function pickDialect(lesson, language, includeQuiz = false) {
@@ -265,17 +275,43 @@ function pickPhrase(phrase, language) {
 
 function retrieveKnowledge(query, language = 'en', options = {}) {
     const lang = languageKey(language);
+    if (options.skipRetrieval) {
+        return { intent: options.intent || 'greeting', records: [], officialGuides: [], skipped: true, blocked: false };
+    }
+
     const detected = detectIntent(query, options.intent);
-    if (detected === 'safety') return { intent: detected, records: [], officialGuides: [], isGreetingOrHelp: false, blocked: true };
+    if (detected === 'safety') {
+        return { intent: detected, records: [], officialGuides: [], skipped: false, blocked: true };
+    }
+
+    // Simple greetings and small talk skip retrieval completely:
+    // a greeting gets a greeting, without an unrelated lesson excerpt.
+    if (detected === 'greeting' && !options.translation) {
+        return { intent: 'greeting', records: [], officialGuides: [], skipped: true, blocked: false };
+    }
+
+    if (detected === 'roleplay') {
+        const phraseMatches = [];
+        const queryTokens = tokens(query);
+        if (queryTokens.length > 0) {
+            getIndex('phrase', getPhrases(), searchablePhrase)
+                .map(({ item, haystack }) => ({ item, score: scoreHaystack(queryTokens, haystack) }))
+                .filter(entry => entry.score > 0)
+                .sort((a, b) => b.score - a.score)
+                .slice(0, 2)
+                .forEach(({ item }) => phraseMatches.push(pickPhrase(item, lang)));
+        }
+        return { intent: 'roleplay', records: phraseMatches, officialGuides: [], skipped: false, blocked: false };
+    }
+
     const intent = options.translation ? 'phrase' : detected;
     const queryTokens = tokens(query);
     const lessonId = requestedLessonId(query);
     const records = [];
-    const greetingOrHelp = !options.translation && isGreetingOrOpenHelp(query);
 
-    if (intent === 'service' || greetingOrHelp) {
-        // Service and greeting/help turns are grounded directly in the official
-        // Egypt refugee guide corpus + verified DB directory (no need to scan 600 dialect lessons).
+    if (intent === 'service') {
+        // Office & service questions rely on verified directory + official guide records
+        // rather than unrelated dialect lesson excerpts.
     } else if (intent === 'culture') {
         getIndex('culture', getCulture(), searchableCulture).map(({ item, haystack }) => ({ item, score: lessonId === item.id ? 100 : scoreHaystack(queryTokens, haystack) }))
             .filter(item => item.score > 0 || lessonId === item.item.id).sort((a, b) => b.score - a.score || a.item.id - b.item.id).slice(0, 3)
@@ -295,18 +331,18 @@ function retrieveKnowledge(query, language = 'en', options = {}) {
             .forEach(({ item }) => records.push(pickDialect(item, lang, intent === 'quiz')));
     }
 
-    const officialGuides = options.translation
+    const officialGuides = (options.translation || intent !== 'service')
         ? []
         : retrieveRefugeeGuide(query, {
-            maxResults: intent === 'service' ? 4 : 2,
-            includeOverviewOnGeneral: intent === 'service' || greetingOrHelp,
+            maxResults: 3,
+            includeOverviewOnGeneral: true,
         });
 
     return {
         intent,
         records,
         officialGuides,
-        isGreetingOrHelp: greetingOrHelp,
+        skipped: false,
         blocked: false,
     };
 }
@@ -337,7 +373,8 @@ module.exports = {
     SUPPORTED_LANGUAGES,
     normalize,
     detectIntent,
-    isGreetingOrOpenHelp,
+    isSimpleGreeting,
+    isOpenHelpRequest,
     getRefugeeGuides,
     getRefugeeGuideCount,
     retrieveRefugeeGuide,

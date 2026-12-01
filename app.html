@@ -139,12 +139,51 @@
                     </div>
 
                     <div class="learning-tools">
-                        <details class="card">
+                        <details class="card" open>
                             <summary data-i18n="nav-translator">Translator</summary>
+                            <div class="translator-lang-bar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:10px 0 12px;">
+                                <div style="flex:1 1 150px;">
+                                    <label for="source-lang" id="source-lang-label" style="display:block;font-size:12px;margin-bottom:4px;">From</label>
+                                    <select id="source-lang" class="form-control">
+                                        <option value="auto">Auto-detect</option>
+                                        <option value="en">English</option>
+                                        <option value="ar_eg">Egyptian Arabic (عامية مصرية)</option>
+                                        <option value="fr">French (Français)</option>
+                                        <option value="am">Amharic (አማርኛ)</option>
+                                        <option value="so">Somali (Soomaali)</option>
+                                        <option value="ti">Tigrinya (ትግርኛ)</option>
+                                        <option value="sw">Kiswahili</option>
+                                        <option value="ha">Hausa</option>
+                                        <option value="om">Afaan Oromoo</option>
+                                    </select>
+                                </div>
+                                <button type="button" class="btn btn-outline" id="btn-swap-translate" aria-label="Swap languages" title="Swap languages" style="height:40px;">⇄ <span id="swap-lang-text">Swap</span></button>
+                                <div style="flex:1 1 150px;">
+                                    <label for="target-lang" id="target-lang-label" style="display:block;font-size:12px;margin-bottom:4px;">To</label>
+                                    <select id="target-lang" class="form-control">
+                                        <option value="ar_eg">Egyptian Arabic (عامية مصرية)</option>
+                                        <option value="en">English</option>
+                                        <option value="fr">French (Français)</option>
+                                        <option value="am">Amharic (አማርኛ)</option>
+                                        <option value="so">Somali (Soomaali)</option>
+                                        <option value="ti">Tigrinya (ትግርኛ)</option>
+                                        <option value="sw">Kiswahili</option>
+                                        <option value="ha">Hausa</option>
+                                        <option value="om">Afaan Oromoo</option>
+                                    </select>
+                                </div>
+                            </div>
                             <label for="translate-input" id="translate-input-label">Text to translate into Egyptian Arabic</label>
                             <textarea class="form-control" id="translate-input" rows="3" maxlength="2000"></textarea>
-                            <button type="button" class="btn btn-primary" id="btn-translate" data-i18n="btn-translate-now">Translate now</button>
-                            <div id="translate-output" role="status"></div>
+                            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;">
+                                <button type="button" class="btn btn-primary" id="btn-translate" data-i18n="btn-translate-now">Translate now</button>
+                                <button type="button" class="btn btn-outline" id="btn-copy-translation" disabled><i class="fa-regular fa-copy" aria-hidden="true"></i> <span id="copy-translate-text">Copy</span></button>
+                                <label for="translate-note-mode" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;margin-left:auto;">
+                                    <input type="checkbox" id="translate-note-mode">
+                                    <span id="translate-note-label">Include usage note</span>
+                                </label>
+                            </div>
+                            <div id="translate-output" role="status" style="margin-top:12px;"></div>
                         </details>
                         <details class="card">
                             <summary id="phrase-library-title">Egyptian phrase library</summary>
@@ -208,6 +247,10 @@
 
                     <!-- Chatbot Interface -->
                     <div class="chat-container card">
+                        <div class="chat-toolbar" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+                            <span id="chat-active-scenario" style="font-size:12px;font-weight:600;color:var(--color-primary,#0f766e);" hidden></span>
+                            <button type="button" class="btn btn-outline" id="btn-new-chat" style="margin-left:auto;font-size:12px;padding:6px 12px;"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> <span id="new-chat-label">New conversation</span></button>
+                        </div>
                         <div class="chat-history" id="chat-history">
                             <div class="chat-message assistant">
                                 <div class="msg-avatar"><i class="fa-solid fa-robot"></i></div>

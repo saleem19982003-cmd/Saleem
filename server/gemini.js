@@ -70,11 +70,18 @@ function resolveFreeTierEmbeddingModel(requestedModel = process.env.GEMINI_EMBED
     return DEFAULT_EMBEDDING_MODEL;
 }
 
-function getModelChain() {
-    const primary = resolveFreeTierModel(process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL);
-    const configuredFallbacks = process.env.GEMINI_FALLBACK_MODELS
-        ? process.env.GEMINI_FALLBACK_MODELS.split(',').map(m => m.trim()).filter(Boolean)
-        : DEFAULT_FALLBACK_MODELS;
+function getModelChain({ primaryModel, fallbackModels } = {}) {
+    const primary = resolveFreeTierModel(primaryModel || process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL);
+    let configuredFallbacks;
+    if (Array.isArray(fallbackModels)) {
+        configuredFallbacks = fallbackModels;
+    } else if (typeof fallbackModels === 'string' && fallbackModels.trim()) {
+        configuredFallbacks = fallbackModels.split(',').map(m => m.trim()).filter(Boolean);
+    } else {
+        configuredFallbacks = process.env.GEMINI_FALLBACK_MODELS
+            ? process.env.GEMINI_FALLBACK_MODELS.split(',').map(m => m.trim()).filter(Boolean)
+            : DEFAULT_FALLBACK_MODELS;
+    }
 
     const chain = [primary];
     for (const candidate of configuredFallbacks) {
@@ -185,11 +192,14 @@ async function generateWithGemini({
     ragContext = null,
     maxTokens = 2048,
     temperature = 0.6,
+    apiKey: apiKeyOverride = undefined,
+    model: modelOverride = undefined,
+    fallbackModels: fallbackModelsOverride = undefined,
     timeoutMs = isServerlessRuntime() ? 4500 : 9000,
     totalBudgetMs = isServerlessRuntime() ? 8500 : 30000,
     fetchImpl = fetch,
 } = {}) {
-    const apiKey = getGeminiApiKey();
+    const apiKey = (apiKeyOverride !== undefined ? String(apiKeyOverride) : getGeminiApiKey()).trim();
     if (!apiKey) return null;
 
     const basePayload = buildGeminiRequestBody({
@@ -202,7 +212,10 @@ async function generateWithGemini({
 
     if (!basePayload.contents.length) return null;
 
-    const models = getModelChain();
+    const models = getModelChain({
+        primaryModel: modelOverride,
+        fallbackModels: fallbackModelsOverride,
+    });
     const deadline = Date.now() + totalBudgetMs;
 
     for (const model of models) {

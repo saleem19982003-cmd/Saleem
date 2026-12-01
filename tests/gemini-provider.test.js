@@ -193,14 +193,21 @@ test('official Egypt refugee RAG knowledge base covers all core pillars with off
         assert.match(guide.source_url, /^https?:\/\//, `Guide ${guide.id} must cite an official URL`);
     }
 
-    // Typo & Arabic conversational greeting detection
-    assert.equal(knowledge.isGreetingOrOpenHelp('hellp'), true);
-    assert.equal(knowledge.isGreetingOrOpenHelp('عامل اي'), true);
-    assert.equal(knowledge.isGreetingOrOpenHelp('bonjour'), true);
+    // Simple greetings skip retrieval; open help requests pull core official guides
+    assert.equal(knowledge.isSimpleGreeting('hello'), true);
+    assert.equal(knowledge.isSimpleGreeting('عامل اي'), true);
+    assert.equal(knowledge.isSimpleGreeting('bonjour'), true);
+    assert.equal(knowledge.isOpenHelpRequest('hellp'), true);
 
     const greetingResult = knowledge.retrieveKnowledge('عامل اي', 'ar');
-    assert.equal(greetingResult.isGreetingOrHelp, true);
-    assert.ok(greetingResult.officialGuides.length >= 3);
+    assert.equal(greetingResult.intent, 'greeting');
+    assert.equal(greetingResult.skipped, true);
+    assert.equal(greetingResult.records.length, 0);
+    assert.equal(greetingResult.officialGuides.length, 0);
+
+    const helpResult = knowledge.retrieveKnowledge('hellp', 'en');
+    assert.equal(helpResult.intent, 'service');
+    assert.ok(helpResult.officialGuides.length >= 3);
 
     const unhcrAr = knowledge.retrieveKnowledge('عايز اجدد الكارت الاصفر في المفوضية', 'ar');
     assert.equal(unhcrAr.intent, 'service');

@@ -408,6 +408,8 @@ function initializeDatabase(dbPath) {
     ensureColumn(db, 'analytics_events', 'page_or_screen', 'TEXT');
     ensureColumn(db, 'analytics_events', 'lesson_id', 'INTEGER');
     ensureColumn(db, 'analytics_events', 'quiz_id', 'TEXT');
+    ensureColumn(db, 'chat_conversations', 'scenario', 'TEXT');
+    ensureColumn(db, 'chat_conversations', 'active_language', 'TEXT');
 
     try {
         db.exec(`

@@ -1020,9 +1020,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         const sourceLangSelect = document.getElementById('source-lang');
-        if (sourceLangSelect) sourceLangSelect.value = normalized;
+        if (sourceLangSelect) sourceLangSelect.value = normalized === 'ar' ? 'ar_eg' : normalized;
         const targetLangSelect = document.getElementById('target-lang');
-        if (targetLangSelect) targetLangSelect.value = 'ar_eg';
+        if (targetLangSelect) targetLangSelect.value = normalized === 'ar' ? 'en' : 'ar_eg';
         if (uiLangSwitcher) uiLangSwitcher.value = normalized;
 
         showLanguageCoverageNotice(normalized);
@@ -1760,34 +1760,44 @@ document.addEventListener('DOMContentLoaded', () => {
         const targetContainer = document.getElementById(`post-translation-${postId}`);
         if (!targetContainer) return;
 
-        targetContainer.innerHTML = `<span style="font-size: 12px; color: var(--warm-sand);"><i class="fa-solid fa-spinner fa-spin"></i> ${escapeHtml(getLanguageRuntimeText('translationUnavailable'))}</span>`;
+        targetContainer.innerHTML = `<span style="font-size: 12px; color: var(--warm-sand);"><i class="fa-solid fa-spinner fa-spin"></i> ${escapeHtml(getAppActionText('translating'))}</span>`;
 
         const savedPosts = communityPostsCache.length ? communityPostsCache : JSON.parse(localStorage.getItem('saleem_community_posts') || '[]');
         const post = savedPosts.find(p => p.id === postId);
 
         if (!post) return;
 
-        const currentLang = localStorage.getItem('saleem_user_language') || 'en';
+        const currentLang = getSelectedLanguage();
+        const targetLang = currentLang === 'ar' ? 'ar_eg' : currentLang;
+        const sourcePayload = [post.title, post.desc].filter(Boolean).join('\n');
 
         try {
             const data = await API.fetch('/ai/translate', {
                 method: 'POST',
                 body: JSON.stringify({
-                    text: `Title: ${post.title}\nDescription: ${post.desc}`,
-                    target_lang: currentLang
+                    text: sourcePayload,
+                    primary_language: currentLang,
+                    source_lang: 'auto',
+                    target_lang: targetLang
                 })
             });
 
-            const translatedText = data && data.translation ? data.translation : (post.title + ' - ' + post.desc);
+            if (!data || !data.translation) {
+                throw new Error('Empty translation');
+            }
+
+            const badgeLabel = data.source === 'library'
+                ? `${escapeHtml(getLanguageRuntimeText('languagePair'))} · Library`
+                : escapeHtml(getLanguageRuntimeText('languagePair'));
 
             targetContainer.innerHTML = `
                 <div style="padding: 10px 12px; background: rgba(232, 171, 99, 0.15); border: 1px solid var(--warm-sand); border-radius: 10px; margin-top: 8px;">
-                    <div style="font-size: 11px; color: var(--warm-sand); font-weight: 600; margin-bottom: 4px;"><i class="fa-solid fa-language"></i> ${escapeHtml(getLanguageRuntimeText('languagePair'))}</div>
-                    <p style="font-size: 13px; color: #fff; margin: 0; line-height: 1.4;">${formatTrustedText(translatedText)}</p>
+                    <div style="font-size: 11px; color: var(--warm-sand); font-weight: 600; margin-bottom: 4px;"><i class="fa-solid fa-language"></i> ${badgeLabel}</div>
+                    <p style="font-size: 13px; color: #fff; margin: 0; line-height: 1.4;">${formatTrustedText(data.translation)}</p>
                 </div>
             `;
         } catch (e) {
-            targetContainer.innerHTML = `<span style="font-size: 12px; color: var(--coral);">${escapeHtml(getLanguageRuntimeText('translationUnavailable'))}</span>`;
+            targetContainer.innerHTML = `<span style="font-size: 12px; color: var(--coral);">${escapeHtml(getLanguageRuntimeText('translationUnavailable'))}</span> <button type="button" class="btn btn-outline" style="font-size:11px;padding:2px 8px;margin-left:6px;" onclick="translatePost('${escapeHtml(postId)}')">${escapeHtml(learningControlText('retry'))}</button>`;
         }
     };
 
@@ -2009,23 +2019,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!review) return;
 
-        const currentLang = localStorage.getItem('saleem_user_language') || 'en';
+        const currentLang = getSelectedLanguage();
+        const targetLang = currentLang === 'ar' ? 'ar_eg' : currentLang;
 
         try {
             const data = await API.fetch('/ai/translate', {
                 method: 'POST',
                 body: JSON.stringify({
-                    text: `How Saleem Helped: ${review.helpText}\nImprovement: ${review.improvementText || 'N/A'}`,
-                    target_lang: currentLang
+                    text: `${review.helpText || ''}${review.improvementText ? `\n${review.improvementText}` : ''}`.trim(),
+                    primary_language: currentLang,
+                    source_lang: 'auto',
+                    target_lang: targetLang
                 })
             });
 
-            const translatedText = data && data.translation ? data.translation : getLanguageRuntimeText('translationUnavailable');
+            if (!data || !data.translation) {
+                throw new Error('Empty translation');
+            }
 
             targetContainer.innerHTML = `
                 <div style="padding: 10px 12px; background: rgba(232, 171, 99, 0.15); border: 1px solid var(--warm-sand); border-radius: 10px; margin-top: 8px;">
                     <div style="font-size: 11px; color: var(--warm-sand); font-weight: 600; margin-bottom: 4px;"><i class="fa-solid fa-language"></i> ${escapeHtml(getLanguageRuntimeText('languagePair'))}</div>
-                    <p style="font-size: 13px; color: #fff; margin: 0; line-height: 1.4;">${translatedText}</p>
+                    <p style="font-size: 13px; color: #fff; margin: 0; line-height: 1.4;">${formatTrustedText(data.translation)}</p>
                 </div>
             `;
         } catch (e) {
@@ -2278,34 +2293,112 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    if (btnTranslate) {
-        btnTranslate.addEventListener('click', async () => {
-            const text = translateInput.value.trim();
-            if (!text) {
-                translateInput.focus();
-                return;
+    const btnSwapTranslate = document.getElementById('btn-swap-translate');
+    const btnCopyTranslation = document.getElementById('btn-copy-translation');
+    const translateNoteMode = document.getElementById('translate-note-mode');
+    let latestTranslatedText = '';
+
+    function normalizeComparableUi(str) {
+        return String(str || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    }
+
+    if (btnSwapTranslate && sourceLangSelect && targetLangSelect) {
+        btnSwapTranslate.addEventListener('click', () => {
+            const prevSource = sourceLangSelect.value;
+            const prevTarget = targetLangSelect.value;
+            const appLang = getSelectedLanguage();
+            sourceLangSelect.value = prevTarget;
+            targetLangSelect.value = prevSource === 'auto'
+                ? (prevTarget === 'ar_eg' ? (appLang === 'ar' ? 'en' : appLang) : 'ar_eg')
+                : prevSource;
+        });
+    }
+
+    if (btnCopyTranslation) {
+        btnCopyTranslation.addEventListener('click', async () => {
+            if (!latestTranslatedText) return;
+            try {
+                await navigator.clipboard?.writeText(latestTranslatedText);
+                const labelEl = document.getElementById('copy-translate-text');
+                if (labelEl) {
+                    const prev = labelEl.textContent;
+                    labelEl.textContent = 'Copied!';
+                    window.setTimeout(() => { labelEl.textContent = prev; }, 1500);
+                }
+            } catch { /* clipboard unavailable */ }
+        });
+    }
+
+    async function runTranslationRequest() {
+        if (!translateInput || !translateOutput || !btnTranslate) return;
+        const rawText = translateInput.value;
+        const text = rawText.trim();
+        if (!text) {
+            translateInput.focus();
+            return;
+        }
+
+        const primaryLanguage = getSelectedLanguage();
+        const sourceLang = sourceLangSelect ? sourceLangSelect.value : primaryLanguage;
+        const targetLang = targetLangSelect ? targetLangSelect.value : (sourceLang === 'ar_eg' ? 'en' : 'ar_eg');
+        const noteMode = Boolean(translateNoteMode?.checked);
+
+        btnTranslate.disabled = true;
+        if (btnCopyTranslation) btnCopyTranslation.disabled = true;
+        latestTranslatedText = '';
+        translateOutput.textContent = getAppActionText('translating');
+
+        try {
+            const data = await API.fetch('/ai/translate', {
+                method: 'POST',
+                body: JSON.stringify({
+                    text,
+                    primary_language: primaryLanguage,
+                    source_lang: sourceLang,
+                    target_lang: targetLang,
+                    note_mode: noteMode,
+                }),
+            });
+
+            const candidate = typeof data?.translation === 'string' ? data.translation.trim() : '';
+            const hasLetters = /\p{L}/u.test(text);
+            // Never display the original text as though it were a successful translation
+            if (!candidate || (hasLetters && normalizeComparableUi(candidate) === normalizeComparableUi(text))) {
+                throw new Error('Translation unavailable');
             }
 
-            const primaryLanguage = getSelectedLanguage();
-            btnTranslate.disabled = true;
-            translateOutput.textContent = getLanguageRuntimeText('loadingDataset');
-            try {
-                const data = await API.fetch('/ai/translate', {
-                    method: 'POST',
-                    body: JSON.stringify({ text, primary_language: primaryLanguage, source_lang: primaryLanguage, target_lang: 'ar_eg' })
-                });
-                if (!data?.translation || data.source === 'fallback') {
-                    translateOutput.textContent = getLanguageRuntimeText('translationUnavailable');
-                    return;
-                }
-                translateOutput.innerHTML = `<div>${formatTrustedText(data.translation)}</div>`;
-                saveTranslationHistory(text, data.translation);
-            } catch (error) {
-                translateOutput.textContent = getLanguageRuntimeText('translationUnavailable');
-            } finally {
-                btnTranslate.disabled = false;
-            }
-        });
+            latestTranslatedText = candidate;
+            if (btnCopyTranslation) btnCopyTranslation.disabled = false;
+
+            const isLibrary = data.source === 'library' || data.libraryMatch === true;
+            const libraryBadge = isLibrary
+                ? `<div class="translate-library-badge" style="font-size:12px;font-weight:600;color:var(--color-primary,#0f766e);margin-bottom:6px;"><i class="fa-solid fa-book-bookmark" aria-hidden="true"></i> ${escapeHtml(chatStatusText[primaryLanguage]?.[0] || 'From the Saleem library')} · Library result</div>`
+                : '';
+            const retryIfLibrary = isLibrary
+                ? `<div style="margin-top:8px;"><button type="button" class="btn btn-outline" id="btn-retry-translate" style="font-size:12px;padding:4px 10px;">${escapeHtml(learningControlText('retry'))}</button></div>`
+                : '';
+
+            translateOutput.innerHTML = `${libraryBadge}<div class="translated-result-text">${formatTrustedText(candidate)}</div>${retryIfLibrary}`;
+            document.getElementById('btn-retry-translate')?.addEventListener('click', runTranslationRequest);
+            saveTranslationHistory(text, candidate);
+        } catch (error) {
+            // Preserve the user's input text untouched & editable, and show a clear Retry state
+            latestTranslatedText = '';
+            if (btnCopyTranslation) btnCopyTranslation.disabled = true;
+            translateOutput.innerHTML = `
+                <div class="translate-error-state" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:var(--coral,#ef4444);">
+                    <span>${escapeHtml(getLanguageRuntimeText('translationUnavailable'))}</span>
+                    <button type="button" class="btn btn-outline" id="btn-retry-translate" style="font-size:12px;padding:4px 10px;">${escapeHtml(learningControlText('retry'))}</button>
+                </div>
+            `;
+            document.getElementById('btn-retry-translate')?.addEventListener('click', runTranslationRequest);
+        } finally {
+            btnTranslate.disabled = false;
+        }
+    }
+
+    if (btnTranslate) {
+        btnTranslate.addEventListener('click', runTranslationRequest);
     }
 
     function saveTranslationHistory(sourceText, targetText) {
@@ -2320,6 +2413,47 @@ document.addEventListener('DOMContentLoaded', () => {
     const chatInput = document.getElementById('chat-input');
     const btnSendChat = document.getElementById('btn-send-chat');
     const chatHistory = document.getElementById('chat-history');
+    const btnNewChat = document.getElementById('btn-new-chat');
+    const chatScenarioBadge = document.getElementById('chat-active-scenario');
+
+    let activeConversationId = localStorage.getItem('saleem_chat_conversation_id') || null;
+    let activeChatScenario = localStorage.getItem('saleem_chat_scenario') || null;
+    let forceNewConversationNextTurn = false;
+
+    function updateChatScenarioIndicator() {
+        if (!chatScenarioBadge) return;
+        if (activeChatScenario && aiScenarios?.[activeChatScenario]) {
+            chatScenarioBadge.textContent = aiScenarios[activeChatScenario].title;
+            chatScenarioBadge.hidden = false;
+        } else {
+            chatScenarioBadge.textContent = '';
+            chatScenarioBadge.hidden = true;
+        }
+    }
+
+    function resetChatConversation() {
+        activeConversationId = null;
+        activeChatScenario = null;
+        forceNewConversationNextTurn = true;
+        localStorage.removeItem('saleem_chat_conversation_id');
+        localStorage.removeItem('saleem_chat_scenario');
+        localStorage.removeItem('saleem_chat_messages');
+        updateChatScenarioIndicator();
+        if (chatHistory) {
+            chatHistory.innerHTML = `
+                <div class="chat-message assistant">
+                    <div class="msg-avatar"><i class="fa-solid fa-robot"></i></div>
+                    <div class="msg-content">
+                        <strong data-i18n="chatTutor">${escapeHtml(getUiTranslation('chatTutor') || 'Saleem AI')}:</strong> <span>${escapeHtml(getUiTranslation('chatWelcome') || 'Ahlan! How can I help you today?')}</span>
+                    </div>
+                </div>
+            `;
+        }
+    }
+
+    if (btnNewChat) {
+        btnNewChat.addEventListener('click', resetChatConversation);
+    }
 
     loadChatHistory();
 
@@ -2327,32 +2461,65 @@ document.addEventListener('DOMContentLoaded', () => {
         const saved = JSON.parse(localStorage.getItem('saleem_chat_messages') || '[]');
         if (saved.length > 0 && chatHistory) {
             chatHistory.innerHTML = '';
-            saved.forEach(msg => appendMessageUI(msg.sender, msg.text, false, msg.sources || []));
+            saved.forEach(msg => appendMessageUI(msg.sender, msg.text, false, msg.meta || { sources: msg.sources || [] }));
         }
     }
 
-    function appendMessageUI(sender, text, shouldSave = true, sources = []) {
+    function appendMessageUI(sender, text, shouldSave = true, meta = {}) {
         if (!chatHistory) return;
         const savedName = localStorage.getItem('saleem_user_name') || 'You';
         const formattedText = formatTrustedText(text);
+        const sources = Array.isArray(meta) ? meta : (meta?.sources || []);
         const safeSources = Array.isArray(sources)
             ? sources.filter(s => s && typeof s.url === 'string' && /^https?:\/\//i.test(s.url))
             : [];
+
+        const language = getSelectedLanguage();
+        const libraryLabel = chatStatusText?.[language]?.[0] || 'From the Saleem library';
+        let provenanceHtml = '';
+        if (sender === 'assistant') {
+            if (meta?.source === 'library' || meta?.libraryMatch) {
+                provenanceHtml = `<div class="msg-provenance library" style="font-size:11px;font-weight:600;color:var(--warm-sand,#d97706);margin-bottom:4px;"><i class="fa-solid fa-book-bookmark" aria-hidden="true"></i> ${escapeHtml(libraryLabel)}</div>`;
+            } else if (meta?.source === 'ai' && meta?.provider) {
+                provenanceHtml = `<div class="msg-provenance ai" style="font-size:11px;color:var(--text-muted,#64748b);margin-bottom:4px;">${escapeHtml(meta.provider)}</div>`;
+            }
+        }
+
         const sourcesHtml = sender === 'assistant' && safeSources.length > 0
             ? `<div class="msg-sources" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;font-size:12px;">${safeSources.map(s => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:rgba(15,118,110,0.12);color:var(--color-primary,#0f766e);text-decoration:none;font-weight:600;"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(s.name || s.url)}</a>`).join('')}</div>`
             : '';
+
+        const retryHtml = sender === 'assistant' && meta?.retryPrompt
+            ? `<div style="margin-top:8px;"><button type="button" class="btn btn-outline btn-chat-retry" style="font-size:12px;padding:3px 10px;">${escapeHtml(learningControlText('retry'))}</button></div>`
+            : '';
+
         const msgDiv = document.createElement('div');
         msgDiv.className = `chat-message ${sender}`;
         msgDiv.innerHTML = `
             <div class="msg-avatar"><i class="fa-solid ${sender === 'user' ? 'fa-user' : 'fa-robot'}"></i></div>
-            <div class="msg-content"><strong>${sender === 'user' ? escapeHtml(savedName) : 'Saleem AI'}:</strong> ${formattedText}${sourcesHtml}</div>
+            <div class="msg-content">${provenanceHtml}<strong>${sender === 'user' ? escapeHtml(savedName) : 'Saleem AI'}:</strong> ${formattedText}${sourcesHtml}${retryHtml}</div>
         `;
+        if (meta?.retryPrompt) {
+            msgDiv.querySelector('.btn-chat-retry')?.addEventListener('click', () => {
+                if (chatInput && !sendingChatMessage) {
+                    chatInput.value = meta.retryPrompt;
+                    msgDiv.remove();
+                    handleSendMessage();
+                }
+            });
+        }
         chatHistory.appendChild(msgDiv);
         chatHistory.scrollTop = chatHistory.scrollHeight;
 
         if (shouldSave) {
             const saved = JSON.parse(localStorage.getItem('saleem_chat_messages') || '[]');
-            saved.push({ sender, text, sources: safeSources, time: new Date().toISOString() });
+            const cleanMeta = {
+                source: meta?.source,
+                libraryMatch: Boolean(meta?.libraryMatch),
+                provider: meta?.source === 'ai' ? meta?.provider : undefined,
+                sources: safeSources,
+            };
+            saved.push({ sender, text, meta: cleanMeta, sources: safeSources, time: new Date().toISOString() });
             localStorage.setItem('saleem_chat_messages', JSON.stringify(saved.slice(-40)));
         }
     }
@@ -2390,7 +2557,11 @@ document.addEventListener('DOMContentLoaded', () => {
         sendingChatMessage = true;
         if (btnSendChat) btnSendChat.disabled = true;
         const language = getSelectedLanguage();
-        const [libraryLabel, unavailable] = chatStatusText[language];
+        const [, unavailable] = chatStatusText[language] || chatStatusText.en;
+
+        // Remove any prior transient retry error notices before retrying
+        chatHistory.querySelectorAll('.chat-error-retry').forEach(el => el.remove());
+
         const typing = document.createElement('div');
         typing.className = 'chat-message assistant';
         typing.setAttribute('role', 'status');
@@ -2399,23 +2570,64 @@ document.addEventListener('DOMContentLoaded', () => {
         chatHistory.scrollTop = chatHistory.scrollHeight;
 
         try {
-            const history = getRecentChatHistoryForAgent();
+            const history = forceNewConversationNextTurn ? [] : getRecentChatHistoryForAgent();
             const data = await API.fetch('/ai/chat', {
                 method: 'POST',
-                body: JSON.stringify({ message: prompt, primary_language: language, history }),
+                body: JSON.stringify({
+                    message: prompt,
+                    primary_language: language,
+                    conversation_id: forceNewConversationNextTurn ? undefined : (activeConversationId || undefined),
+                    new_conversation: forceNewConversationNextTurn || undefined,
+                    scenario: activeChatScenario || undefined,
+                    history,
+                }),
             });
             const reply = typeof data?.response === 'string'
                 ? data.response.replace(/<think>[\s\S]*?<\/think>/gi, '').trim() : '';
             if (!reply) throw new Error('Empty chat response');
 
+            forceNewConversationNextTurn = false;
+            if (data.conversation_id) {
+                activeConversationId = data.conversation_id;
+                localStorage.setItem('saleem_chat_conversation_id', activeConversationId);
+            }
+            if (data.scenario) {
+                activeChatScenario = data.scenario;
+                localStorage.setItem('saleem_chat_scenario', activeChatScenario);
+            }
+            updateChatScenarioIndicator();
+
             typing.remove();
             appendMessageUI('user', prompt);
             if (chatInput.value.trim() === prompt) chatInput.value = '';
+
             const officialSources = Array.isArray(data.sources) ? data.sources : [];
-            appendMessageUI('assistant', reply, true, officialSources);
+            appendMessageUI('assistant', reply, true, {
+                source: data.source,
+                libraryMatch: Boolean(data.libraryMatch),
+                // Show a provider or model name ONLY when the server confirms an AI model generated that reply
+                provider: data.source === 'ai' && data.model ? data.provider : undefined,
+                sources: officialSources,
+                retryPrompt: data.retryable ? prompt : undefined,
+            });
         } catch {
             typing.remove();
-            appendMessageUI('assistant', unavailable, false);
+            // Keep the user's message preserved in chatInput and offer Retry
+            const errDiv = document.createElement('div');
+            errDiv.className = 'chat-message assistant chat-error-retry';
+            errDiv.innerHTML = `
+                <div class="msg-avatar"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <div class="msg-content">
+                    <span>${escapeHtml(unavailable)}</span>
+                    <button type="button" class="btn btn-outline btn-chat-retry" style="margin-left:8px;font-size:12px;padding:3px 10px;">${escapeHtml(learningControlText('retry'))}</button>
+                </div>
+            `;
+            errDiv.querySelector('.btn-chat-retry')?.addEventListener('click', () => {
+                errDiv.remove();
+                handleSendMessage();
+            });
+            chatHistory.appendChild(errDiv);
+            chatHistory.scrollTop = chatHistory.scrollHeight;
         } finally {
             sendingChatMessage = false;
             if (btnSendChat) btnSendChat.disabled = false;
@@ -2465,9 +2677,13 @@ document.addEventListener('DOMContentLoaded', () => {
     window.startAiScenario = function(scenarioKey) {
         const scenario = aiScenarios[scenarioKey];
         if (!scenario || !chatInput || sendingChatMessage) return;
+        activeChatScenario = scenarioKey;
+        localStorage.setItem('saleem_chat_scenario', scenarioKey);
+        updateChatScenarioIndicator();
         chatInput.value = scenario.prompt;
         handleSendMessage();
     };
+    updateChatScenarioIndicator();
 
     // -------------------------------------------------------------
     // 6. CURATED EGYPTIAN PHRASES LIBRARY ENGINE (45 checked-in entries)
