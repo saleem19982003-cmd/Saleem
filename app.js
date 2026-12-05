@@ -1021,6 +1021,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (document.getElementById('institutions-directory-grid')) {
                 if (typeof renderInstitutionsDirectoryUI === 'function') renderInstitutionsDirectoryUI('all', '');
             }
+            if (typeof window.refreshSaleemAgentHeader === 'function') window.refreshSaleemAgentHeader();
         }, 0);
     }
 
@@ -1260,6 +1261,7 @@ document.addEventListener('DOMContentLoaded', () => {
         localStorage.setItem('saleem_ui_lang', selectedLanguage);
         localStorage.setItem('saleem_user_language', selectedLanguage);
         localStorage.setItem('saleem_user_joined', new Date().toISOString());
+        if (typeof window.refreshSaleemAgentHeader === 'function') window.refreshSaleemAgentHeader();
 
         // 2. Permanent IndexedDB Secondary Fallback Persistence
         try {
@@ -2446,23 +2448,452 @@ document.addEventListener('DOMContentLoaded', () => {
     // posts, comments/replies, and reviews via translateInlineContent().
 
     // -------------------------------------------------------------
-    // 6. REAL MULTILINGUAL AI ASSISTANT CHAT (GEMINI AI + RAG)
+    // 6. SALEEM AI AGENT ENGINE (GEMINI AI + LIVE TOOLS + RAG)
     // -------------------------------------------------------------
     const chatInput = document.getElementById('chat-input');
     const btnSendChat = document.getElementById('btn-send-chat');
     const chatHistory = document.getElementById('chat-history');
     const btnNewChat = document.getElementById('btn-new-chat');
     const chatScenarioBadge = document.getElementById('chat-active-scenario');
+    const agentHeaderSubtitle = document.getElementById('agent-header-subtitle');
+    const btnToggleWebSearch = document.getElementById('btn-toggle-web-search');
+    const webSearchToggleLabel = document.getElementById('web-search-toggle-label');
+    const btnChatVoice = document.getElementById('btn-chat-voice');
 
     let activeConversationId = localStorage.getItem('saleem_chat_conversation_id') || null;
     let activeChatScenario = localStorage.getItem('saleem_chat_scenario') || null;
     let forceNewConversationNextTurn = false;
+    let agentWebSearchEnabled = localStorage.getItem('saleem_agent_web_search') !== '0';
+
+    const AGENT_UI_COPY = Object.freeze({
+        en: {
+            subtitle: 'Live Search • Verified Egypt Guides • Dialect Coach',
+            subtitleNamed: (name) => `Ready for you, ${name} • Live Search • Egypt Guides`,
+            webSearch: 'Live Search',
+            thinkingStages: [
+                (name) => name ? `Saleem Agent is thinking for you, ${name}...` : 'Saleem Agent is thinking...',
+                () => 'Searching verified Egypt guides & live web...',
+                (name) => name ? `Helping you craft the best answer, ${name}...` : 'Preparing a clear, helpful answer...',
+            ],
+            thinkingSub: 'Checking your progress, verified sources & live tools',
+            copy: 'Copy',
+            copied: 'Copied',
+            listen: 'Listen',
+            welcomeNamed: (name) => `Ahlan wa Sahlan, ${name}! I'm Saleem, your AI Agent for Egypt — I know your learning progress, can search live web info, check EGP rates & weather, guide you to verified services, and practice Egyptian Arabic with you. What shall we do first?`,
+            steps: {
+                profile: (d) => `Personalized for ${d}`,
+                verified_guides: (c) => `Verified Egypt Guides (${c})`,
+                verified_directory: (c) => `Verified Directory (${c})`,
+                curriculum: (c) => `Saleem Lessons (${c})`,
+                web_search: (c) => `Live Web Search (${c})`,
+                weather: (d) => `Live Weather: ${d}`,
+                currency: (d) => `Live FX: ${d}`,
+                community: (c) => `Community Tips (${c})`,
+            },
+        },
+        ar: {
+            subtitle: 'بحث مباشر • دليل مصر الموثق • مدرب اللهجة المصرية',
+            subtitleNamed: (name) => `جاهز لمساعدتك يا ${name} • بحث مباشر • دليل مصر`,
+            webSearch: 'بحث مباشر',
+            thinkingStages: [
+                (name) => name ? `سليم بيفكرلك يا ${name}...` : 'سليم بيفكر...',
+                () => 'بيبحث في الدليل الموثق والويب دلوقتي...',
+                (name) => name ? `بيساعدك ويجهّزلك أحسن إجابة يا ${name}...` : 'بيساعدك ويجهّزلك أحسن إجابة...',
+            ],
+            thinkingSub: 'بيراجع مستواك والمصادر الموثقة والأدوات الحية',
+            copy: 'نسخ',
+            copied: 'اتنسخ',
+            listen: 'اسمع',
+            welcomeNamed: (name) => `أهلاً وسهلاً يا ${name}! أنا سليم، الوكيل الذكي بتاعك في مصر — عارف تقدمك في الدروس، أقدر أبحثلك على النت، أجيبلك سعر الدولار والطقس لحظياً، أساعدك في الخدمات الموثقة، ونتدرب مع بعض على اللهجة المصرية. تحب نبدأ بإيه؟`,
+            steps: {
+                profile: (d) => `مخصص لـ ${d}`,
+                verified_guides: (c) => `أدلة موثقة (${c})`,
+                verified_directory: (c) => `دليل الخدمات (${c})`,
+                curriculum: (c) => `دروس سليم (${c})`,
+                web_search: (c) => `بحث حي على الويب (${c})`,
+                weather: (d) => `الطقس الآن: ${d}`,
+                currency: (d) => `سعر الصرف: ${d}`,
+                community: (c) => `نصائح المجتمع (${c})`,
+            },
+        },
+        fr: {
+            subtitle: 'Recherche en direct • Guides Égypte • Coach arabe',
+            subtitleNamed: (name) => `Prêt pour toi, ${name} • Recherche • Guides Égypte`,
+            webSearch: 'Recherche',
+            thinkingStages: [
+                (name) => name ? `L'agent Saleem réfléchit pour toi, ${name}...` : "L'agent Saleem réfléchit...",
+                () => 'Recherche dans les guides vérifiés et le web...',
+                (name) => name ? `Je prépare la meilleure réponse, ${name}...` : 'Préparation de votre réponse...',
+            ],
+            thinkingSub: 'Vérification de vos progrès et des sources officielles',
+            copy: 'Copier',
+            copied: 'Copié',
+            listen: 'Écouter',
+            welcomeNamed: (name) => `Ahlan wa Sahlan ${name} ! Je suis Saleem, ton agent IA en Égypte — je connais tes progrès, je peux chercher en direct, vérifier le taux EGP et la météo, et pratiquer l'arabe égyptien avec toi. Par quoi on commence ?`,
+            steps: {
+                profile: (d) => `Personnalisé pour ${d}`,
+                verified_guides: (c) => `Guides vérifiés (${c})`,
+                verified_directory: (c) => `Annuaire vérifié (${c})`,
+                curriculum: (c) => `Leçons Saleem (${c})`,
+                web_search: (c) => `Recherche Web (${c})`,
+                weather: (d) => `Météo : ${d}`,
+                currency: (d) => `Taux : ${d}`,
+                community: (c) => `Astuces communauté (${c})`,
+            },
+        },
+        am: {
+            subtitle: 'ቀጥታ ፍለጋ • የተረጋገጡ መመሪያዎች • የግብፅ ዓረብኛ አሰልጣኝ',
+            subtitleNamed: (name) => `ለ${name} ዝግጁ • ቀጥታ ፍለጋ • የግብፅ መመሪያዎች`,
+            webSearch: 'ቀጥታ ፍለጋ',
+            thinkingStages: [
+                (name) => name ? `ሳሊም ኤጀንት ለ${name} እያሰበ ነው...` : 'ሳሊም ኤጀንት እያሰበ ነው...',
+                () => 'የተረጋገጡ መመሪያዎችን እና ድረ-ገጽን እየፈለገ ነው...',
+                (name) => name ? `ምርጥ መልስ እያዘጋጀልህ ነው ${name}...` : 'ግልጽ መልስ እያዘጋጀ ነው...',
+            ],
+            thinkingSub: 'የመማር እድገትህን እና የተረጋገጡ ምንጮችን እየፈተሸ ነው',
+            copy: 'ቅዳ',
+            copied: 'ተቀድቷል',
+            listen: 'አዳምጥ',
+            welcomeNamed: (name) => `አህላን ወሳህላን ${name}! እኔ ሳሊም ነኝ — የግብፅ AI ኤጀንትህ። የመማር እድገትህን አውቃለሁ፣ ቀጥታ ፍለጋ አደርጋለሁ፣ እና የግብፅ ዓረብኛን አብረን እንለማመዳለን!`,
+            steps: {
+                profile: (d) => `ለ${d} የተዘጋጀ`,
+                verified_guides: (c) => `የተረጋገጡ መመሪያዎች (${c})`,
+                verified_directory: (c) => `አገልግሎቶች (${c})`,
+                curriculum: (c) => `ትምህርቶች (${c})`,
+                web_search: (c) => `ቀጥታ ፍለጋ (${c})`,
+                weather: (d) => `አየር ሁኔታ: ${d}`,
+                currency: (d) => `ምንዛሪ: ${d}`,
+                community: (c) => `የማህበረሰብ ምክሮች (${c})`,
+            },
+        },
+        so: {
+            subtitle: 'Raadin Toos ah • Hagaha Masar • Macallinka Carabiga',
+            subtitleNamed: (name) => `Ku diyaar ah, ${name} • Raadin Toos ah • Masar`,
+            webSearch: 'Raadin',
+            thinkingStages: [
+                (name) => name ? `Saleem Agent wuu kuu fakarayaa, ${name}...` : 'Saleem Agent wuu fakarayaa...',
+                () => 'Wuxuu raadinayaa hagayaasha la xaqiijiyay iyo webka...',
+                (name) => name ? `Wuu kuu diyaarinayaa jawaabta ugu fiican, ${name}...` : 'Wuxuu diyaarinayaa jawaab cad...',
+            ],
+            thinkingSub: 'Hubinta horumarkaaga iyo ilaha rasmiga ah',
+            copy: 'Koobi',
+            copied: 'La koobiyay',
+            listen: 'Dhagayso',
+            welcomeNamed: (name) => `Ahlan wa Sahlan ${name}! Waxaan ahay Saleem, wakiilkaaga AI ee Masar — waan ogahay horumarkaaga waxbarasho, waxaan raadin karaa xog toos ah, waxaana kula tababaran karaa Carabiga Masar!`,
+            steps: {
+                profile: (d) => `U gaar ah ${d}`,
+                verified_guides: (c) => `Hagaha La Xaqiijiyay (${c})`,
+                verified_directory: (c) => `Adeegyada (${c})`,
+                curriculum: (c) => `Casharrada (${c})`,
+                web_search: (c) => `Raadin Web (${c})`,
+                weather: (d) => `Cimilada: ${d}`,
+                currency: (d) => `Sarifka: ${d}`,
+                community: (c) => `Talooyinka Bulshada (${c})`,
+            },
+        },
+        ti: {
+            subtitle: 'ቀጥታ ድለያ • ዝተረጋገጹ መምርሒታት • መምህር ዓረብኛ ግብጺ',
+            subtitleNamed: (name) => `ን${name} ድሉው • ቀጥታ ድለያ • ግብጺ`,
+            webSearch: 'ድለያ',
+            thinkingStages: [
+                (name) => name ? `ሳሊም ኤጀንት ን${name} ይሓስብ ኣሎ...` : 'ሳሊም ኤጀንት ይሓስብ ኣሎ...',
+                () => 'ዝተረጋገጹ መምርሒታትን ኢንተርነትን ይደሊ ኣሎ...',
+                (name) => name ? `ዝበለጸ መልሲ የዳልወልካ ኣሎ ${name}...` : 'ንጹር መልሲ የዳሉ ኣሎ...',
+            ],
+            thinkingSub: 'ምዕባለ ትምህርትኻን ዝተረጋገጹ ምንጭታትን ይምርምር ኣሎ',
+            copy: 'ቅዳሕ',
+            copied: 'ተቐዲሑ',
+            listen: 'ስማዕ',
+            welcomeNamed: (name) => `ኣህላን ወሳህላን ${name}! ኣነ ሳሊም እየ — ናይ ግብጺ AI ኤጀንትካ። ንምዕባለኻ እፈልጦ፣ ቀጥታ ድለያ እገብር፣ ዓረብኛ ግብጺ ድማ ብሓባር ንለማመድ!`,
+            steps: {
+                profile: (d) => `ን${d} ዝተዳለወ`,
+                verified_guides: (c) => `መምርሒታት (${c})`,
+                verified_directory: (c) => `ኣገልግሎታት (${c})`,
+                curriculum: (c) => `ትምህርታት (${c})`,
+                web_search: (c) => `ቀጥታ ድለያ (${c})`,
+                weather: (d) => `ኩነታት ኣየር: ${d}`,
+                currency: (d) => `ሸርፊ: ${d}`,
+                community: (c) => `ምኽሪ ማሕበረሰብ (${c})`,
+            },
+        },
+        sw: {
+            subtitle: 'Utafutaji Moja kwa Moja • Miongozo ya Misri • Kocha',
+            subtitleNamed: (name) => `Tayari kwa ajili yako, ${name} • Utafutaji • Misri`,
+            webSearch: 'Tafuta',
+            thinkingStages: [
+                (name) => name ? `Saleem Agent anafikiria kwa ajili yako, ${name}...` : 'Saleem Agent anafikiria...',
+                () => 'Anatafuta miongozo iliyothibitishwa na wavuti...',
+                (name) => name ? `Anakuandalia jibu bora, ${name}...` : 'Anaandaa jibu wazi...',
+            ],
+            thinkingSub: 'Kukagua maendeleo yako na vyanzo rasmi',
+            copy: 'Nakili',
+            copied: 'Imenakiliwa',
+            listen: 'Sikiliza',
+            welcomeNamed: (name) => `Ahlan wa Sahlan ${name}! Mimi ni Saleem, wakala wako wa AI nchini Misri — najua maendeleo yako ya masomo, naweza kutafuta mtandaoni moja kwa moja, na kufanya mazoezi ya Kiarabu cha Misri pamoja nawe!`,
+            steps: {
+                profile: (d) => `Maalum kwa ${d}`,
+                verified_guides: (c) => `Miongozo Rasmi (${c})`,
+                verified_directory: (c) => `Huduma (${c})`,
+                curriculum: (c) => `Masomo (${c})`,
+                web_search: (c) => `Utafutaji Wavuti (${c})`,
+                weather: (d) => `Hali ya Hewa: ${d}`,
+                currency: (d) => `Viwango: ${d}`,
+                community: (c) => `Vidokezo vya Jamii (${c})`,
+            },
+        },
+        ha: {
+            subtitle: 'Bincike Kai Tsaye • Jagorar Masar • Mai Koyarwa',
+            subtitleNamed: (name) => `A shirye gare ka, ${name} • Bincike • Masar`,
+            webSearch: 'Bincike',
+            thinkingStages: [
+                (name) => name ? `Saleem Agent yana tunani maka, ${name}...` : 'Saleem Agent yana tunani...',
+                () => 'Yana bincika sahihan jagorori da intanet...',
+                (name) => name ? `Yana shirya maka mafi kyawun amsa, ${name}...` : 'Yana shirya amsa mai kyau...',
+            ],
+            thinkingSub: 'Ana duba ci gabanka da sahihan bayanai',
+            copy: 'Kwafi',
+            copied: 'An kwafi',
+            listen: 'Saurara',
+            welcomeNamed: (name) => `Ahlan wa Sahlan ${name}! Ni ne Saleem, wakilin AI naka a Masar — na san ci gabanka, zan iya yin bincike kai tsaye, kuma mu yi bitar Larabcin Masar tare!`,
+            steps: {
+                profile: (d) => `Na musamman ga ${d}`,
+                verified_guides: (c) => `Sahihan Jagorori (${c})`,
+                verified_directory: (c) => `Ayyuka (${c})`,
+                curriculum: (c) => `Darussa (${c})`,
+                web_search: (c) => `Binciken Yanar Gizo (${c})`,
+                weather: (d) => `Yanayi: ${d}`,
+                currency: (d) => `Musayar Kuɗi: ${d}`,
+                community: (c) => `Shawarwarin Al'umma (${c})`,
+            },
+        },
+        om: {
+            subtitle: 'Barbaacha Kallattii • Qajeelfama Masrii • Leenjisaa',
+            subtitleNamed: (name) => `Siif qophii dha, ${name} • Barbaacha • Masrii`,
+            webSearch: 'Barbaacha',
+            thinkingStages: [
+                (name) => name ? `Saleem Agent siif yaadaa jira, ${name}...` : 'Saleem Agent yaadaa jira...',
+                () => 'Qajeelfama mirkanaa’ee fi weebii barbaadaa jira...',
+                (name) => name ? `Deebii gaarii siif qopheessaa jira, ${name}...` : 'Deebii ifaa qopheessaa jira...',
+            ],
+            thinkingSub: 'Guddina barnoota keetii fi maddoota mirkanaa’an sakatta’aa jira',
+            copy: 'Garagalchi',
+            copied: 'Garagalfameera',
+            listen: 'Dhaggeeffadhu',
+            welcomeNamed: (name) => `Ahlan wa Sahlan ${name}! Ani Saleem, bakka bu’aa AI keetii Masrii keessatti — guddina barnoota keetii beeka, kallattiin barbaaduu danda’a, akkasumas Arabiffa Masrii wajjin shaakalla!`,
+            steps: {
+                profile: (d) => `Kan ${d}f qophaa’e`,
+                verified_guides: (c) => `Qajeelfama (${c})`,
+                verified_directory: (c) => `Tajaajiloota (${c})`,
+                curriculum: (c) => `Barnoota (${c})`,
+                web_search: (c) => `Barbaacha Weebii (${c})`,
+                weather: (d) => `Haala Qilleensaa: ${d}`,
+                currency: (d) => `Sharafa: ${d}`,
+                community: (c) => `Gorsa Hawaasaa (${c})`,
+            },
+        },
+    });
+
+    function getAgentCopy(langCode) {
+        return AGENT_UI_COPY[langCode] || AGENT_UI_COPY.en;
+    }
+
+    function getCleanUserFirstName() {
+        const raw = String(localStorage.getItem('saleem_user_name') || '').trim();
+        if (!raw || raw.length < 2) return '';
+        const lower = raw.toLowerCase();
+        if (['you', 'user', 'guest', 'anonymous', 'anonymous learner', 'learner', 'amina hassan'].includes(lower)) {
+            return '';
+        }
+        return raw.split(/\s+/)[0].slice(0, 32);
+    }
+
+    function buildAgentUserContext() {
+        let dialectCompleted = 0;
+        let cultureCompleted = 0;
+        try {
+            dialectCompleted = JSON.parse(localStorage.getItem('saleem_dialect_completed') || '[]').length;
+            cultureCompleted = JSON.parse(localStorage.getItem('saleem_culture_completed') || '[]').length;
+        } catch {}
+        const rawName = String(localStorage.getItem('saleem_user_name') || '').trim();
+        const isGeneric = !rawName || ['you', 'user', 'guest', 'anonymous', 'anonymous learner', 'learner'].includes(rawName.toLowerCase());
+        return {
+            name: isGeneric ? '' : rawName.slice(0, 48),
+            country: String(localStorage.getItem('saleem_user_nationality') || localStorage.getItem('saleem_user_nat') || '').trim().slice(0, 48),
+            xp: parseInt(localStorage.getItem('saleem_xp') || '0', 10) || 0,
+            streak: parseInt(localStorage.getItem('saleem_streak') || '0', 10) || 0,
+            dialect_completed: dialectCompleted,
+            culture_completed: cultureCompleted,
+            next_dialect_lesson: Math.min(600, dialectCompleted + 1),
+            next_culture_lesson: Math.min(100, cultureCompleted + 1),
+        };
+    }
+
+    function detectClientSwitchLang(text) {
+        const cleaned = String(text || '').trim();
+        if (!cleaned) return null;
+        if (/(?:بالعربي|بالعربية|بالمصري|كلمني\s+عربي|كلمني\s+مصري|in\s+(?:egyptian\s+)?arabic|speak\s+(?:in\s+)?arabic)/i.test(cleaned)) return 'ar';
+        if (/(?:بالفرنسي|بالفرنساوي|كلمني\s+فرنسي|in\s+french|speak\s+french|en\s+français)/i.test(cleaned)) return 'fr';
+        if (/(?:بالانجليزي|بالإنجليزي|كلمني\s+انجليزي|in\s+english|speak\s+english)/i.test(cleaned)) return 'en';
+        if (/(?:بالصومالي|صومالي|in\s+somali|speak\s+somali)/i.test(cleaned)) return 'so';
+        if (/(?:بالامهرية|بالأمهرية|in\s+amharic|በአማርኛ)/i.test(cleaned)) return 'am';
+        if (/(?:بالتجريني|in\s+tigrinya|ብትግርኛ)/i.test(cleaned)) return 'ti';
+        if (/(?:بالسواحيلي|in\s+(?:ki)?swahili)/i.test(cleaned)) return 'sw';
+        if (/(?:بالهاوسا|بالهوسا|in\s+hausa)/i.test(cleaned)) return 'ha';
+        if (/(?:بالاورومو|بالأورومو|in\s+(?:afaan\s+)?oromoo?)/i.test(cleaned)) return 'om';
+        return null;
+    }
+
+    function formatAgentMarkdown(rawText) {
+        const escaped = escapeHtml(String(rawText || '').trim());
+        if (!escaped) return '';
+        const lines = escaped.split(/\r?\n/);
+        const htmlParts = [];
+        let listType = null;
+
+        const applyInline = (line) => line
+            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+            .replace(/`([^`]+)`/g, '<code>$1</code>');
+
+        const closeList = () => {
+            if (listType) {
+                htmlParts.push(`</${listType}>`);
+                listType = null;
+            }
+        };
+
+        for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line) {
+                closeList();
+                continue;
+            }
+            const ulMatch = line.match(/^[-*•]\s+(.*)$/);
+            const olMatch = line.match(/^\d+[.)]\s+(.*)$/);
+            if (ulMatch) {
+                if (listType !== 'ul') {
+                    closeList();
+                    listType = 'ul';
+                    htmlParts.push('<ul>');
+                }
+                htmlParts.push(`<li>${applyInline(ulMatch[1])}</li>`);
+            } else if (olMatch) {
+                if (listType !== 'ol') {
+                    closeList();
+                    listType = 'ol';
+                    htmlParts.push('<ol>');
+                }
+                htmlParts.push(`<li>${applyInline(olMatch[1])}</li>`);
+            } else {
+                closeList();
+                htmlParts.push(`<p>${applyInline(line)}</p>`);
+            }
+        }
+        closeList();
+        return htmlParts.join('');
+    }
+
+    function renderAgentWelcomeHtml() {
+        const lang = getSelectedLanguage();
+        const copy = getAgentCopy(lang);
+        const firstName = getCleanUserFirstName();
+        const welcomeText = firstName
+            ? copy.welcomeNamed(firstName)
+            : (getUiTranslation('chatWelcome') || 'Ahlan wa Sahlan! I am your Egyptian Dialect AI Companion. Ask me a question or choose a practice scenario.');
+        return `
+            <div class="chat-message assistant agent-welcome-card">
+                <div class="msg-avatar"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                <div class="msg-content">
+                    <div class="msg-header-row">
+                        <strong class="msg-author-name">${escapeHtml(getUiTranslation('chatTutor') || 'Saleem AI Agent')}</strong>
+                        <span class="msg-role-pill">AI Agent</span>
+                    </div>
+                    <div class="msg-body"><p>${escapeHtml(welcomeText)}</p></div>
+                </div>
+            </div>
+        `;
+    }
+
+    function refreshSaleemAgentHeader() {
+        const lang = getSelectedLanguage();
+        const copy = getAgentCopy(lang);
+        const firstName = getCleanUserFirstName();
+        if (agentHeaderSubtitle) {
+            agentHeaderSubtitle.textContent = firstName ? copy.subtitleNamed(firstName) : copy.subtitle;
+        }
+        if (webSearchToggleLabel) {
+            webSearchToggleLabel.textContent = copy.webSearch;
+        }
+        if (btnToggleWebSearch) {
+            btnToggleWebSearch.classList.toggle('active', agentWebSearchEnabled);
+            btnToggleWebSearch.setAttribute('aria-pressed', String(agentWebSearchEnabled));
+        }
+        // Refresh welcome card text if no conversation turns have started yet
+        if (chatHistory && chatHistory.children.length === 1 && chatHistory.querySelector('.agent-welcome-card')) {
+            chatHistory.innerHTML = renderAgentWelcomeHtml();
+        }
+    }
+    window.refreshSaleemAgentHeader = refreshSaleemAgentHeader;
+
+    if (btnToggleWebSearch) {
+        btnToggleWebSearch.addEventListener('click', () => {
+            agentWebSearchEnabled = !agentWebSearchEnabled;
+            localStorage.setItem('saleem_agent_web_search', agentWebSearchEnabled ? '1' : '0');
+            refreshSaleemAgentHeader();
+        });
+    }
+
+    // Optional Browser Voice Input for Agent Composer
+    const SpeechRecClass = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (btnChatVoice && SpeechRecClass && chatInput) {
+        btnChatVoice.hidden = false;
+        let recognition = null;
+        let isListening = false;
+        btnChatVoice.addEventListener('click', () => {
+            if (isListening && recognition) {
+                recognition.stop();
+                return;
+            }
+            try {
+                recognition = new SpeechRecClass();
+                const langMap = { ar: 'ar-EG', en: 'en-US', fr: 'fr-FR', am: 'am-ET', sw: 'sw-KE', so: 'so-SO' };
+                recognition.lang = langMap[getSelectedLanguage()] || 'en-US';
+                recognition.interimResults = false;
+                recognition.maxAlternatives = 1;
+                isListening = true;
+                btnChatVoice.classList.add('listening');
+                recognition.onresult = (event) => {
+                    const transcript = event.results?.[0]?.[0]?.transcript || '';
+                    if (transcript.trim()) {
+                        chatInput.value = transcript.trim();
+                        chatInput.focus();
+                    }
+                };
+                recognition.onend = () => {
+                    isListening = false;
+                    btnChatVoice.classList.remove('listening');
+                };
+                recognition.onerror = () => {
+                    isListening = false;
+                    btnChatVoice.classList.remove('listening');
+                };
+                recognition.start();
+            } catch {
+                isListening = false;
+                btnChatVoice.classList.remove('listening');
+            }
+        });
+    }
 
     function updateChatScenarioIndicator() {
         if (!chatScenarioBadge) return;
         if (activeChatScenario && aiScenarios?.[activeChatScenario]) {
-            chatScenarioBadge.textContent = aiScenarios[activeChatScenario].title;
+            chatScenarioBadge.innerHTML = `${escapeHtml(aiScenarios[activeChatScenario].title)} <button type="button" id="btn-exit-scenario" aria-label="Exit roleplay" style="background:none;border:none;color:inherit;cursor:pointer;font-weight:800;padding:0 2px;">×</button>`;
             chatScenarioBadge.hidden = false;
+            chatScenarioBadge.querySelector('#btn-exit-scenario')?.addEventListener('click', () => {
+                activeChatScenario = null;
+                localStorage.removeItem('saleem_chat_scenario');
+                updateChatScenarioIndicator();
+            });
         } else {
             chatScenarioBadge.textContent = '';
             chatScenarioBadge.hidden = true;
@@ -2478,14 +2909,7 @@ document.addEventListener('DOMContentLoaded', () => {
         localStorage.removeItem('saleem_chat_messages');
         updateChatScenarioIndicator();
         if (chatHistory) {
-            chatHistory.innerHTML = `
-                <div class="chat-message assistant">
-                    <div class="msg-avatar"><i class="fa-solid fa-robot"></i></div>
-                    <div class="msg-content">
-                        <strong data-i18n="chatTutor">${escapeHtml(getUiTranslation('chatTutor') || 'Saleem AI')}:</strong> <span>${escapeHtml(getUiTranslation('chatWelcome') || 'Ahlan! How can I help you today?')}</span>
-                    </div>
-                </div>
-            `;
+            chatHistory.innerHTML = renderAgentWelcomeHtml();
         }
     }
 
@@ -2494,58 +2918,168 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     loadChatHistory();
+    refreshSaleemAgentHeader();
 
     function loadChatHistory() {
         const saved = JSON.parse(localStorage.getItem('saleem_chat_messages') || '[]');
         if (saved.length > 0 && chatHistory) {
             chatHistory.innerHTML = '';
-            saved.forEach(msg => appendMessageUI(msg.sender, msg.text, false, msg.meta || { sources: msg.sources || [] }));
+            saved.forEach((msg, idx) => appendMessageUI(msg.sender, msg.text, false, {
+                ...(msg.meta || { sources: msg.sources || [] }),
+                showFollowUps: idx === saved.length - 1,
+            }));
+        } else if (chatHistory) {
+            chatHistory.innerHTML = renderAgentWelcomeHtml();
         }
     }
 
+    function renderAgentStepsHtml(steps, langCode) {
+        if (!Array.isArray(steps) || steps.length === 0) return '';
+        const copy = getAgentCopy(langCode);
+        const iconMap = {
+            profile: 'fa-user-check',
+            verified_guides: 'fa-shield-halved',
+            verified_directory: 'fa-location-dot',
+            curriculum: 'fa-graduation-cap',
+            web_search: 'fa-globe',
+            weather: 'fa-cloud-sun',
+            currency: 'fa-coins',
+            community: 'fa-users',
+        };
+        const chips = steps.map(step => {
+            const fn = copy.steps?.[step.tool];
+            if (!fn) return '';
+            const arg = step.detail || step.count || '';
+            const label = fn(arg);
+            const cls = (step.tool === 'web_search' || step.tool === 'weather' || step.tool === 'currency')
+                ? 'web'
+                : (step.tool === 'profile' ? 'profile' : '');
+            const icon = iconMap[step.tool] || 'fa-bolt';
+            return `<span class="agent-step-chip ${cls}"><i class="fa-solid ${icon}" aria-hidden="true"></i> ${escapeHtml(label)}</span>`;
+        }).filter(Boolean);
+        return chips.length ? `<div class="agent-steps-bar">${chips.join('')}</div>` : '';
+    }
+
     function appendMessageUI(sender, text, shouldSave = true, meta = {}) {
-        if (!chatHistory) return;
+        if (!chatHistory) return null;
+        // Remove stale follow-up rows from earlier messages when a new message arrives
+        chatHistory.querySelectorAll('.agent-followups-row').forEach(el => el.remove());
+
         const savedName = localStorage.getItem('saleem_user_name') || 'You';
-        const formattedText = formatTrustedText(text);
+        const userInitial = escapeHtml((savedName.trim()[0] || 'U').toUpperCase());
+        const formattedText = sender === 'assistant' ? formatAgentMarkdown(text) : `<p>${formatTrustedText(text)}</p>`;
         const sources = Array.isArray(meta) ? meta : (meta?.sources || []);
         const safeSources = Array.isArray(sources)
             ? sources.filter(s => s && typeof s.url === 'string' && /^https?:\/\//i.test(s.url))
             : [];
+        const webSources = Array.isArray(meta?.webSources)
+            ? meta.webSources.filter(s => s && typeof s.url === 'string' && /^https?:\/\//i.test(s.url))
+            : [];
 
-        const language = getSelectedLanguage();
+        const language = meta?.activeLanguage || getSelectedLanguage();
+        const copy = getAgentCopy(language);
         const libraryLabel = chatStatusText?.[language]?.[0] || 'From the Saleem library';
-        let provenanceHtml = '';
+
+        let provenanceBadge = '';
         if (sender === 'assistant') {
             if (meta?.source === 'library' || meta?.libraryMatch) {
-                provenanceHtml = `<div class="msg-provenance library" style="font-size:11px;font-weight:600;color:var(--warm-sand,#d97706);margin-bottom:4px;"><i class="fa-solid fa-book-bookmark" aria-hidden="true"></i> ${escapeHtml(libraryLabel)}</div>`;
+                provenanceBadge = `<span class="msg-role-pill" style="background:rgba(217,119,6,0.14);color:#b45309;"><i class="fa-solid fa-book-bookmark" aria-hidden="true"></i> ${escapeHtml(libraryLabel)}</span>`;
             } else if (meta?.source === 'ai' && meta?.provider) {
-                provenanceHtml = `<div class="msg-provenance ai" style="font-size:11px;color:var(--text-muted,#64748b);margin-bottom:4px;">${escapeHtml(meta.provider)}</div>`;
+                provenanceBadge = `<span class="msg-role-pill"><i class="fa-solid fa-bolt" aria-hidden="true"></i> ${escapeHtml(meta.provider)}</span>`;
             }
         }
 
-        const sourcesHtml = sender === 'assistant' && safeSources.length > 0
-            ? `<div class="msg-sources" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;font-size:12px;">${safeSources.map(s => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:rgba(15,118,110,0.12);color:var(--color-primary,#0f766e);text-decoration:none;font-weight:600;"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(s.name || s.url)}</a>`).join('')}</div>`
+        const stepsHtml = sender === 'assistant' ? renderAgentStepsHtml(meta?.agentSteps, language) : '';
+
+        const officialSourcesHtml = sender === 'assistant' && safeSources.length > 0
+            ? safeSources.map(s => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:rgba(15,118,110,0.12);color:#0f766e;text-decoration:none;font-weight:600;"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(s.name || s.url)}</a>`).join('')
+            : '';
+
+        const webSourcesHtml = sender === 'assistant' && webSources.length > 0
+            ? webSources.map(s => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:rgba(37,99,235,0.1);color:#1d4ed8;text-decoration:none;font-weight:600;"><i class="fa-solid fa-globe" aria-hidden="true"></i> ${escapeHtml(s.name || s.url)}</a>`).join('')
+            : '';
+
+        const allSourcesHtml = (officialSourcesHtml || webSourcesHtml)
+            ? `<div class="msg-sources" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;font-size:12px;">${officialSourcesHtml}${webSourcesHtml}</div>`
             : '';
 
         const retryHtml = sender === 'assistant' && meta?.retryPrompt
             ? `<div style="margin-top:8px;"><button type="button" class="btn btn-outline btn-chat-retry" style="font-size:12px;padding:3px 10px;">${escapeHtml(learningControlText('retry'))}</button></div>`
             : '';
 
+        const actionsHtml = sender === 'assistant'
+            ? `<div class="msg-actions-row">
+                    <button type="button" class="msg-mini-btn btn-msg-copy"><i class="fa-regular fa-copy" aria-hidden="true"></i> <span>${escapeHtml(copy.copy)}</span></button>
+                    <button type="button" class="msg-mini-btn btn-msg-speak"><i class="fa-solid fa-volume-high" aria-hidden="true"></i> <span>${escapeHtml(copy.listen)}</span></button>
+               </div>`
+            : '';
+
+        const followUps = sender === 'assistant' && Array.isArray(meta?.followUps) && meta.showFollowUps !== false
+            ? meta.followUps.slice(0, 3)
+            : [];
+        const followUpsHtml = followUps.length > 0
+            ? `<div class="agent-followups-row">${followUps.map(f => `<button type="button" class="agent-followup-chip"><i class="fa-solid fa-sparkles" aria-hidden="true"></i> ${escapeHtml(f)}</button>`).join('')}</div>`
+            : '';
+
         const msgDiv = document.createElement('div');
         msgDiv.className = `chat-message ${sender}`;
         msgDiv.innerHTML = `
-            <div class="msg-avatar"><i class="fa-solid ${sender === 'user' ? 'fa-user' : 'fa-robot'}"></i></div>
-            <div class="msg-content">${provenanceHtml}<strong>${sender === 'user' ? escapeHtml(savedName) : 'Saleem AI'}:</strong> ${formattedText}${sourcesHtml}${retryHtml}</div>
+            <div class="msg-avatar">${sender === 'user' ? userInitial : '<i class="fa-solid fa-wand-magic-sparkles"></i>'}</div>
+            <div class="msg-content">
+                <div class="msg-header-row">
+                    <strong class="msg-author-name">${sender === 'user' ? escapeHtml(savedName) : 'Saleem AI'}</strong>
+                    ${provenanceBadge}
+                </div>
+                ${stepsHtml}
+                <div class="msg-body">${formattedText}</div>
+                ${allSourcesHtml}
+                ${retryHtml}
+                ${actionsHtml}
+                ${followUpsHtml}
+            </div>
         `;
+
+        if (sender === 'assistant') {
+            msgDiv.querySelector('.btn-msg-copy')?.addEventListener('click', (e) => {
+                const btn = e.currentTarget;
+                navigator.clipboard?.writeText(text).then(() => {
+                    const span = btn.querySelector('span');
+                    if (span) {
+                        const prev = span.textContent;
+                        span.textContent = copy.copied;
+                        setTimeout(() => { span.textContent = prev; }, 1400);
+                    }
+                }).catch(() => {});
+            });
+            msgDiv.querySelector('.btn-msg-speak')?.addEventListener('click', () => {
+                if (typeof window.speakArabic === 'function' && /[\u0600-\u06FF]/.test(text)) {
+                    window.speakArabic(text.slice(0, 300));
+                } else if ('speechSynthesis' in window) {
+                    try {
+                        window.speechSynthesis.cancel();
+                        const utter = new SpeechSynthesisUtterance(text.slice(0, 350));
+                        utter.lang = language === 'ar' ? 'ar-EG' : (language === 'fr' ? 'fr-FR' : 'en-US');
+                        window.speechSynthesis.speak(utter);
+                    } catch {}
+                }
+            });
+            msgDiv.querySelectorAll('.agent-followup-chip').forEach((chip, idx) => {
+                chip.addEventListener('click', () => {
+                    if (followUps[idx]) window.sendQuickQuestion(followUps[idx]);
+                });
+            });
+        }
+
         if (meta?.retryPrompt) {
             msgDiv.querySelector('.btn-chat-retry')?.addEventListener('click', () => {
                 if (chatInput && !sendingChatMessage) {
                     chatInput.value = meta.retryPrompt;
                     msgDiv.remove();
-                    handleSendMessage();
+                    handleSendMessage({ skipOptimisticUser: true });
                 }
             });
         }
+
         chatHistory.appendChild(msgDiv);
         chatHistory.scrollTop = chatHistory.scrollHeight;
 
@@ -2556,19 +3090,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 libraryMatch: Boolean(meta?.libraryMatch),
                 provider: meta?.source === 'ai' ? meta?.provider : undefined,
                 sources: safeSources,
+                webSources,
+                agentSteps: Array.isArray(meta?.agentSteps) ? meta.agentSteps : [],
+                followUps: Array.isArray(meta?.followUps) ? meta.followUps : [],
+                activeLanguage: language,
             };
             saved.push({ sender, text, meta: cleanMeta, sources: safeSources, time: new Date().toISOString() });
             localStorage.setItem('saleem_chat_messages', JSON.stringify(saved.slice(-40)));
         }
+        return msgDiv;
     }
 
-    function getRecentChatHistoryForAgent() {
+    function getRecentChatHistoryForAgent(excludeLastText = '') {
         try {
             const saved = JSON.parse(localStorage.getItem('saleem_chat_messages') || '[]');
-            return saved
-                .slice(-8)
-                .filter(m => m && (m.sender === 'user' || m.sender === 'assistant') && typeof m.text === 'string' && m.text.trim())
-                .map(m => ({ role: m.sender, content: m.text.trim().slice(0, 1000) }));
+            let list = saved
+                .slice(-9)
+                .filter(m => m && (m.sender === 'user' || m.sender === 'assistant') && typeof m.text === 'string' && m.text.trim());
+            if (excludeLastText && list.length > 0 && list[list.length - 1].sender === 'user' && list[list.length - 1].text.trim() === excludeLastText) {
+                list = list.slice(0, -1);
+            }
+            return list.slice(-8).map(m => ({ role: m.sender, content: m.text.trim().slice(0, 1000) }));
         } catch {
             return [];
         }
@@ -2587,9 +3129,47 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     let sendingChatMessage = false;
 
-    async function handleSendMessage() {
+    function createAgentThinkingCard(promptText, baseLanguage) {
+        const effectiveLang = detectClientSwitchLang(promptText) || baseLanguage;
+        const copy = getAgentCopy(effectiveLang);
+        const firstName = getCleanUserFirstName();
+        const stages = copy.thinkingStages || AGENT_UI_COPY.en.thinkingStages;
+        let stageIdx = 0;
+
+        const el = document.createElement('div');
+        el.className = 'chat-message assistant agent-thinking-card';
+        el.setAttribute('role', 'status');
+        el.setAttribute('aria-live', 'polite');
+        el.innerHTML = `
+            <div class="msg-avatar agent-thinking-orb"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+            <div class="msg-content">
+                <div class="agent-thinking-head">
+                    <span class="agent-thinking-stage">${escapeHtml(stages[0](firstName))}</span>
+                    <span class="agent-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                </div>
+                <div class="agent-thinking-sub">${escapeHtml(copy.thinkingSub)}</div>
+                <div class="agent-thinking-bar" aria-hidden="true"></div>
+            </div>
+        `;
+
+        const stageSpan = el.querySelector('.agent-thinking-stage');
+        const intervalId = setInterval(() => {
+            stageIdx = (stageIdx + 1) % stages.length;
+            if (stageSpan) stageSpan.textContent = stages[stageIdx](firstName);
+        }, 1250);
+
+        return {
+            el,
+            stop() {
+                clearInterval(intervalId);
+                el.remove();
+            },
+        };
+    }
+
+    async function handleSendMessage(options = {}) {
         if (!chatInput || !chatHistory || sendingChatMessage) return;
-        const prompt = chatInput.value.trim();
+        const prompt = (options.overridePrompt || chatInput.value || '').trim();
         if (!prompt) return;
 
         sendingChatMessage = true;
@@ -2597,18 +3177,27 @@ document.addEventListener('DOMContentLoaded', () => {
         const language = getSelectedLanguage();
         const [, unavailable] = chatStatusText[language] || chatStatusText.en;
 
-        // Remove any prior transient retry error notices before retrying
+        // Remove any prior transient retry error notices before sending
         chatHistory.querySelectorAll('.chat-error-retry').forEach(el => el.remove());
 
-        const typing = document.createElement('div');
-        typing.className = 'chat-message assistant';
-        typing.setAttribute('role', 'status');
-        typing.textContent = getUiTranslation('chatTutor');
-        chatHistory.appendChild(typing);
+        // Capture prior history BEFORE appending the optimistic user message
+        const history = forceNewConversationNextTurn ? [] : getRecentChatHistoryForAgent(prompt);
+
+        // Immediately show the user's message at the top of the current turn & clear composer
+        let optimisticUserEl = null;
+        if (!options.skipOptimisticUser) {
+            // If only welcome card is present, keep it above the user's first question
+            optimisticUserEl = appendMessageUI('user', prompt, false);
+            chatInput.value = '';
+        }
+
+        // Immediately display the localized animated Agent Thinking Card right below user's message
+        const thinking = createAgentThinkingCard(prompt, language);
+        chatHistory.appendChild(thinking.el);
         chatHistory.scrollTop = chatHistory.scrollHeight;
 
         try {
-            const history = forceNewConversationNextTurn ? [] : getRecentChatHistoryForAgent();
+            const userContext = buildAgentUserContext();
             const data = await API.fetch('/ai/chat', {
                 method: 'POST',
                 body: JSON.stringify({
@@ -2618,6 +3207,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     new_conversation: forceNewConversationNextTurn || undefined,
                     scenario: activeChatScenario || undefined,
                     history,
+                    user_context: userContext,
+                    web_search: agentWebSearchEnabled,
                 }),
             });
             const reply = typeof data?.response === 'string'
@@ -2634,23 +3225,34 @@ document.addEventListener('DOMContentLoaded', () => {
                 localStorage.setItem('saleem_chat_scenario', activeChatScenario);
             }
             updateChatScenarioIndicator();
+            thinking.stop();
 
-            typing.remove();
-            appendMessageUI('user', prompt);
-            if (chatInput.value.trim() === prompt) chatInput.value = '';
+            // Persist the already-rendered user message to localStorage history
+            if (!options.skipOptimisticUser) {
+                const saved = JSON.parse(localStorage.getItem('saleem_chat_messages') || '[]');
+                saved.push({ sender: 'user', text: prompt, meta: {}, sources: [], time: new Date().toISOString() });
+                localStorage.setItem('saleem_chat_messages', JSON.stringify(saved.slice(-40)));
+            }
 
             const officialSources = Array.isArray(data.sources) ? data.sources : [];
+            const webSources = Array.isArray(data.web_sources) ? data.web_sources : [];
             appendMessageUI('assistant', reply, true, {
                 source: data.source,
                 libraryMatch: Boolean(data.libraryMatch),
                 // Show a provider or model name ONLY when the server confirms an AI model generated that reply
                 provider: data.source === 'ai' && data.model ? data.provider : undefined,
                 sources: officialSources,
+                webSources,
+                agentSteps: Array.isArray(data.agent_steps) ? data.agent_steps : [],
+                followUps: Array.isArray(data.follow_ups) ? data.follow_ups : [],
+                activeLanguage: data.active_language || language,
                 retryPrompt: data.retryable ? prompt : undefined,
+                showFollowUps: true,
             });
         } catch {
-            typing.remove();
-            // Keep the user's message preserved in chatInput and offer Retry
+            thinking.stop();
+            // Restore prompt in input so user never loses their message, and offer 1-click Retry
+            if (!chatInput.value.trim()) chatInput.value = prompt;
             const errDiv = document.createElement('div');
             errDiv.className = 'chat-message assistant chat-error-retry';
             errDiv.innerHTML = `
@@ -2662,7 +3264,7 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
             errDiv.querySelector('.btn-chat-retry')?.addEventListener('click', () => {
                 errDiv.remove();
-                handleSendMessage();
+                handleSendMessage({ overridePrompt: prompt, skipOptimisticUser: Boolean(optimisticUserEl) });
             });
             chatHistory.appendChild(errDiv);
             chatHistory.scrollTop = chatHistory.scrollHeight;
@@ -2672,7 +3274,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    if (btnSendChat) btnSendChat.addEventListener('click', handleSendMessage);
+    if (btnSendChat) btnSendChat.addEventListener('click', () => handleSendMessage());
     if (chatInput) {
         chatInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') handleSendMessage();

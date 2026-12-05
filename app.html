@@ -199,22 +199,52 @@
                         </div>
                     </div>
 
-                    <!-- Chatbot Interface -->
-                    <div class="chat-container card">
-                        <div class="chat-toolbar" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-                            <span id="chat-active-scenario" style="font-size:12px;font-weight:600;color:var(--color-primary,#0f766e);" hidden></span>
-                            <button type="button" class="btn btn-outline" id="btn-new-chat" style="margin-left:auto;font-size:12px;padding:6px 12px;"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> <span id="new-chat-label">New conversation</span></button>
+                    <!-- Chatbot Interface — Saleem AI Agent Workspace -->
+                    <div class="chat-container card agent-workspace">
+                        <div class="agent-header-bar">
+                            <div class="agent-identity">
+                                <div class="agent-orb-avatar" aria-hidden="true">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                    <span class="agent-live-dot"></span>
+                                </div>
+                                <div class="agent-identity-meta">
+                                    <div class="agent-title-row">
+                                        <span class="agent-brand-name" data-i18n="chatTutor">Saleem AI Agent</span>
+                                        <span class="agent-power-badge"><i class="fa-solid fa-bolt" aria-hidden="true"></i> AGENT</span>
+                                    </div>
+                                    <div id="agent-header-subtitle" class="agent-header-subtitle">Live Search • Verified Egypt Guides • Dialect Coach</div>
+                                </div>
+                            </div>
+                            <div class="agent-toolbar-actions">
+                                <span id="chat-active-scenario" class="agent-scenario-pill" hidden></span>
+                                <button type="button" class="agent-tool-toggle active" id="btn-toggle-web-search" aria-pressed="true" title="Toggle live web search">
+                                    <i class="fa-solid fa-globe" aria-hidden="true"></i>
+                                    <span id="web-search-toggle-label">Live Search</span>
+                                </button>
+                                <button type="button" class="btn btn-outline agent-new-chat-btn" id="btn-new-chat">
+                                    <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                                    <span id="new-chat-label">New conversation</span>
+                                </button>
+                            </div>
                         </div>
+
                         <div class="chat-history" id="chat-history">
-                            <div class="chat-message assistant">
-                                <div class="msg-avatar"><i class="fa-solid fa-robot"></i></div>
+                            <div class="chat-message assistant agent-welcome-card">
+                                <div class="msg-avatar"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
                                 <div class="msg-content">
-                                    <strong data-i18n="chatTutor">Saleem AI Tutor:</strong> <span data-i18n="chatWelcome">Ahlan wa Sahlan! I am your Egyptian Dialect AI Companion. Ask me a question or choose a practice scenario.</span>
+                                    <div class="msg-header-row">
+                                        <strong class="msg-author-name">Saleem AI</strong>
+                                        <span class="msg-role-pill">AI Agent</span>
+                                    </div>
+                                    <div class="msg-body"><span data-i18n="chatWelcome">Ahlan wa Sahlan! I am your Egyptian Dialect AI Companion. Ask me a question or choose a practice scenario.</span></div>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="quick-questions">
+                        <div class="quick-questions agent-quick-bar">
+                            <button class="chip-btn chip-agent-live" onclick="sendQuickQuestion('Check my learning progress, XP, streak, and recommend my next lesson!')">🎯 My Progress</button>
+                            <button class="chip-btn chip-agent-live" onclick="sendQuickQuestion('What is the live USD and EUR to Egyptian Pound (EGP) exchange rate today?')">💱 USD → EGP</button>
+                            <button class="chip-btn chip-agent-live" onclick="sendQuickQuestion('What is the weather in Cairo right now?')">⛅ Cairo Weather</button>
                             <button class="chip-btn" data-i18n="quickUnhcr" onclick="sendQuickQuestion('How do I register or renew my Yellow Card with UNHCR Egypt?')">🏛️ UNHCR Office</button>
                             <button class="chip-btn" onclick="sendQuickQuestion('Where can I get free legal aid and residency help in Egypt?')">⚖️ Legal Aid &amp; Residency</button>
                             <button class="chip-btn" onclick="sendQuickQuestion('How can refugees access healthcare, doctors, and mental health support in Egypt?')">🏥 Healthcare &amp; Support</button>
@@ -225,9 +255,12 @@
                             <button class="chip-btn" data-i18n="quickPharmacy" onclick="sendQuickQuestion('What phrases should I use at the pharmacy?')">💊 Pharmacy Phrases</button>
                         </div>
 
-                        <div class="chat-input-bar">
-                            <input type="text" id="chat-input" data-i18n-ph="chatPlaceholder" placeholder="Type a message in your language or Egyptian Arabic...">
-                            <button class="btn btn-primary" id="btn-send-chat" type="button" aria-label="Send message"><i class="fa-solid fa-paper-plane"></i></button>
+                        <div class="chat-input-bar agent-composer-dock">
+                            <button class="agent-voice-btn" id="btn-chat-voice" type="button" aria-label="Voice input" title="Speak your message" hidden>
+                                <i class="fa-solid fa-microphone" aria-hidden="true"></i>
+                            </button>
+                            <input type="text" id="chat-input" data-i18n-ph="chatPlaceholder" placeholder="Type a message in your language or Egyptian Arabic..." autocomplete="off">
+                            <button class="btn btn-primary agent-send-btn" id="btn-send-chat" type="button" aria-label="Send message"><i class="fa-solid fa-paper-plane"></i></button>
                         </div>
                     </div>
                 </section>

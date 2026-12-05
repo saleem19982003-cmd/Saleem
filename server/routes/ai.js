@@ -28,6 +28,10 @@ const {
     buildTranslationSystemPrompt,
     translateWithSaleem,
 } = require('../translate');
+const {
+    sanitizeUserContext,
+    runAgentTools,
+} = require('../agent-tools');
 
 function normalizePreferredLanguage(language) {
     return SUPPORTED_LANGUAGES.has(language) ? language : 'en';
@@ -100,7 +104,7 @@ function buildRetrievalSystemPrompt(language, mode, task = '', extraSystemPrompt
     return buildAssistantPrompt(language, mode, task, extraSystemPrompt, options);
 }
 
-function buildGroundedMessages(systemPrompt, message, retrieval = {}, directory = '', history = []) {
+function buildGroundedMessages(systemPrompt, message, retrieval = {}, directory = '', history = [], toolContext = null) {
     const hasRetrievedData = (Array.isArray(retrieval.records) && retrieval.records.length > 0)
         || (Array.isArray(retrieval.officialGuides) && retrieval.officialGuides.length > 0)
         || Boolean(directory);
@@ -115,6 +119,14 @@ function buildGroundedMessages(systemPrompt, message, retrieval = {}, directory 
             verifiedDirectory: directory || '',
         }
         : { message };
+
+    if (toolContext && typeof toolContext === 'object') {
+        if (toolContext.learnerProfile) payload.learnerProfile = toolContext.learnerProfile;
+        if (toolContext.liveWebSearch?.length) payload.liveWebSearch = toolContext.liveWebSearch;
+        if (toolContext.liveWeather) payload.liveWeather = toolContext.liveWeather;
+        if (toolContext.liveExchangeRates) payload.liveExchangeRates = toolContext.liveExchangeRates;
+        if (toolContext.communityTips?.length) payload.communityTips = toolContext.communityTips;
+    }
 
     return [
         { role: 'system', content: systemPrompt },
@@ -177,6 +189,8 @@ router.post('/chat', optionalAuth, async (req, res) => {
             service_city,
             service_category,
             history: clientHistory,
+            user_context: rawUserContext,
+            web_search: webSearchFlag,
         } = req.body;
 
         if (!message || String(message).trim().length === 0) {
@@ -211,19 +225,47 @@ router.post('/chat', optionalAuth, async (req, res) => {
             historyMessages = sanitizeClientHistory(clientHistory);
         }
 
-        // Determine base app language: explicit request UI language takes precedence,
-        // falling back to stored user profile language, then English.
+        // Determine base app language & enrich learner context from DB if authenticated
         let appLanguage = 'en';
-        if (primary_language && SUPPORTED_LANGUAGES.has(primary_language)) {
-            appLanguage = primary_language;
-        } else if (req.user) {
-            const user = durableDb
-                ? await durableDb.getUserById(req.user.id)
-                : db.prepare('SELECT preferred_language FROM users WHERE id = ?').get(req.user.id);
-            if (user?.preferred_language) {
-                appLanguage = normalizePreferredLanguage(user.preferred_language);
+        let dbUserRecord = null;
+        let dbProgressStats = null;
+        if (req.user) {
+            try {
+                dbUserRecord = durableDb
+                    ? await durableDb.getUserById(req.user.id)
+                    : db.prepare('SELECT name, country_origin, preferred_language FROM users WHERE id = ?').get(req.user.id);
+                if (durableDb && typeof durableDb.getTrackLessonProgress === 'function') {
+                    const tp = await durableDb.getTrackLessonProgress(req.user.id);
+                    const st = await durableDb.getUserStats(req.user.id).catch(() => null);
+                    dbProgressStats = {
+                        dialectCompleted: tp?.dialect?.length || 0,
+                        cultureCompleted: tp?.culture?.length || 0,
+                        xp: st?.total_xp || 0,
+                        streak: st?.current_streak || 0,
+                    };
+                } else if (db) {
+                    const dialectRow = db.prepare("SELECT COUNT(*) as c FROM lesson_progress WHERE user_id = ? AND lesson_id LIKE 'dialect:%' AND completed = 1").get(req.user.id);
+                    const cultureRow = db.prepare("SELECT COUNT(*) as c FROM lesson_progress WHERE user_id = ? AND lesson_id LIKE 'culture:%' AND completed = 1").get(req.user.id);
+                    const streakRow = db.prepare('SELECT current_streak, total_xp FROM user_streaks WHERE user_id = ?').get(req.user.id);
+                    dbProgressStats = {
+                        dialectCompleted: dialectRow?.c || 0,
+                        cultureCompleted: cultureRow?.c || 0,
+                        xp: streakRow?.total_xp || 0,
+                        streak: streakRow?.current_streak || 0,
+                    };
+                }
+            } catch {
+                // Keep chat resilient if optional profile enrichment fails
             }
         }
+
+        if (primary_language && SUPPORTED_LANGUAGES.has(primary_language)) {
+            appLanguage = primary_language;
+        } else if (dbUserRecord?.preferred_language) {
+            appLanguage = normalizePreferredLanguage(dbUserRecord.preferred_language);
+        }
+
+        const userContext = sanitizeUserContext(rawUserContext, dbUserRecord, dbProgressStats);
 
         const effectiveLanguage = resolveConversationLanguage({
             message: cleanMessage,
@@ -264,12 +306,32 @@ router.post('/chat', optionalAuth, async (req, res) => {
         const officialSources = extractOfficialSourceLinks(retrieval.officialGuides, directoryRows);
 
         const taskMode = pureLangSwitch ? 'language_switch' : retrieval.intent;
+        const customFetch = req.app.locals.aiChatFetchImpl || req.app.locals.aiFetchImpl;
+        const agentToolsFetch = req.app.locals.agentToolsFetchImpl;
+        const allowExternalNetwork = agentToolsFetch ? true : !customFetch;
+
+        const agentRun = await runAgentTools({
+            message: cleanMessage,
+            language: effectiveLanguage,
+            intent: taskMode,
+            scenario: effectiveScenario,
+            skipped: Boolean(retrieval.skipped),
+            pureLangSwitch,
+            retrieval,
+            directoryRows,
+            db: durableDb ? null : db,
+            userContext,
+            webSearchEnabled: webSearchFlag !== false,
+            allowExternalNetwork,
+            fetchImpl: agentToolsFetch || fetch,
+        });
+
         const systemPrompt = buildRetrievalSystemPrompt(
             effectiveLanguage,
             taskMode,
             '',
             '',
-            { scenario: effectiveScenario }
+            { scenario: effectiveScenario, userContext }
         );
 
         // When retrieval was skipped (simple greeting / pure language switch), send clean message data only
@@ -283,10 +345,10 @@ router.post('/chat', optionalAuth, async (req, res) => {
             groundedRetrieval,
             directory,
             historyMessages,
+            agentRun.toolContext,
         );
 
-        const customFetch = req.app.locals.aiChatFetchImpl || req.app.locals.aiFetchImpl;
-        const llmResult = await callLLMCompletions(messages, 1024, 0.6, { fetchImpl: customFetch });
+        const llmResult = await callLLMCompletions(messages, 1024, 0.65, { fetchImpl: customFetch });
 
         const persistTurn = async (assistantReply) => {
             if (!req.user) return undefined;
@@ -339,6 +401,10 @@ router.post('/chat', optionalAuth, async (req, res) => {
                     provider: llmResult.provider,
                     model: llmResult.model,
                     sources: officialSources,
+                    web_sources: agentRun.webSources,
+                    agent_steps: agentRun.agentSteps,
+                    follow_ups: agentRun.followUps,
+                    user_name: userContext.name || undefined,
                 });
             }
         }
@@ -366,6 +432,9 @@ router.post('/chat', optionalAuth, async (req, res) => {
                 libraryMatch: true,
                 retryable: true,
                 sources: officialSources,
+                web_sources: agentRun.webSources,
+                agent_steps: agentRun.agentSteps,
+                follow_ups: agentRun.followUps,
             });
         }
 

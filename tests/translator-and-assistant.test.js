@@ -531,3 +531,133 @@ test('[Mocked] Task 2.2, 2.3 & 2.4: Office question cites verified source; model
     assert.equal(libLessonData.provider, undefined);
     assert.equal(libLessonData.model, undefined);
 });
+
+test('[Mocked] Saleem AI Agent personalizes by user name/progress, runs live search/FX/weather tools, and powers the redesigned UI', async (t) => {
+    const captured = [];
+    const root = path.join(__dirname, '..');
+    app.locals.aiChatFetchImpl = async (_url, opts) => {
+        const body = JSON.parse(opts.body);
+        const systemText = body.systemInstruction?.parts?.map(p => p.text).join('\n') || '';
+        const lastUserText = body.contents[body.contents.length - 1]?.parts?.map(p => p.text).join('\n') || '';
+        captured.push({ systemText, lastUserText });
+        const payload = JSON.parse(lastUserText);
+        if (payload.liveExchangeRates) {
+            return geminiOkResponse(`Hey ${payload.learnerProfile?.name || 'friend'}! Today 1 USD is about ${payload.liveExchangeRates.egpPerUsd} EGP.`);
+        }
+        if (payload.liveWeather) {
+            return geminiOkResponse(`Hey ${payload.learnerProfile?.name || 'friend'}! Cairo is ${payload.liveWeather.temperatureC}°C right now.`);
+        }
+        if (payload.liveWebSearch?.length) {
+            return geminiOkResponse(`Hey ${payload.learnerProfile?.name || 'friend'}! Here is what I found about Cairo Metro: ${payload.liveWebSearch[0].snippet}`);
+        }
+        return geminiOkResponse(`Ahlan ya ${payload.learnerProfile?.name || 'friend'}! You have ${payload.learnerProfile?.xp || 0} XP and a ${payload.learnerProfile?.streak || 0}-day streak!`);
+    };
+
+    app.locals.agentToolsFetchImpl = async (url) => {
+        const u = String(url);
+        if (u.includes('open.er-api.com')) {
+            return {
+                ok: true,
+                status: 200,
+                json: async () => ({
+                    time_last_update_utc: 'Sat, 05 Dec 2026 00:00:01 +0000',
+                    rates: { EGP: 53.92, EUR: 0.92, GBP: 0.79, SAR: 3.75, AED: 3.67, SDG: 600 },
+                }),
+            };
+        }
+        if (u.includes('open-meteo.com')) {
+            return {
+                ok: true,
+                status: 200,
+                json: async () => ({
+                    current: { temperature_2m: 22.5, relative_humidity_2m: 45, wind_speed_10m: 12, weather_code: 1, time: '2026-12-05T15:00' },
+                }),
+            };
+        }
+        if (u.includes('wikipedia.org')) {
+            return {
+                ok: true,
+                status: 200,
+                json: async () => ({
+                    query: {
+                        search: [
+                            { title: 'Cairo Metro', snippet: 'The Cairo Metro is a rapid transit system serving Greater Cairo in Egypt.' },
+                        ],
+                    },
+                }),
+            };
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+    };
+
+    t.after(() => {
+        delete app.locals.agentToolsFetchImpl;
+    });
+
+    const userContext = {
+        name: 'Kanie',
+        country: 'Sudan',
+        xp: 450,
+        streak: 7,
+        dialect_completed: 12,
+        culture_completed: 4,
+        next_dialect_lesson: 13,
+    };
+
+    // 1. Personalized greeting with user name & progress
+    const greetRes = await sendRequest(server, '/api/ai/chat', {
+        method: 'POST',
+        body: { message: 'hello', primary_language: 'en', user_context: userContext },
+    });
+    assert.equal(greetRes.status, 200);
+    const greetData = JSON.parse(greetRes.body);
+    assert.match(greetData.response, /Kanie/);
+    assert.equal(greetData.user_name, 'Kanie');
+    assert.ok(greetData.agent_steps.some(s => s.tool === 'profile' && s.detail === 'Kanie'));
+    assert.ok(Array.isArray(greetData.follow_ups) && greetData.follow_ups.length >= 2);
+    assert.match(captured[0].systemText, /Kanie/);
+
+    // 2. Live EGP Currency Tool
+    const fxRes = await sendRequest(server, '/api/ai/chat', {
+        method: 'POST',
+        body: { message: 'What is the USD to EGP exchange rate today?', primary_language: 'en', user_context: userContext },
+    });
+    assert.equal(fxRes.status, 200);
+    const fxData = JSON.parse(fxRes.body);
+    assert.match(fxData.response, /53\.92/);
+    assert.ok(fxData.agent_steps.some(s => s.tool === 'currency'));
+    assert.ok(fxData.web_sources.some(s => s.url.includes('exchangerate-api.com')));
+
+    // 3. Live Egypt Weather Tool
+    const weatherRes = await sendRequest(server, '/api/ai/chat', {
+        method: 'POST',
+        body: { message: 'What is the weather in Cairo right now?', primary_language: 'en', user_context: userContext },
+    });
+    assert.equal(weatherRes.status, 200);
+    const weatherData = JSON.parse(weatherRes.body);
+    assert.match(weatherData.response, /22\.5/);
+    assert.ok(weatherData.agent_steps.some(s => s.tool === 'weather' && s.detail === 'Cairo'));
+
+    // 4. Live Web Search Tool
+    const searchRes = await sendRequest(server, '/api/ai/chat', {
+        method: 'POST',
+        body: { message: 'Search for Cairo Metro history and facts', primary_language: 'en', user_context: userContext, web_search: true },
+    });
+    assert.equal(searchRes.status, 200);
+    const searchData = JSON.parse(searchRes.body);
+    assert.match(searchData.response, /Cairo Metro/);
+    assert.ok(searchData.agent_steps.some(s => s.tool === 'web_search'));
+    assert.ok(searchData.web_sources.some(s => s.url.includes('wikipedia.org')));
+
+    // 5. Frontend Agent UI & Localized Thinking Indicators
+    const appHtml = fs.readFileSync(path.join(root, 'app.html'), 'utf8');
+    const appJs = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    assert.match(appHtml, /class="chat-container card agent-workspace"/);
+    assert.match(appHtml, /id="agent-header-subtitle"/);
+    assert.match(appHtml, /id="btn-toggle-web-search"/);
+    assert.match(appJs, /function createAgentThinkingCard\(/);
+    assert.match(appJs, /function buildAgentUserContext\(/);
+    assert.match(appJs, /function formatAgentMarkdown\(/);
+    assert.match(appJs, /سليم بيفكرلك/);
+    assert.match(appJs, /Saleem Agent is thinking/);
+});
