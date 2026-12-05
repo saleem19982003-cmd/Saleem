@@ -237,6 +237,7 @@
                      SECTION C: COMMUNITY HUB
                      ============================================================ -->
                 <section id="tab-community-hub" class="tab-pane">
+                    <a class="community-back btn btn-outline" href="app.html#tab-community-hub" data-community-text="back" hidden>Back to discussions</a>
                     <header class="community-header">
                         <h2 data-i18n="sectionCommunity">Community Hub</h2>
                         <button type="button" id="community-compose-toggle" class="btn btn-primary" aria-controls="community-composer" aria-expanded="false" data-community-text="compose">Ask or post</button>
@@ -258,6 +259,9 @@
                         <input id="qa-title" class="form-control" required minlength="3" maxlength="200">
                         <label for="qa-desc" data-community-text="details">Details (optional)</label>
                         <textarea id="qa-desc" class="form-control" rows="3" maxlength="4000"></textarea>
+                        <label for="community-photo" data-community-text="photo">Photo (optional)</label>
+                        <input id="community-photo" type="file" class="form-control" accept="image/jpeg,image/png,image/webp">
+                        <small data-community-text="photoNote">Photos are public. Leave out faces and personal documents.</small>
                         <label for="community-post-category" data-community-text="category">Category</label>
                         <select id="community-post-category" class="form-control"></select>
                         <div id="community-custom-category" hidden>
@@ -283,7 +287,7 @@
                     </div>
 
                     <!-- Live User Reviews & Impact -->
-                    <div style="margin-top: 24px;" class="grid-2">
+                    <div style="margin-top: 24px;" class="grid-2 community-review-section">
                         <!-- Submit Review Card -->
                         <details class="card action-card community-rating">
                             <summary data-i18n="reviewHeading"><i class="fa-solid fa-star text-gold"></i> Rate Saleem & Recommend Improvements</summary>
@@ -311,7 +315,7 @@
                         </div>
                     </div>
 
-                    <div class="card" style="margin-top: 16px;">
+                    <div class="card community-review-section" style="margin-top: 16px;">
                         <h4 data-i18n="feedbackFeed" style="font-size: 14px; margin-bottom: 12px;"><i class="fa-solid fa-comments"></i> Community Feedback Feed</h4>
                         <div id="reviews-feed-container" style="display: flex; flex-direction: column; gap: 12px;">
                             <!-- Reviews render dynamically -->

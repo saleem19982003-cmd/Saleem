@@ -401,6 +401,7 @@ function initializeDatabase(dbPath) {
     ensureColumn(db, 'resources', 'source_checked_at', 'TEXT');
     ensureColumn(db, 'resources', 'trust_note', 'TEXT');
     ensureColumn(db, 'community_posts', 'is_demo_data', 'INTEGER DEFAULT 0');
+    ensureColumn(db, 'community_posts', 'image_jpeg', 'TEXT');
     ensureColumn(db, 'reviews', 'is_demo_data', 'INTEGER DEFAULT 0');
     ensureColumn(db, 'analytics_events', 'session_id', 'TEXT');
     ensureColumn(db, 'analytics_events', 'anonymous_id', 'TEXT');

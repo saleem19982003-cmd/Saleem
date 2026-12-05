@@ -209,6 +209,39 @@ describe('Anonymous Auth: GET /api/config/public', () => {
 });
 
 describe('Anonymous Auth: Security Checks', () => {
+    it('serves a public photo and discussion separately from the community feed', async () => {
+        const learner = await request('POST', '/api/auth/register-anon', {
+            supabase_uid: 'community-photo-learner', name: 'Guest',
+        });
+        const headers = { Authorization: `Bearer ${learner.data.token}` };
+        const image = '/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD8qqKKKAP/2Q==';
+        assert.equal((await request('POST', '/api/community/posts', {
+            title: 'Invalid photo', image: Buffer.from('<svg/>').toString('base64'),
+        }, headers)).status, 400);
+        const created = await request('POST', '/api/community/posts', {
+            title: 'A photo for the discussion', image,
+        }, headers);
+        assert.equal(created.status, 201);
+        const { id, image_url: imageUrl } = created.data.post;
+        assert.equal(imageUrl, `/api/community/posts/${id}/image`);
+        assert.equal(created.data.post.image_jpeg, undefined);
+        assert.equal((await sendRequest(server, imageUrl)).status, 200);
+        assert.equal(app.locals.db.prepare('SELECT image_jpeg FROM community_posts WHERE id = ?').get(id).image_jpeg, image);
+        assert.equal((await request('POST', `/api/community/posts/${id}/reply`, { body: 'Thanks for sharing!' }, headers)).status, 201);
+        const feed = await request('GET', '/api/community/posts?view=feed&q=Thanks%20for%20sharing');
+        assert.equal(feed.data.posts[0].reply_count, 1);
+        assert.equal(feed.data.posts[0].replies, undefined);
+        assert.equal(feed.data.posts[0].image_url, imageUrl);
+        const thread = await request('GET', `/api/community/posts/${id}`);
+        assert.equal(thread.status, 200);
+        assert.equal(thread.data.post.replies[0].body, 'Thanks for sharing!');
+        assert.equal(thread.data.post.author_id, undefined);
+        assert.equal(thread.data.post.image_jpeg, undefined);
+        app.locals.db.prepare('UPDATE community_posts SET is_demo_data = 1 WHERE id = ?').run(id);
+        assert.equal((await request('GET', `/api/community/posts/${id}`)).status, 404);
+        assert.equal((await sendRequest(server, imageUrl)).status, 404);
+    });
+
     it('searches post and reply text by category and accepts an optional review comment', async () => {
         const learner = await request('POST', '/api/auth/register-anon', {
             supabase_uid: 'community-search-learner', name: 'Guest',

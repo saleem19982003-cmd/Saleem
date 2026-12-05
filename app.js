@@ -1435,7 +1435,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     tabButtons.forEach(button => {
-        button.addEventListener('click', () => switchToTab(button.dataset.tab));
+        button.addEventListener('click', () => {
+            if (button.dataset.tab === 'tab-community-hub' && new URLSearchParams(location.search).has('communityPost')) {
+                location.assign('app.html#tab-community-hub');
+            } else {
+                switchToTab(button.dataset.tab);
+            }
+        });
     });
 
     function openLinkedTab() {
@@ -1458,6 +1464,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const qaTitleInput = document.getElementById('qa-title');
     const qaDescInput = document.getElementById('qa-desc');
     const communityPostsList = document.getElementById('community-posts-list');
+    const communityPostId = new URLSearchParams(location.search).get('communityPost');
+    const communityPhoto = document.getElementById('community-photo');
+    if (communityPostId && communityPostsList) {
+        switchToTab('tab-community-hub');
+        document.getElementById('tab-community-hub').classList.add('community-thread-view');
+        document.querySelector('.community-back').hidden = false;
+    }
 
     // Default starter posts with sample replies
     const defaultCommunityPosts = [
@@ -1605,7 +1618,21 @@ document.addEventListener('DOMContentLoaded', () => {
             published: "Maxxanfameera", comment: "Yaada (dirqama miti)", anonymous: "Barataa maqaan isaa hin ibsamne",
             reply: "Deebisi" },
     };
-    const communityText = key => (communityWords[getSelectedLanguage()] || communityWords.en)[key];
+    const communityThreadWords = {
+        en: { back: 'Back to discussions', photo: 'Photo (optional)', photoNote: 'Photos are public. Leave out faces and personal documents.', invalidPhoto: 'Choose a JPEG, PNG or WebP photo up to 10 MB.', photoAlt: 'Photo attached to this post', missingPost: 'This post is unavailable.' },
+        ar: { back: 'رجوع للنقاشات', photo: 'صورة (اختياري)', photoNote: 'الصور عامة. ما ترفعش صور فيها وجوه أو مستندات شخصية.', invalidPhoto: 'اختار صورة JPEG أو PNG أو WebP لحد ١٠ ميجابايت.', photoAlt: 'الصورة المرفقة بالمنشور', missingPost: 'المنشور ده مش متاح.' },
+        fr: { back: 'Retour aux discussions', photo: 'Photo (facultative)', photoNote: 'Les photos sont publiques. Évitez les visages et les documents personnels.', invalidPhoto: 'Choisissez une photo JPEG, PNG ou WebP de 10 Mo maximum.', photoAlt: 'Photo jointe à la publication', missingPost: 'Cette publication est indisponible.' },
+        so: { back: 'Ku noqo doodaha', photo: 'Sawir (ikhtiyaari)', photoNote: 'Sawirradu waa dadweyne. Ha ku darin wejiyo ama dukumeenti shaqsiyeed.', invalidPhoto: 'Dooro sawir JPEG, PNG ama WebP oo ilaa 10 MB ah.', photoAlt: 'Sawirka ku lifaaqan qoraalkan', missingPost: 'Qoraalkan lama heli karo.' },
+        am: { back: 'ወደ ውይይቶች ተመለስ', photo: 'ፎቶ (አማራጭ)', photoNote: 'ፎቶዎች ለሁሉም ይታያሉ። ፊቶችንና የግል ሰነዶችን አታካትት።', invalidPhoto: 'እስከ 10 MB የሆነ JPEG፣ PNG ወይም WebP ምረጥ።', photoAlt: 'ከልጥፉ ጋር የተያያዘ ፎቶ', missingPost: 'ይህ ልጥፍ አይገኝም።' },
+        ti: { back: 'ናብ ዘተታት ተመለስ', photo: 'ስእሊ (ኣማራጺ)', photoNote: 'ስእልታት ንኹሉ ይረኣዩ። ገጻትን ውልቃዊ ሰነዳትን ኣይተእቱ።', invalidPhoto: 'ክሳብ 10 MB ዝኾነ JPEG፣ PNG ወይ WebP ምረጽ።', photoAlt: 'ምስዚ ልጥፊ ዝተተሓሓዘ ስእሊ', missingPost: 'እዚ ልጥፊ ኣይርከብን።' },
+        sw: { back: 'Rudi kwenye mijadala', photo: 'Picha (hiari)', photoNote: 'Picha zinaonekana kwa umma. Epuka nyuso na hati za kibinafsi.', invalidPhoto: 'Chagua picha ya JPEG, PNG au WebP isiyozidi MB 10.', photoAlt: 'Picha iliyoambatishwa kwenye chapisho hili', missingPost: 'Chapisho hili halipatikani.' },
+        ha: { back: 'Koma tattaunawa', photo: 'Hoto (na zaɓi)', photoNote: 'Kowa zai ga hotunan. Ka guji saka fuskoki ko takardun sirri.', invalidPhoto: 'Zaɓi hoton JPEG, PNG ko WebP da bai wuce MB 10 ba.', photoAlt: 'Hoton da ke haɗe da wannan wallafar', missingPost: 'Ba a samun wannan wallafar.' },
+        om: { back: 'Gara mariitti deebi’i', photo: 'Suuraa (dirqama miti)', photoNote: 'Suuraan namoota hundaaf mul’ata. Fuula namootaa fi sanada dhuunfaa hin dabaliin.', invalidPhoto: 'Suuraa JPEG, PNG ykn WebP hanga MB 10 filadhu.', photoAlt: 'Suuraa maxxansa kana waliin maxxanfame', missingPost: 'Maxxansi kun hin argamu.' },
+    };
+    const communityText = key => {
+        const lang = getSelectedLanguage();
+        return communityWords[lang]?.[key] ?? communityThreadWords[lang]?.[key] ?? communityThreadWords.en[key] ?? communityWords.en[key];
+    };
     const categoryLabel = value => coreCategories.includes(value) ? communityText(value) : value;
     let communityPostsCache = [];
     let communityCategories = coreCategories;
@@ -1664,7 +1691,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (communityPostsList) {
         refreshCommunityLabels();
-        loadGlobalCommunityPosts();
+        if (communityPostId) loadCommunityThread();
+        else loadGlobalCommunityPosts();
         composeToggle?.addEventListener('click', () => setComposerOpen(communityComposer.hidden));
         communitySearch?.addEventListener('input', () => {
             clearTimeout(searchTimer);
@@ -1697,13 +1725,34 @@ document.addEventListener('DOMContentLoaded', () => {
         return communityCategories.find(category => category.toLowerCase() === key || categoryLabel(category).toLowerCase() === key);
     }
 
+    async function loadCommunityThread() {
+        feedStatus.textContent = communityText('loading');
+        try {
+            const { post } = await API.fetch('/community/posts/' + encodeURIComponent(communityPostId));
+            communityPostsCache = [mapServerPost(post)];
+            renderCommunityPostsUI(communityPostsCache);
+            feedStatus.textContent = '';
+        } catch (error) {
+            feedStatus.textContent = communityText(error.status === 404 ? 'missingPost' : 'unavailable');
+            if (error.status !== 404) {
+                const retry = document.createElement('button');
+                retry.type = 'button';
+                retry.className = 'btn btn-outline';
+                retry.textContent = communityText('retry');
+                retry.addEventListener('click', loadCommunityThread, { once: true });
+                feedStatus.append(' ', retry);
+            }
+        }
+    }
+
     async function loadGlobalCommunityPosts(append = false) {
+        if (communityPostId) return;
         if (!communityPostsList) return;
 
         const request = ++communityRequest;
         const page = append ? communityPage + 1 : 1;
         const query = new URLSearchParams({
-            category: categoryFilter.value, q: communitySearch.value.trim(), page: String(page),
+            category: categoryFilter.value, q: communitySearch.value.trim(), page: String(page), view: 'feed',
         });
         communityLoading = true;
         morePosts.disabled = true;
@@ -1749,16 +1798,20 @@ document.addEventListener('DOMContentLoaded', () => {
             author: post.author_name || 'Community member',
             nationality: post.author_nationality || 'Community',
             title: post.title,
+            hasPhoto: Boolean(post.image_url),
+            replyCount: post.reply_count,
             desc: post.body || post.title,
             category: post.category || 'general',
             timestamp: post.created_at ? new Date(post.created_at).toLocaleString() : getLanguageRuntimeText('serviceRecentlyVerified'),
-            replies: (post.replies || []).map(reply => ({
-                id: reply.id,
-                author: reply.author_name || 'Community member',
-                nationality: reply.author_nationality || 'Community',
-                text: reply.body,
-                timestamp: reply.created_at ? new Date(reply.created_at).toLocaleString() : getLanguageRuntimeText('serviceRecentlyVerified')
-            }))
+            replies: (post.replies || []).map(mapCommunityReply)
+        };
+    }
+
+    function mapCommunityReply(reply) {
+        return {
+            id: reply.id,
+            text: reply.body,
+            timestamp: reply.created_at ? new Date(reply.created_at).toLocaleString() : '',
         };
     }
 
@@ -1840,9 +1893,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderCommunityPostsUI(posts) {
         if (!communityPostsList) return;
-        const previousReplies = new Map([...communityPostsList.querySelectorAll('details[data-thread]')].map(thread => [
-            thread.dataset.thread, { open: thread.open, draft: thread.querySelector('input')?.value },
-        ]));
+        const draft = communityPostsList.querySelector('.community-reply-form input')?.value;
         communityPostsList.replaceChildren();
 
         if (!posts.length) {
@@ -1871,22 +1922,30 @@ document.addEventListener('DOMContentLoaded', () => {
             const body = post.desc && post.desc !== post.title ? `<p dir="auto">${escapeHtml(post.desc)}</p>` : '';
             const postCacheKey = `post:${post.id}:${targetLang}`;
             const cachedPostHtml = inlineTranslationCache.get(postCacheKey) || '';
+            const url = '?communityPost=' + encodeURIComponent(post.id) + '#tab-community-hub';
+            const title = escapeHtml(post.title);
+            const photo = post.hasPhoto
+                ? `<img class="community-post-photo" loading="lazy" alt="${escapeHtml(communityText('photoAlt'))}" src="/api/community/posts/${encodeURIComponent(post.id)}/image">`
+                : '';
+            const comments = `<i class="fa-regular fa-comment" aria-hidden="true"></i> ${post.replyCount ?? post.replies.length} ${escapeHtml(getAppActionText('replies'))}`;
 
             card.innerHTML = `
                 <div class="community-post-meta">
                     <button type="button" class="community-topic">${escapeHtml(categoryLabel(post.category))}</button>
                     <span>${escapeHtml(communityText('anonymous'))} · ${escapeHtml(post.timestamp)}</span>
                 </div>
-                <h4 dir="auto">${escapeHtml(post.title)}</h4>
+                ${communityPostId ? `<h2 dir="auto">${title}</h2>` : `<h4 dir="auto"><a href="${url}">${title}</a></h4>`}
                 ${body}
-                <details data-thread="${id}">
-                    <summary><i class="fa-regular fa-comment" aria-hidden="true"></i> ${post.replies.length} ${escapeHtml(getAppActionText('replies'))}</summary>
+                ${photo && !communityPostId ? `<a class="community-photo-link" href="${url}">${photo}</a>` : photo}
+                ${communityPostId ? `<section class="community-thread-comments">
+                    <h5>${comments}</h5>
                     ${post.replies.map((reply, idx) => {
                         const rKey = `reply:${post.id}:${idx}:${targetLang}`;
                         const cachedReplyHtml = inlineTranslationCache.get(rKey) || '';
                         return `<div class="community-reply">
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                                 <strong>${escapeHtml(communityText('anonymous'))}</strong>
+                                <span class="community-reply-time">${escapeHtml(reply.timestamp)}</span>
                                 <button type="button" class="btn btn-outline community-reply-translate" data-reply-index="${idx}" style="font-size:11px;padding:2px 8px;"><i class="fa-solid fa-language" aria-hidden="true"></i> ${cachedReplyHtml ? hideLabel : translateLabel}</button>
                             </div>
                             <p dir="auto">${escapeHtml(reply.text)}</p>
@@ -1898,14 +1957,18 @@ document.addEventListener('DOMContentLoaded', () => {
                         <button type="submit" class="btn btn-primary">${escapeHtml(communityText('reply'))}</button>
                         <span class="community-reply-status" role="status"></span>
                     </form>
-                </details>
+                </section>` : `<a class="community-comments-link" href="${url}">${comments}</a>`}
                 <button type="button" class="community-translate"><i class="fa-solid fa-language" aria-hidden="true"></i> ${cachedPostHtml ? hideLabel : translateLabel}</button>
                 <div class="community-translation" id="post-translation-${id}" role="status"${cachedPostHtml ? ` data-translated-key="${escapeHtml(postCacheKey)}"` : ''}>${cachedPostHtml}</div>`;
-            const thread = card.querySelector('details');
-            const previous = previousReplies.get(post.id);
-            if (previous) {
-                thread.open = previous.open;
-                thread.querySelector('input').value = previous.draft || '';
+            const draftInput = card.querySelector('.community-reply-form input');
+            if (draftInput && draft) draftInput.value = draft;
+            if (!communityPostId) {
+                card.classList.add('community-post-preview');
+                card.addEventListener('click', event => {
+                    if (!event.target.closest('a, button, .community-translation') && !window.getSelection()?.toString()) {
+                        location.assign(url);
+                    }
+                });
             }
             const postBtn = card.querySelector('.community-translate');
             postBtn.addEventListener('click', () => window.translatePost(post.id, postBtn));
@@ -1913,7 +1976,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 const idx = Number(btn.getAttribute('data-reply-index'));
                 btn.addEventListener('click', () => window.translateReply(post.id, idx, btn));
             });
-            card.querySelector('.community-topic').addEventListener('click', () => {
+            const topic = card.querySelector('.community-topic');
+            if (communityPostId) {
+                const label = document.createElement('span');
+                label.className = topic.className;
+                label.textContent = topic.textContent;
+                topic.replaceWith(label);
+            } else topic.addEventListener('click', () => {
                 const category = communityCategories.find(value => value.toLowerCase() === post.category.toLowerCase());
                 if (!category) return;
                 categoryFilter.value = category;
@@ -1921,7 +1990,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('community-feed-heading')?.focus();
             });
             const replyForm = card.querySelector('form');
-            replyForm.addEventListener('submit', event => {
+            replyForm?.addEventListener('submit', event => {
                 event.preventDefault();
                 window.submitReply(post.id, replyForm.querySelector('button'));
             });
@@ -1980,18 +2049,45 @@ document.addEventListener('DOMContentLoaded', () => {
         status.textContent = '';
         button.disabled = true;
         try {
-            await API.fetch(`/community/posts/${encodeURIComponent(postId)}/reply`, {
+            const { reply } = await API.fetch(`/community/posts/${encodeURIComponent(postId)}/reply`, {
                 method: 'POST',
                 body: JSON.stringify({ body })
             });
             input.value = '';
-            await loadGlobalCommunityPosts();
+            const post = communityPostsCache.find(entry => entry.id === postId);
+            if (post) {
+                post.replies.push(mapCommunityReply(reply));
+                renderCommunityPostsUI(communityPostsCache);
+                document.getElementById(input.id)?.focus();
+            }
         } catch (error) {
             status.textContent = error.message;
         } finally {
             button.disabled = false;
         }
     };
+
+    async function prepareCommunityPhoto(file) {
+        if (!file) return undefined;
+        const invalid = () => new Error(communityText('invalidPhoto'));
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) throw invalid();
+        const bitmap = await createImageBitmap(file).catch(() => { throw invalid(); });
+        try {
+            const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+            canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+            const context = canvas.getContext('2d');
+            context.fillStyle = '#fff';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            const image = canvas.toDataURL('image/jpeg', 0.76).split(',')[1];
+            if (!image || image.length > 1_398_100) throw invalid();
+            return image;
+        } finally {
+            bitmap.close();
+        }
+    }
 
     communityComposer?.addEventListener('submit', async event => {
         event.preventDefault();
@@ -2005,22 +2101,12 @@ document.addEventListener('DOMContentLoaded', () => {
         postStatus.textContent = '';
         btnPostQa.disabled = true;
         try {
-            await API.fetch('/community/posts', {
+            const image = await prepareCommunityPhoto(communityPhoto.files[0]);
+            const { post } = await API.fetch('/community/posts', {
                 method: 'POST',
-                body: JSON.stringify({ title, body, category }),
+                body: JSON.stringify({ title, body, category, image }),
             });
-            qaTitleInput.value = '';
-            qaDescInput.value = '';
-            newCategory.value = '';
-            categoryHint.textContent = '';
-            postCategory.value = 'general';
-            postCategory.dispatchEvent(new Event('change'));
-            communitySearch.value = '';
-            if (!communityCategories.includes(category)) communityCategories = [...communityCategories, category];
-            renderCategoryOptions();
-            categoryFilter.value = category;
-            postStatus.textContent = communityText('published');
-            await loadGlobalCommunityPosts();
+            location.assign('?communityPost=' + encodeURIComponent(post.id) + '#tab-community-hub');
         } catch (error) {
             postStatus.textContent = error.message;
         } finally {

@@ -2990,10 +2990,8 @@ textarea::placeholder {
 }
 
 #community-posts-list {
-    border: 1px solid var(--border-soft);
-    border-radius: var(--radius-card);
-    overflow: hidden;
-    background: var(--color-surface);
+    display: grid;
+    gap: .85rem;
 }
 
 .community-post {
@@ -3004,13 +3002,12 @@ textarea::placeholder {
     gap: .45rem .75rem;
     padding: 1.1rem clamp(.8rem, 3vw, 1.5rem);
     overflow-wrap: anywhere;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
 }
 
-.community-post + .community-post {
-    border-block-start: 1px solid var(--border-soft);
-}
-
-.community-post > :is(.community-post-meta, h4, p, .community-translation) {
+.community-post > :is(.community-post-meta, h2, h4, p, .community-translation) {
     grid-column: 1 / -1;
     margin: 0;
 }
@@ -3020,12 +3017,88 @@ textarea::placeholder {
     color: var(--text-primary);
 }
 
+.community-post > h2 {
+    font-size: clamp(1.4rem, 3vw, 2rem);
+    color: var(--text-primary);
+}
+
 .community-post > p {
     color: var(--text-secondary);
     white-space: pre-line;
 }
 
-.community-post > details > summary,
+.community-post-preview {
+    cursor: pointer;
+}
+
+.community-post-preview:hover {
+    border-color: var(--color-primary-dark);
+}
+
+.community-post-preview > p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+}
+
+.community-post h4 a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.community-post h4 a:hover {
+    text-decoration: underline;
+}
+
+.community-post-photo,
+.community-photo-link,
+.community-thread-comments {
+    order: 1;
+    grid-column: 1 / -1;
+}
+
+.community-post-photo {
+    display: block;
+    width: 100%;
+    max-height: 24rem;
+    object-fit: contain;
+    background: var(--color-primary-soft);
+    border-radius: .65rem;
+}
+
+.community-thread-view .community-post-photo {
+    max-height: 42rem;
+}
+
+.community-thread-comments {
+    border-block-start: 1px solid var(--border-soft);
+    margin-block-start: .75rem;
+    padding-block-start: .85rem;
+}
+
+.community-thread-comments h5 {
+    margin: 0 0 .6rem;
+    font-size: 1rem;
+}
+
+.community-reply-time {
+    font-size: .8rem;
+    color: var(--text-secondary);
+}
+
+.community-back[hidden],
+.community-thread-view :is(.community-header, .community-tools, .community-composer, .community-category-rail, .community-review-section, #community-feed-heading) {
+    display: none;
+}
+
+.community-thread-view .community-layout {
+    display: block;
+    margin: .85rem auto 0;
+    max-width: 56rem;
+}
+
+.community-comments-link,
 .community-translate {
     min-height: 44px;
     padding: .55rem .75rem;
@@ -3036,6 +3109,8 @@ textarea::placeholder {
     font: inherit;
     font-weight: 650;
     cursor: pointer;
+    justify-self: start;
+    text-decoration: none;
 }
 
 .community-translation:empty,

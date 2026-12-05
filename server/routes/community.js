@@ -7,8 +7,16 @@ const { v4: uuidv4 } = require('uuid');
 const { authenticateToken, optionalAuth } = require('../middleware/auth');
 const { sanitizeHtml, isValidLength } = require('../middleware/sanitize');
 
-function publicEntry({ author_id, author_name, author_nationality, replies, ...entry }) {
+router.use((req, res, next) => {
+    if (['1', 'true'].includes(process.env.VERCEL) && !req.app.locals.userDb) {
+        return res.status(503).json({ error: 'Persistent database is temporarily unavailable.' });
+    }
+    next();
+});
+
+function publicEntry({ author_id, author_name, author_nationality, replies, image_jpeg, has_image, ...entry }) {
     const result = { ...entry, author_name: 'Anonymous learner' };
+    if (has_image || image_jpeg) result.image_url = '/api/community/posts/' + encodeURIComponent(entry.id) + '/image';
     if (replies) result.replies = replies.map(publicEntry);
     return result;
 }
@@ -23,17 +31,19 @@ router.get('/posts', optionalAuth, async (req, res) => {
         const page = Math.min(10000, Math.max(1, parseInt(req.query.page, 10) || 1));
         const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
         const offset = (page - 1) * limit;
+        const feedOnly = req.query.view === 'feed';
         const includeDemo = req.user?.role === 'admin' && ['1', 'true'].includes(req.query.include_demo);
 
         if (durableDb) {
             const [posts, categories] = await Promise.all([
-                durableDb.listCommunityPosts({ category, search, offset, limit: limit + 1, includeDemo }),
+                durableDb.listCommunityPosts({ category, search, offset, limit: limit + 1, includeDemo, feedOnly }),
                 durableDb.listCommunityCategories(),
             ]);
             return res.json({ posts: posts.slice(0, limit).map(publicEntry), categories, hasMore: posts.length > limit });
         }
 
-        let query = 'SELECT * FROM community_posts WHERE 1=1';
+        const replyCount = feedOnly ? ', (SELECT COUNT(*) FROM post_replies WHERE post_id = community_posts.id) AS reply_count' : '';
+        let query = `SELECT id, title, body, category, is_pinned, is_moderated, is_demo_data, created_at, updated_at, image_jpeg IS NOT NULL AS has_image${replyCount} FROM community_posts WHERE 1=1`;
         const params = [];
 
         if (!includeDemo) {
@@ -60,14 +70,46 @@ router.get('/posts', optionalAuth, async (req, res) => {
             WHERE is_demo_data = 0 AND TRIM(category) <> '' GROUP BY LOWER(TRIM(category)) ORDER BY 1`).all()
             .map(row => row.category);
 
-        // Attach replies
-        posts.forEach(post => {
-            post.replies = db.prepare('SELECT * FROM post_replies WHERE post_id = ? ORDER BY created_at ASC').all(post.id);
-        });
+        if (!feedOnly) {
+            const getReplies = db.prepare('SELECT * FROM post_replies WHERE post_id = ? ORDER BY created_at, id');
+            posts.forEach(post => { post.replies = getReplies.all(post.id); });
+        }
 
         res.json({ posts: posts.map(publicEntry), categories, hasMore });
     } catch (err) {
         res.status(err.status || 500).json({ error: err.status === 503 ? 'Persistent database is temporarily unavailable.' : 'Failed to load community posts.' });
+    }
+});
+
+router.get('/posts/:id', async (req, res) => {
+    try {
+        const { db, userDb } = req.app.locals;
+        const id = req.params.id;
+        const post = userDb
+            ? await userDb.one('SELECT * FROM community_posts WHERE id = $1 AND is_demo_data = 0', [id])
+            : db.prepare('SELECT * FROM community_posts WHERE id = ? AND is_demo_data = 0').get(id);
+        if (!post) return res.status(404).json({ error: 'Post not found.' });
+        post.replies = userDb
+            ? await userDb.many('SELECT * FROM post_replies WHERE post_id = $1 ORDER BY created_at, id', [id])
+            : db.prepare('SELECT * FROM post_replies WHERE post_id = ? ORDER BY created_at, id').all(id);
+        res.set('Cache-Control', 'no-store').json({ post: publicEntry(post) });
+    } catch (err) {
+        res.status(err.status || 500).json({ error: 'Failed to load post.' });
+    }
+});
+
+router.get('/posts/:id/image', async (req, res) => {
+    try {
+        const { db, userDb } = req.app.locals;
+        const id = req.params.id;
+        const post = userDb
+            ? await userDb.one('SELECT image_jpeg FROM community_posts WHERE id = $1 AND is_demo_data = 0', [id])
+            : db.prepare('SELECT image_jpeg FROM community_posts WHERE id = ? AND is_demo_data = 0').get(id);
+        if (!post?.image_jpeg) return res.status(404).json({ error: 'Image not found.' });
+        res.set({ 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+        res.type('image/jpeg').send(Buffer.from(post.image_jpeg, 'base64'));
+    } catch (err) {
+        res.status(err.status || 500).json({ error: 'Failed to load image.' });
     }
 });
 
@@ -76,7 +118,17 @@ router.post('/posts', authenticateToken, async (req, res) => {
     try {
         const db = req.app.locals.db;
         const durableDb = req.app.locals.userDb;
-        const { title, body, category } = req.body;
+        const { title, body, category, image } = req.body;
+        if (image !== undefined) {
+            if (typeof image !== 'string' || image.length > 1_398_104 || !/^[A-Za-z0-9+/]+={0,2}$/.test(image)) {
+                return res.status(400).json({ error: 'Attach a JPEG image up to 1 MB.' });
+            }
+            const bytes = Buffer.from(image, 'base64');
+            if (bytes.length < 5 || bytes.length > 1024 * 1024 || !bytes.subarray(0, 3).equals(Buffer.from([255, 216, 255])) ||
+                !bytes.subarray(-2).equals(Buffer.from([255, 217])) || bytes.toString('base64') !== image) {
+                return res.status(400).json({ error: 'Invalid JPEG image.' });
+            }
+        }
 
         if (!title || !isValidLength(title, 3, 200)) {
             return res.status(400).json({ error: 'Title must be 3-200 characters.' });
@@ -91,16 +143,16 @@ router.post('/posts', authenticateToken, async (req, res) => {
         }
 
         if (durableDb) {
-            const post = await durableDb.createCommunityPost({ id: uuidv4(), author_id: req.user.id, title: sanitizeHtml(title), body: sanitizeHtml(body || title), category: cleanCategory || 'general' });
+            const post = await durableDb.createCommunityPost({ id: uuidv4(), author_id: req.user.id, title: sanitizeHtml(title), body: sanitizeHtml(body || title), category: cleanCategory || 'general', image_jpeg: image ?? null });
             return res.status(201).json({ post: publicEntry(post) });
         }
 
         const id = uuidv4();
 
         db.prepare(`
-            INSERT INTO community_posts (id, author_id, author_name, author_nationality, title, body, category)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        `).run(id, req.user.id, 'Anonymous learner', null, sanitizeHtml(title), sanitizeHtml(body || title), cleanCategory || 'general');
+            INSERT INTO community_posts (id, author_id, author_name, author_nationality, title, body, category, image_jpeg)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(id, req.user.id, 'Anonymous learner', null, sanitizeHtml(title), sanitizeHtml(body || title), cleanCategory || 'general', image ?? null);
 
         const post = db.prepare('SELECT * FROM community_posts WHERE id = ?').get(id);
         post.replies = [];

@@ -98,6 +98,7 @@ const schema = [
         created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     )`,
+    'ALTER TABLE community_posts ADD COLUMN IF NOT EXISTS image_jpeg TEXT',
     'CREATE INDEX IF NOT EXISTS idx_pg_posts_created ON community_posts(created_at DESC)',
     `CREATE TABLE IF NOT EXISTS post_replies (
         id TEXT PRIMARY KEY,
@@ -108,6 +109,7 @@ const schema = [
         body TEXT NOT NULL,
         created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     )`,
+    'CREATE INDEX IF NOT EXISTS idx_pg_replies_post_created ON post_replies(post_id, created_at, id)',
     `CREATE TABLE IF NOT EXISTS reviews (
         id TEXT PRIMARY KEY,
         author_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -733,7 +735,7 @@ class PostgresStore {
         return true;
     }
 
-    async listCommunityPosts({ category, search, offset = 0, limit = 20, includeDemo = false }) {
+    async listCommunityPosts({ category, search, offset = 0, limit = 20, includeDemo = false, feedOnly = false }) {
         const values = [];
         const conditions = includeDemo ? [] : ['is_demo_data = 0'];
         if (category && category !== 'all') {
@@ -748,8 +750,13 @@ class PostgresStore {
         }
         const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
         values.push(limit, offset);
-        const posts = await this.many(`SELECT * FROM community_posts ${where} ORDER BY is_pinned DESC, created_at DESC, id DESC LIMIT $${values.length - 1} OFFSET $${values.length}`, values);
-        for (const post of posts) post.replies = await this.many('SELECT * FROM post_replies WHERE post_id = $1 ORDER BY created_at ASC', [post.id]);
+        const replyCount = feedOnly ? ', (SELECT COUNT(*)::integer FROM post_replies WHERE post_id = community_posts.id) AS reply_count' : '';
+        const posts = await this.many(`SELECT id, title, body, category, is_pinned, is_moderated, is_demo_data, created_at, updated_at,
+            image_jpeg IS NOT NULL AS has_image${replyCount} FROM community_posts ${where}
+            ORDER BY is_pinned DESC, created_at DESC, id DESC LIMIT $${values.length - 1} OFFSET $${values.length}`, values);
+        if (!feedOnly) {
+            for (const post of posts) post.replies = await this.many('SELECT * FROM post_replies WHERE post_id = $1 ORDER BY created_at, id', [post.id]);
+        }
         return posts;
     }
 
@@ -760,8 +767,8 @@ class PostgresStore {
     }
 
     async createCommunityPost(post) {
-        await this.query(`INSERT INTO community_posts (id, author_id, author_name, author_nationality, title, body, category)
-            VALUES ($1, $2, 'Anonymous learner', NULL, $3, $4, $5)`, [post.id, post.author_id, post.title, post.body, post.category]);
+        await this.query(`INSERT INTO community_posts (id, author_id, author_name, author_nationality, title, body, category, image_jpeg)
+            VALUES ($1, $2, 'Anonymous learner', NULL, $3, $4, $5, $6)`, [post.id, post.author_id, post.title, post.body, post.category, post.image_jpeg]);
         const result = await this.one('SELECT * FROM community_posts WHERE id = $1', [post.id]);
         result.replies = [];
         return result;
