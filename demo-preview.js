@@ -8,7 +8,7 @@
     if (params.get('demo') !== '1') return;
 
     const PERSONAS = [
-        { name: 'Amina Hassan', country: 'Sudan', flag: '🇸🇩' },
+        { name: 'Nour El-Din', country: 'Sudan', flag: '🇸🇩' },
         { name: 'Youssef Osman', country: 'Sudan', flag: '🇸🇩' },
         { name: 'Dawit Tesfaye', country: 'Eritrea', flag: '🇪🇷' },
         { name: 'Fadumo Abdi', country: 'Somalia', flag: '🇸🇴' },
@@ -235,7 +235,7 @@
 
     // Dynamic active learners cohort for the live board preview
     const previewLearners = [
-        { id: 'l1', name: 'Amina Hassan', country: 'Sudan', flag: '🇸🇩', xp: 1480, streak: 19, online: true },
+        { id: 'l1', name: 'Nour El-Din', country: 'Sudan', flag: '🇸🇩', xp: 1480, streak: 19, online: true },
         { id: 'l2', name: 'Dawit Tesfaye', country: 'Eritrea', flag: '🇪🇷', xp: 1320, streak: 16, online: true },
         { id: 'l3', name: 'Mona Khaled', country: 'Syria', flag: '🇸🇾', xp: 1190, streak: 14, online: true },
         { id: 'l4', name: 'Fadumo Abdi', country: 'Somalia', flag: '🇸🇴', xp: 1055, streak: 12, online: false },
