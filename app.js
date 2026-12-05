@@ -1727,6 +1727,21 @@ document.addEventListener('DOMContentLoaded', () => {
         return communityCategories.find(category => category.toLowerCase() === key || categoryLabel(category).toLowerCase() === key);
     }
 
+    function getFilteredCommunityGuides(category = 'all', searchText = '') {
+        const guides = Array.isArray(window.__SALEEM_COMMUNITY_GUIDES__) ? window.__SALEEM_COMMUNITY_GUIDES__ : [];
+        if (!guides.length) return [];
+        const cleanCat = String(category || 'all').trim().toLowerCase();
+        const needle = String(searchText || '').trim().toLowerCase();
+        return guides.filter(guide => {
+            if (cleanCat && cleanCat !== 'all' && String(guide.category || '').toLowerCase() !== cleanCat) return false;
+            if (needle) {
+                const hay = `${guide.title} ${guide.desc} ${(guide.replies || []).map(r => r.text).join(' ')}`.toLowerCase();
+                if (!hay.includes(needle)) return false;
+            }
+            return true;
+        });
+    }
+
     async function loadCommunityThread() {
         feedStatus.textContent = communityText('loading');
         if (window.__SALEEM_DEMO_PREVIEW__?.active) {
@@ -1736,6 +1751,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             communityPostsCache = [previewPost];
+            renderCommunityPostsUI(communityPostsCache);
+            feedStatus.textContent = '';
+            return;
+        }
+        const guidePost = (window.__SALEEM_COMMUNITY_GUIDES__ || []).find(g => g.id === communityPostId);
+        if (guidePost) {
+            communityPostsCache = [guidePost];
             renderCommunityPostsUI(communityPostsCache);
             feedStatus.textContent = '';
             return;
@@ -1790,7 +1812,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const query = new URLSearchParams({
-            category: categoryFilter.value, q: communitySearch.value.trim(), page: String(page), view: 'feed',
+            category: categoryFilter.value, q: communitySearch.value.trim(), page: String(page),
         });
         communityLoading = true;
         morePosts.disabled = true;
@@ -1809,13 +1831,27 @@ document.addEventListener('DOMContentLoaded', () => {
             renderCategoryOptions();
             communityPage = page;
             const incoming = data.posts.map(mapServerPost);
+            const matchingGuides = !data.hasMore
+                ? getFilteredCommunityGuides(categoryFilter.value, communitySearch.value.trim())
+                : [];
+            const combinedIncoming = [...incoming, ...matchingGuides];
             const seen = new Set(communityPostsCache.map(post => post.id));
-            communityPostsCache = append ? [...communityPostsCache, ...incoming.filter(post => !seen.has(post.id))] : incoming;
+            communityPostsCache = append
+                ? [...communityPostsCache, ...combinedIncoming.filter(post => !seen.has(post.id))]
+                : combinedIncoming;
             renderCommunityPostsUI(communityPostsCache);
             morePosts.hidden = !data.hasMore;
             feedStatus.textContent = '';
         } catch {
             if (request !== communityRequest) return;
+            const fallbackGuides = getFilteredCommunityGuides(categoryFilter.value, communitySearch.value.trim());
+            if (!append && fallbackGuides.length > 0) {
+                communityPostsCache = fallbackGuides;
+                renderCommunityPostsUI(communityPostsCache);
+                morePosts.hidden = true;
+                feedStatus.textContent = '';
+                return;
+            }
             feedStatus.textContent = communityText('unavailable') + ' ';
             const retry = document.createElement('button');
             retry.className = 'btn btn-outline';
@@ -1967,40 +2003,61 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? `<img class="community-post-photo" loading="lazy" alt="${escapeHtml(communityText('photoAlt'))}" src="/api/community/posts/${encodeURIComponent(post.id)}/image">`
                 : '';
             const comments = `<i class="fa-regular fa-comment" aria-hidden="true"></i> ${post.replyCount ?? post.replies.length} ${escapeHtml(getAppActionText('replies'))}`;
-            const displayAuthor = isDemoPreview && post.author
-                ? `${post.author}${post.nationality ? ` (${post.nationality})` : ''}`
-                : communityText('anonymous');
+            const guideBadgeHtml = post.isGuide
+                ? `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:var(--color-primary-soft,#e2f3ef);color:var(--color-primary-dark,#09645f);font-size:11.5px;font-weight:700;"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Saleem Guide</span>`
+                : '';
+            const sourceLinkHtml = post.isGuide && post.sourceUrl && /^https?:\/\//i.test(post.sourceUrl)
+                ? `<a href="${escapeHtml(post.sourceUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--color-primary-dark,#09645f);text-decoration:none;"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> ${escapeHtml(post.sourceName || 'Official source')}</a>`
+                : '';
+            const displayAuthor = post.isGuide
+                ? ''
+                : (isDemoPreview && post.author
+                    ? `${post.author}${post.nationality ? ` (${post.nationality})` : ''}`
+                    : communityText('anonymous'));
+
+            const renderRepliesListHtml = () => (post.replies || []).map((reply, idx) => {
+                const rKey = `reply:${post.id}:${idx}:${targetLang}`;
+                const cachedReplyHtml = inlineTranslationCache.get(rKey) || '';
+                const replyAuthor = post.isGuide
+                    ? 'Saleem Guide'
+                    : (isDemoPreview && reply.author ? reply.author : communityText('anonymous'));
+                return `<div class="community-reply">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <strong>${post.isGuide ? '<i class="fa-solid fa-shield-halved" style="color:var(--color-primary,#0f8f87);margin-inline-end:4px;" aria-hidden="true"></i>' : ''}${escapeHtml(replyAuthor)}</strong>
+                        <span class="community-reply-time">${escapeHtml(reply.timestamp)}</span>
+                        <button type="button" class="btn btn-outline community-reply-translate" data-reply-index="${idx}" style="font-size:11px;padding:2px 8px;"><i class="fa-solid fa-language" aria-hidden="true"></i> ${cachedReplyHtml ? hideLabel : translateLabel}</button>
+                    </div>
+                    <p dir="auto">${escapeHtml(reply.text)}</p>
+                    <div class="community-translation" id="reply-translation-${id}-${idx}" role="status"${cachedReplyHtml ? ` data-translated-key="${escapeHtml(rKey)}"` : ''}>${cachedReplyHtml}</div>
+                </div>`;
+            }).join('');
+
+            const inlineFeedRepliesHtml = !communityPostId && Array.isArray(post.replies) && post.replies.length > 0
+                ? `<details class="community-feed-replies" open style="margin:10px 0 8px;">
+                        <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--color-primary-dark,#09645f);">${comments}</summary>
+                        <div style="margin-top:6px;">${renderRepliesListHtml()}</div>
+                   </details>`
+                : (!communityPostId ? `<a class="community-comments-link" href="${url}">${comments}</a>` : '');
 
             card.innerHTML = `
                 <div class="community-post-meta">
                     <button type="button" class="community-topic">${escapeHtml(categoryLabel(post.category))}</button>
-                    <span>${escapeHtml(displayAuthor)} · ${escapeHtml(post.timestamp)}</span>
+                    ${guideBadgeHtml}
+                    <span>${displayAuthor ? `${escapeHtml(displayAuthor)} · ` : ''}${escapeHtml(post.timestamp)}</span>
+                    ${sourceLinkHtml}
                 </div>
                 ${communityPostId ? `<h2 dir="auto">${title}</h2>` : `<h4 dir="auto"><a href="${url}">${title}</a></h4>`}
                 ${body}
                 ${photo && !communityPostId ? `<a class="community-photo-link" href="${url}">${photo}</a>` : photo}
                 ${communityPostId ? `<section class="community-thread-comments">
                     <h5>${comments}</h5>
-                    ${post.replies.map((reply, idx) => {
-                        const rKey = `reply:${post.id}:${idx}:${targetLang}`;
-                        const cachedReplyHtml = inlineTranslationCache.get(rKey) || '';
-                        const replyAuthor = isDemoPreview && reply.author ? reply.author : communityText('anonymous');
-                        return `<div class="community-reply">
-                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                                <strong>${escapeHtml(replyAuthor)}</strong>
-                                <span class="community-reply-time">${escapeHtml(reply.timestamp)}</span>
-                                <button type="button" class="btn btn-outline community-reply-translate" data-reply-index="${idx}" style="font-size:11px;padding:2px 8px;"><i class="fa-solid fa-language" aria-hidden="true"></i> ${cachedReplyHtml ? hideLabel : translateLabel}</button>
-                            </div>
-                            <p dir="auto">${escapeHtml(reply.text)}</p>
-                            <div class="community-translation" id="reply-translation-${id}-${idx}" role="status"${cachedReplyHtml ? ` data-translated-key="${escapeHtml(rKey)}"` : ''}>${cachedReplyHtml}</div>
-                        </div>`;
-                    }).join('')}
-                    <form class="community-reply-form">
+                    ${renderRepliesListHtml()}
+                    ${post.isGuide ? '' : `<form class="community-reply-form">
                         <input class="form-control" required maxlength="2000" id="reply-input-${id}" aria-label="${escapeHtml(communityText('reply'))}">
                         <button type="submit" class="btn btn-primary">${escapeHtml(communityText('reply'))}</button>
                         <span class="community-reply-status" role="status"></span>
-                    </form>
-                </section>` : `<a class="community-comments-link" href="${url}">${comments}</a>`}
+                    </form>`}
+                </section>` : inlineFeedRepliesHtml}
                 <button type="button" class="community-translate"><i class="fa-solid fa-language" aria-hidden="true"></i> ${cachedPostHtml ? hideLabel : translateLabel}</button>
                 <div class="community-translation" id="post-translation-${id}" role="status"${cachedPostHtml ? ` data-translated-key="${escapeHtml(postCacheKey)}"` : ''}>${cachedPostHtml}</div>`;
             const draftInput = card.querySelector('.community-reply-form input');
@@ -2008,7 +2065,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!communityPostId) {
                 card.classList.add('community-post-preview');
                 card.addEventListener('click', event => {
-                    if (!event.target.closest('a, button, .community-translation') && !window.getSelection()?.toString()) {
+                    if (!event.target.closest('a, button, summary, details, .community-translation, .community-feed-replies') && !window.getSelection()?.toString()) {
                         location.assign(url);
                     }
                 });

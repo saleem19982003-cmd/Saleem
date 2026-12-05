@@ -154,6 +154,7 @@ const publicFiles = [
     'index.html',
     'app.html',
     'app.js',
+    'community-guides.js',
     'demo-preview.js',
     'styles.css',
     'landing.css',
