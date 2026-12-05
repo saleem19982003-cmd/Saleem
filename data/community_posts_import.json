@@ -1,0 +1,3211 @@
+{
+  "schema_version": "1.0",
+  "format": "reddit_style",
+  "note": "Titles are excerpts from the original post text. Subreddit names, scores, and permalinks were not present in the source and are left blank.",
+  "counts": {
+    "posts": 100,
+    "comments": 200
+  },
+  "posts": [
+    {
+      "id": "post_001",
+      "title": "Wani ya turo min saƙon neman kuɗi saboda wani alƙawarin taimako. Ta yaya zan tantance shi?",
+      "title_is_excerpt": true,
+      "selftext": "Wani ya turo min saƙon neman kuɗi saboda wani alƙawarin taimako. Ta yaya zan tantance shi?",
+      "author": "Ibrahim",
+      "author_id": "user_ha_08",
+      "subreddit": null,
+      "flair_text": "services",
+      "created_at": "2026-11-01T16:29:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ha",
+      "comments": [
+        {
+          "id": "reply_001_01",
+          "author": "Musa",
+          "author_id": "user_ha_04",
+          "body": "Ka tabbatar da bayanin ta hanyar ƙungiyar hukuma da abin ya shafa.",
+          "created_at": "2026-11-01T16:52:00+02:00",
+          "language": "ha"
+        },
+        {
+          "id": "reply_001_02",
+          "author": "Amina",
+          "author_id": "user_ha_01",
+          "body": "Kada ka tura kuɗi ko bayanan sirri ga wanda ba ka tabbatar da shi ba.",
+          "created_at": "2026-11-01T18:37:00+02:00",
+          "language": "ha"
+        }
+      ]
+    },
+    {
+      "id": "post_002",
+      "title": "Je cherche une façon de demander si un plat contient des arachides. Quelqu'un peut m'aider ?",
+      "title_is_excerpt": true,
+      "selftext": "Je cherche une façon de demander si un plat contient des arachides. Quelqu'un peut m'aider ?",
+      "author": "Amadou",
+      "author_id": "user_fr_07",
+      "subreddit": null,
+      "flair_text": "food",
+      "created_at": "2026-11-02T01:16:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "fr",
+      "comments": [
+        {
+          "id": "reply_002_01",
+          "author": "Fatou",
+          "author_id": "user_fr_04",
+          "body": "Montre au personnel : « الأكل ده فيه فول سوداني؟ ».",
+          "created_at": "2026-11-02T02:28:00+02:00",
+          "language": "fr"
+        },
+        {
+          "id": "reply_002_02",
+          "author": "Mariam",
+          "author_id": "user_fr_02",
+          "body": "En cas d'allergie, précise-le clairement et ne mange pas si les ingrédients restent incertains.",
+          "created_at": "2026-11-02T04:55:00+02:00",
+          "language": "fr"
+        }
+      ]
+    },
+    {
+      "id": "post_003",
+      "title": "Kitaabota Afaan Oromoo kan ijoollee muraasa qaba. Wal jijjiiruun ni danda'amaa?",
+      "title_is_excerpt": true,
+      "selftext": "Kitaabota Afaan Oromoo kan ijoollee muraasa qaba. Wal jijjiiruun ni danda'amaa?",
+      "author": "Jaalannee",
+      "author_id": "user_om_08",
+      "subreddit": null,
+      "flair_text": "community",
+      "created_at": "2026-11-02T09:00:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "om",
+      "comments": [
+        {
+          "id": "reply_003_01",
+          "author": "Lensa",
+          "author_id": "user_om_07",
+          "body": "Yaada gaarii dha! Anis kitaabota muraasa qaba.",
+          "created_at": "2026-11-02T11:55:00+02:00",
+          "language": "om"
+        },
+        {
+          "id": "reply_003_02",
+          "author": "Caaltuu",
+          "author_id": "user_om_01",
+          "body": "Maatiin waliin mari'atee bakka uummataa keessatti wal jijjiiruu danda'a.",
+          "created_at": "2026-11-02T14:02:00+02:00",
+          "language": "om"
+        }
+      ]
+    },
+    {
+      "id": "post_004",
+      "title": "Nina vitabu vichache vya Kiswahili ambavyo watoto wangu wameshamaliza. Kuna wazo la kuvishiriki?",
+      "title_is_excerpt": true,
+      "selftext": "Nina vitabu vichache vya Kiswahili ambavyo watoto wangu wameshamaliza. Kuna wazo la kuvishiriki?",
+      "author": "Juma",
+      "author_id": "user_sw_02",
+      "subreddit": null,
+      "flair_text": "community",
+      "created_at": "2026-11-02T16:07:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "sw",
+      "comments": [
+        {
+          "id": "reply_004_01",
+          "author": "Neema",
+          "author_id": "user_sw_03",
+          "body": "Unaweza kuuliza shirika la jamii kama linapokea vitabu.",
+          "created_at": "2026-11-02T18:45:00+02:00",
+          "language": "sw"
+        },
+        {
+          "id": "reply_004_02",
+          "author": "Salma",
+          "author_id": "user_sw_07",
+          "body": "Tungeweza pia kupanga kubadilishana vitabu mahali pa umma.",
+          "created_at": "2026-11-02T21:07:00+02:00",
+          "language": "sw"
+        }
+      ]
+    },
+    {
+      "id": "post_005",
+      "title": "Ninawezaje kuuliza kama chakula kina maziwa kwa Kiarabu cha Misri?",
+      "title_is_excerpt": true,
+      "selftext": "Ninawezaje kuuliza kama chakula kina maziwa kwa Kiarabu cha Misri?",
+      "author": "Salma",
+      "author_id": "user_sw_07",
+      "subreddit": null,
+      "flair_text": "food",
+      "created_at": "2026-11-03T00:15:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "sw",
+      "comments": [
+        {
+          "id": "reply_005_01",
+          "author": "Neema",
+          "author_id": "user_sw_03",
+          "body": "Unaweza kuonyesha sentensi hii: « الأكل ده فيه لبن؟ ».",
+          "created_at": "2026-11-03T02:17:00+02:00",
+          "language": "sw"
+        },
+        {
+          "id": "reply_005_02",
+          "author": "Amina",
+          "author_id": "user_sw_01",
+          "body": "Kama una mzio, eleza wazi na usile ikiwa hujui viungo vyote.",
+          "created_at": "2026-11-03T06:21:00+02:00",
+          "language": "sw"
+        }
+      ]
+    },
+    {
+      "id": "post_006",
+      "title": "Na gwada ful yau, ya yi min daɗi sosai. Wane abinci na Masar kuke so?",
+      "title_is_excerpt": true,
+      "selftext": "Na gwada ful yau, ya yi min daɗi sosai. Wane abinci na Masar kuke so?",
+      "author": "Amina",
+      "author_id": "user_ha_01",
+      "subreddit": null,
+      "flair_text": "food",
+      "created_at": "2026-11-03T08:18:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ha",
+      "comments": [
+        {
+          "id": "reply_006_01",
+          "author": "Hauwa",
+          "author_id": "user_ha_03",
+          "body": "Ina son koshari, musamman idan aka yi shi da kyau.",
+          "created_at": "2026-11-03T11:12:00+02:00",
+          "language": "ha"
+        },
+        {
+          "id": "reply_006_02",
+          "author": "Bello",
+          "author_id": "user_ha_02",
+          "body": "Taameya ma tana da daɗi. Ka tambayi kayan haɗi idan kana da wata matsalar rashin jituwa da abinci.",
+          "created_at": "2026-11-03T12:03:00+02:00",
+          "language": "ha"
+        }
+      ]
+    },
+    {
+      "id": "post_007",
+      "title": "Kuna mtu hapa Cairo anayependa kubadilishana mazoezi ya Kiswahili na Kiarabu?",
+      "title_is_excerpt": true,
+      "selftext": "Kuna mtu hapa Cairo anayependa kubadilishana mazoezi ya Kiswahili na Kiarabu?",
+      "author": "Amina",
+      "author_id": "user_sw_01",
+      "subreddit": null,
+      "flair_text": "community",
+      "created_at": "2026-11-03T16:00:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "sw",
+      "comments": [
+        {
+          "id": "reply_007_01",
+          "author": "Salma",
+          "author_id": "user_sw_07",
+          "body": "Tunaweza kuanzisha mada ya mazoezi hapa kila wiki.",
+          "created_at": "2026-11-03T17:40:00+02:00",
+          "language": "sw"
+        },
+        {
+          "id": "reply_007_02",
+          "author": "Rehema",
+          "author_id": "user_sw_05",
+          "body": "Ningependa pia mkutano wa kikundi mahali pa umma.",
+          "created_at": "2026-11-03T18:03:00+02:00",
+          "language": "sw"
+        }
+      ]
+    },
+    {
+      "id": "post_008",
+      "title": "Salaan dhammaan! Markaan dukaanka tago, dadka aad bay u dheereeyaan hadalka. Sideen ugu dhahaa si…",
+      "title_is_excerpt": true,
+      "selftext": "Salaan dhammaan! Markaan dukaanka tago, dadka aad bay u dheereeyaan hadalka. Sideen ugu dhahaa si tartiib ah u hadal?",
+      "author": "Fadumo",
+      "author_id": "user_so_04",
+      "subreddit": null,
+      "flair_text": "language",
+      "created_at": "2026-11-04T00:07:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "so",
+      "comments": [
+        {
+          "id": "reply_008_01",
+          "author": "Nimco",
+          "author_id": "user_so_08",
+          "body": "Waxaad oran kartaa « بالراحة لو سمحت ».",
+          "created_at": "2026-11-04T02:01:00+02:00",
+          "language": "so"
+        },
+        {
+          "id": "reply_008_02",
+          "author": "Sahra",
+          "author_id": "user_so_06",
+          "body": "Anigana bilowgii sidaas ayay igu ahayd. Ku celceli erayada maalin kasta.",
+          "created_at": "2026-11-04T03:44:00+02:00",
+          "language": "so"
+        }
+      ]
+    },
+    {
+      "id": "post_009",
+      "title": "ኣብ ተሌፎነይ ብዓረብኛ ክጽሕፍ እደሊ። ከመይ ክገብሮ?",
+      "title_is_excerpt": true,
+      "selftext": "ኣብ ተሌፎነይ ብዓረብኛ ክጽሕፍ እደሊ። ከመይ ክገብሮ?",
+      "author": "ዳዊት",
+      "author_id": "user_ti_03",
+      "subreddit": null,
+      "flair_text": "technology",
+      "created_at": "2026-11-04T08:37:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ti",
+      "comments": [
+        {
+          "id": "reply_009_01",
+          "author": "ሰላም",
+          "author_id": "user_ti_01",
+          "body": "ኣብ ቅጥዒ ኪቦርድ ቋንቋ ዓረብኛ ድለ።",
+          "created_at": "2026-11-04T11:14:00+02:00",
+          "language": "ti"
+        },
+        {
+          "id": "reply_009_02",
+          "author": "ሳሙኤል",
+          "author_id": "user_ti_07",
+          "body": "ድሕሪ ምውሳኽካ ቋንቋ ካብ ኪቦርድ ቀይር።",
+          "created_at": "2026-11-04T14:11:00+02:00",
+          "language": "ti"
+        }
+      ]
+    },
+    {
+      "id": "post_010",
+      "title": "ልጄ በአረብኛ ማንበብ እየተማረ ነው። ቤት ውስጥ እንዴት ልርዳው?",
+      "title_is_excerpt": true,
+      "selftext": "ልጄ በአረብኛ ማንበብ እየተማረ ነው። ቤት ውስጥ እንዴት ልርዳው?",
+      "author": "ማርታ",
+      "author_id": "user_am_05",
+      "subreddit": null,
+      "flair_text": "education",
+      "created_at": "2026-11-04T17:11:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "am",
+      "comments": [
+        {
+          "id": "reply_010_01",
+          "author": "ሚኪያስ",
+          "author_id": "user_am_04",
+          "body": "ቀላል የልጆች መጽሐፍ አብራችሁ አንብቡ።",
+          "created_at": "2026-11-04T18:17:00+02:00",
+          "language": "am"
+        },
+        {
+          "id": "reply_010_02",
+          "author": "ሳራ",
+          "author_id": "user_am_02",
+          "body": "ከመምህሩ ጋር ተነጋገርና የሚመክሩትን ልምምድ ሞክር።",
+          "created_at": "2026-11-04T22:20:00+02:00",
+          "language": "am"
+        }
+      ]
+    },
+    {
+      "id": "post_011",
+      "title": "Nina uzoefu wa kutengeneza mikate. Nitaandikaje ujuzi huu kwenye CV?",
+      "title_is_excerpt": true,
+      "selftext": "Nina uzoefu wa kutengeneza mikate. Nitaandikaje ujuzi huu kwenye CV?",
+      "author": "Juma",
+      "author_id": "user_sw_02",
+      "subreddit": null,
+      "flair_text": "work",
+      "created_at": "2026-11-05T00:38:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "sw",
+      "comments": [
+        {
+          "id": "reply_011_01",
+          "author": "Salma",
+          "author_id": "user_sw_07",
+          "body": "Eleza bidhaa ulizoweza kutengeneza na majukumu yako ya awali.",
+          "created_at": "2026-11-05T01:24:00+02:00",
+          "language": "sw"
+        },
+        {
+          "id": "reply_011_02",
+          "author": "Hassan",
+          "author_id": "user_sw_04",
+          "body": "Hakikisha pia unaelewa masharti ya kisheria yanayokuhusu kabla ya kufanya kazi.",
+          "created_at": "2026-11-05T03:50:00+02:00",
+          "language": "sw"
+        }
+      ]
+    },
+    {
+      "id": "post_012",
+      "title": "Leo nilishindwa kuelewa bei sokoni. Kuna njia rahisi ya kujifunza nambari?",
+      "title_is_excerpt": true,
+      "selftext": "Leo nilishindwa kuelewa bei sokoni. Kuna njia rahisi ya kujifunza nambari?",
+      "author": "Amina",
+      "author_id": "user_sw_01",
+      "subreddit": null,
+      "flair_text": "shopping",
+      "created_at": "2026-11-05T08:49:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "sw",
+      "comments": [
+        {
+          "id": "reply_012_01",
+          "author": "Hawa",
+          "author_id": "user_sw_08",
+          "body": "Anza na moja hadi kumi, kisha makumi na mamia.",
+          "created_at": "2026-11-05T09:18:00+02:00",
+          "language": "sw"
+        },
+        {
+          "id": "reply_012_02",
+          "author": "Salma",
+          "author_id": "user_sw_07",
+          "body": "Muuzaji anaweza kukuandikia bei ikiwa hujaelewa.",
+          "created_at": "2026-11-05T10:02:00+02:00",
+          "language": "sw"
+        }
+      ]
+    },
+    {
+      "id": "post_013",
+      "title": "Ta yaya zan ce wa mai shago ina son jaka ɗaya kawai?",
+      "title_is_excerpt": true,
+      "selftext": "Ta yaya zan ce wa mai shago ina son jaka ɗaya kawai?",
+      "author": "Bello",
+      "author_id": "user_ha_02",
+      "subreddit": null,
+      "flair_text": "shopping",
+      "created_at": "2026-11-05T17:28:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ha",
+      "comments": [
+        {
+          "id": "reply_013_01",
+          "author": "Fatima",
+          "author_id": "user_ha_07",
+          "body": "Za ka iya cewa « عايز كيس واحد بس » idan kai namiji ne.",
+          "created_at": "2026-11-05T20:06:00+02:00",
+          "language": "ha"
+        },
+        {
+          "id": "reply_013_02",
+          "author": "Hauwa",
+          "author_id": "user_ha_03",
+          "body": "Idan ke mace ce, za ki iya cewa « عايزة كيس واحد بس ».",
+          "created_at": "2026-11-05T20:36:00+02:00",
+          "language": "ha"
+        }
+      ]
+    },
+    {
+      "id": "post_014",
+      "title": "Ina koyon Larabci tare da 'yata. Akwai hanyar da za mu yi atisaye ba tare da littafi ba?",
+      "title_is_excerpt": true,
+      "selftext": "Ina koyon Larabci tare da 'yata. Akwai hanyar da za mu yi atisaye ba tare da littafi ba?",
+      "author": "Fatima",
+      "author_id": "user_ha_07",
+      "subreddit": null,
+      "flair_text": "education",
+      "created_at": "2026-11-06T00:00:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ha",
+      "comments": [
+        {
+          "id": "reply_014_01",
+          "author": "Hauwa",
+          "author_id": "user_ha_03",
+          "body": "Ku sanya sunayen kayan gida a takarda ku riƙa karantawa tare.",
+          "created_at": "2026-11-06T02:44:00+02:00",
+          "language": "ha"
+        },
+        {
+          "id": "reply_014_02",
+          "author": "Ibrahim",
+          "author_id": "user_ha_08",
+          "body": "Ku yi wasan tambaya da amsa na mintuna kaɗan kowace rana.",
+          "created_at": "2026-11-06T06:49:00+02:00",
+          "language": "ha"
+        }
+      ]
+    },
+    {
+      "id": "post_015",
+      "title": "Markaan tago xarunta caafimaadka, mararka qaar ma fahmo su'aalaha. Maxaan sameeyaa?",
+      "title_is_excerpt": true,
+      "selftext": "Markaan tago xarunta caafimaadka, mararka qaar ma fahmo su'aalaha. Maxaan sameeyaa?",
+      "author": "Nimco",
+      "author_id": "user_so_08",
+      "subreddit": null,
+      "flair_text": "health",
+      "created_at": "2026-11-06T08:09:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "so",
+      "comments": [
+        {
+          "id": "reply_015_01",
+          "author": "Yuusuf",
+          "author_id": "user_so_07",
+          "body": "Shaqaalaha weydii haddii turjubaan la heli karo.",
+          "created_at": "2026-11-06T10:05:00+02:00",
+          "language": "so"
+        },
+        {
+          "id": "reply_015_02",
+          "author": "Sahra",
+          "author_id": "user_so_06",
+          "body": "Qor su'aalahaaga kahor ballanta, si aad u tusto dhakhtarka.",
+          "created_at": "2026-11-06T12:03:00+02:00",
+          "language": "so"
+        }
+      ]
+    },
+    {
+      "id": "post_016",
+      "title": "J'ai perdu le fil des démarches administratives. Comment vous organisez-vous ?",
+      "title_is_excerpt": true,
+      "selftext": "J'ai perdu le fil des démarches administratives. Comment vous organisez-vous ?",
+      "author": "Mariam",
+      "author_id": "user_fr_02",
+      "subreddit": null,
+      "flair_text": "services",
+      "created_at": "2026-11-06T16:04:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "fr",
+      "comments": [
+        {
+          "id": "reply_016_01",
+          "author": "Samira",
+          "author_id": "user_fr_08",
+          "body": "Je garde une liste avec les dates et les documents demandés.",
+          "created_at": "2026-11-06T19:00:00+02:00",
+          "language": "fr"
+        },
+        {
+          "id": "reply_016_02",
+          "author": "Fatou",
+          "author_id": "user_fr_04",
+          "body": "Pour les démarches liées à ton statut, vérifie auprès de l'organisme officiel compétent.",
+          "created_at": "2026-11-07T00:09:00+02:00",
+          "language": "fr"
+        }
+      ]
+    },
+    {
+      "id": "post_017",
+      "title": "ሰላም ኩሉኹም። ዓረብኛ ግብጺ ክመሃር እደሊ። ካበይ ክጅምር?",
+      "title_is_excerpt": true,
+      "selftext": "ሰላም ኩሉኹም። ዓረብኛ ግብጺ ክመሃር እደሊ። ካበይ ክጅምር?",
+      "author": "ሚኪኤል",
+      "author_id": "user_ti_04",
+      "subreddit": null,
+      "flair_text": "language",
+      "created_at": "2026-11-07T00:11:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ti",
+      "comments": [
+        {
+          "id": "reply_017_01",
+          "author": "ሩት",
+          "author_id": "user_ti_05",
+          "body": "ብሰላምታን ኣብ ዕዳጋ ዘገልግሉ ቃላትን ጀምር።",
+          "created_at": "2026-11-07T00:33:00+02:00",
+          "language": "ti"
+        },
+        {
+          "id": "reply_017_02",
+          "author": "ሳሙኤል",
+          "author_id": "user_ti_07",
+          "body": "መዓልታዊ ሓደ ወይ ክልተ ሓደስቲ ቃላት ተለማመድ።",
+          "created_at": "2026-11-07T05:44:00+02:00",
+          "language": "ti"
+        }
+      ]
+    },
+    {
+      "id": "post_018",
+      "title": "A yau na yi magana da mai shago da Larabci ba tare da taimako ba! Na ji daɗi.",
+      "title_is_excerpt": true,
+      "selftext": "A yau na yi magana da mai shago da Larabci ba tare da taimako ba! Na ji daɗi.",
+      "author": "Fatima",
+      "author_id": "user_ha_07",
+      "subreddit": null,
+      "flair_text": "wellbeing",
+      "created_at": "2026-11-07T09:19:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ha",
+      "comments": [
+        {
+          "id": "reply_018_01",
+          "author": "Hauwa",
+          "author_id": "user_ha_03",
+          "body": "Madalla! Ƙananan nasarori suna ƙarfafa gwiwa.",
+          "created_at": "2026-11-07T12:14:00+02:00",
+          "language": "ha"
+        },
+        {
+          "id": "reply_018_02",
+          "author": "Ibrahim",
+          "author_id": "user_ha_08",
+          "body": "Ka rubuta kalmomin da ka yi amfani da su yau domin ka sake tuna su.",
+          "created_at": "2026-11-07T17:07:00+02:00",
+          "language": "ha"
+        }
+      ]
+    },
+    {
+      "id": "post_019",
+      "title": "Nimekuwa nikikosa mazungumzo ya Kiswahili tangu nihamie hapa. Wengine mnafanyaje?",
+      "title_is_excerpt": true,
+      "selftext": "Nimekuwa nikikosa mazungumzo ya Kiswahili tangu nihamie hapa. Wengine mnafanyaje?",
+      "author": "Salma",
+      "author_id": "user_sw_07",
+      "subreddit": null,
+      "flair_text": "wellbeing",
+      "created_at": "2026-11-07T16:33:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "sw",
+      "comments": [
+        {
+          "id": "reply_019_01",
+          "author": "Amina",
+          "author_id": "user_sw_01",
+          "body": "Ninawasiliana na marafiki wangu na kujiunga na vikundi vya kujifunza lugha.",
+          "created_at": "2026-11-07T19:05:00+02:00",
+          "language": "sw"
+        },
+        {
+          "id": "reply_019_02",
+          "author": "Rehema",
+          "author_id": "user_sw_05",
+          "body": "Mazungumzo madogo na majirani yamenisaidia kuzoea mazingira mapya.",
+          "created_at": "2026-11-07T21:45:00+02:00",
+          "language": "sw"
+        }
+      ]
+    },
+    {
+      "id": "post_020",
+      "title": "Idan na je asibiti, ta yaya zan nemi wanda zai fassara min magana?",
+      "title_is_excerpt": true,
+      "selftext": "Idan na je asibiti, ta yaya zan nemi wanda zai fassara min magana?",
+      "author": "Sani",
+      "author_id": "user_ha_06",
+      "subreddit": null,
+      "flair_text": "health",
+      "created_at": "2026-11-08T00:55:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ha",
+      "comments": [
+        {
+          "id": "reply_020_01",
+          "author": "Fatima",
+          "author_id": "user_ha_07",
+          "body": "Ka tambayi ma'aikata ko akwai mai fassara.",
+          "created_at": "2026-11-08T01:35:00+02:00",
+          "language": "ha"
+        },
+        {
+          "id": "reply_020_02",
+          "author": "Bello",
+          "author_id": "user_ha_02",
+          "body": "Ka rubuta tambayoyinka kafin ganawa da likita domin kada ka manta.",
+          "created_at": "2026-11-08T06:54:00+02:00",
+          "language": "ha"
+        }
+      ]
+    },
+    {
+      "id": "post_021",
+      "title": "Guri ayaan raadinayaa. Maxay yihiin waxyaabaha muhiimka ah ee aan milkiilaha weydiin karo?",
+      "title_is_excerpt": true,
+      "selftext": "Guri ayaan raadinayaa. Maxay yihiin waxyaabaha muhiimka ah ee aan milkiilaha weydiin karo?",
+      "author": "Sahra",
+      "author_id": "user_so_06",
+      "subreddit": null,
+      "flair_text": "housing",
+      "created_at": "2026-11-08T09:08:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "so",
+      "comments": [
+        {
+          "id": "reply_021_01",
+          "author": "Cabdi",
+          "author_id": "user_so_03",
+          "body": "Weydii kirada, deebaajiga iyo kharashyada kale.",
+          "created_at": "2026-11-08T11:10:00+02:00",
+          "language": "so"
+        },
+        {
+          "id": "reply_021_02",
+          "author": "Fadumo",
+          "author_id": "user_so_04",
+          "body": "Heshiiska qof aad ku kalsoon tahay ha kula akhriyo ka hor saxiixa.",
+          "created_at": "2026-11-08T11:20:00+02:00",
+          "language": "so"
+        }
+      ]
+    },
+    {
+      "id": "post_022",
+      "title": "ኣብ ጊዛ ትነብሩ ኣለኹምዶ? ብሓባር ዓረብኛ ክንለማመድ እደሊ።",
+      "title_is_excerpt": true,
+      "selftext": "ኣብ ጊዛ ትነብሩ ኣለኹምዶ? ብሓባር ዓረብኛ ክንለማመድ እደሊ።",
+      "author": "ዳዊት",
+      "author_id": "user_ti_03",
+      "subreddit": null,
+      "flair_text": "community",
+      "created_at": "2026-11-08T17:11:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ti",
+      "comments": [
+        {
+          "id": "reply_022_01",
+          "author": "ሩት",
+          "author_id": "user_ti_05",
+          "body": "ኣብዚ ናይ ዕላል ጉጅለ ክንጅምር ንኽእል።",
+          "created_at": "2026-11-08T18:41:00+02:00",
+          "language": "ti"
+        },
+        {
+          "id": "reply_022_02",
+          "author": "ሰላም",
+          "author_id": "user_ti_01",
+          "body": "ኣብ ህዝባዊ ቦታ ናይ ጉጅለ ምርኻብ ጽቡቕ ሓሳብ እዩ።",
+          "created_at": "2026-11-08T21:10:00+02:00",
+          "language": "ti"
+        }
+      ]
+    },
+    {
+      "id": "post_023",
+      "title": "Maanta waxaan markii ugu horreysay cunay koshari. Cunto kale oo Masri ah maxaad ii soo jeedin…",
+      "title_is_excerpt": true,
+      "selftext": "Maanta waxaan markii ugu horreysay cunay koshari. Cunto kale oo Masri ah maxaad ii soo jeedin lahaydeen?",
+      "author": "Hodan",
+      "author_id": "user_so_02",
+      "subreddit": null,
+      "flair_text": "food",
+      "created_at": "2026-11-09T00:29:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "so",
+      "comments": [
+        {
+          "id": "reply_023_01",
+          "author": "Maxamed",
+          "author_id": "user_so_05",
+          "body": "Isku day ful iyo taameya.",
+          "created_at": "2026-11-09T02:04:00+02:00",
+          "language": "so"
+        },
+        {
+          "id": "reply_023_02",
+          "author": "Fadumo",
+          "author_id": "user_so_04",
+          "body": "Haddii aad wax xasaasiyad ah qabto, marka hore hubi waxa ku jira cuntada.",
+          "created_at": "2026-11-09T05:37:00+02:00",
+          "language": "so"
+        }
+      ]
+    },
+    {
+      "id": "post_024",
+      "title": "የአረብኛ ፊደላትን በስልኬ ላይ መጻፍ እፈልጋለሁ። እንዴት ልጨምራቸው?",
+      "title_is_excerpt": true,
+      "selftext": "የአረብኛ ፊደላትን በስልኬ ላይ መጻፍ እፈልጋለሁ። እንዴት ልጨምራቸው?",
+      "author": "ዳዊት",
+      "author_id": "user_am_03",
+      "subreddit": null,
+      "flair_text": "technology",
+      "created_at": "2026-11-09T09:26:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "am",
+      "comments": [
+        {
+          "id": "reply_024_01",
+          "author": "ማርታ",
+          "author_id": "user_am_05",
+          "body": "በስልኩ የቁልፍ ሰሌዳ ቅንብር ውስጥ አረብኛን ፈልግ።",
+          "created_at": "2026-11-09T10:09:00+02:00",
+          "language": "am"
+        },
+        {
+          "id": "reply_024_02",
+          "author": "ሳራ",
+          "author_id": "user_am_02",
+          "body": "ከዚያ ቋንቋውን ከቁልፍ ሰሌዳው መቀየር ትችላለህ።",
+          "created_at": "2026-11-09T14:03:00+02:00",
+          "language": "am"
+        }
+      ]
+    },
+    {
+      "id": "post_025",
+      "title": "ኣብ ሓድሽ ከተማ ገለ ግዜ ጽምዋ ይስምዓኒ። ሓደስቲ ኣዕሩኽ ከመይ ክረክብ?",
+      "title_is_excerpt": true,
+      "selftext": "ኣብ ሓድሽ ከተማ ገለ ግዜ ጽምዋ ይስምዓኒ። ሓደስቲ ኣዕሩኽ ከመይ ክረክብ?",
+      "author": "ሳሙኤል",
+      "author_id": "user_ti_07",
+      "subreddit": null,
+      "flair_text": "wellbeing",
+      "created_at": "2026-11-09T16:16:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ti",
+      "comments": [
+        {
+          "id": "reply_025_01",
+          "author": "ሩት",
+          "author_id": "user_ti_05",
+          "body": "ናይ ቋንቋ ትምህርቲ ወይ ናይ ማሕበረሰብ ንጥፈታት ተጸንበር።",
+          "created_at": "2026-11-09T17:26:00+02:00",
+          "language": "ti"
+        },
+        {
+          "id": "reply_025_02",
+          "author": "ሰላም",
+          "author_id": "user_ti_01",
+          "body": "ምስ እትኣምኖም ሰባት ምዕላል ይሕግዝ።",
+          "created_at": "2026-11-09T18:10:00+02:00",
+          "language": "ti"
+        }
+      ]
+    },
+    {
+      "id": "post_026",
+      "title": "ብትግርኛ ዝተጻሕፉ ናይ ህጻናት መጻሕፍቲ ኣለዉኒ። ብሓባር ክንለዋወጥ ንኽእልዶ?",
+      "title_is_excerpt": true,
+      "selftext": "ብትግርኛ ዝተጻሕፉ ናይ ህጻናት መጻሕፍቲ ኣለዉኒ። ብሓባር ክንለዋወጥ ንኽእልዶ?",
+      "author": "ሰላም",
+      "author_id": "user_ti_01",
+      "subreddit": null,
+      "flair_text": "community",
+      "created_at": "2026-11-10T00:50:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ti",
+      "comments": [
+        {
+          "id": "reply_026_01",
+          "author": "ሳሙኤል",
+          "author_id": "user_ti_07",
+          "body": "ጽቡቕ ሓሳብ እዩ፣ ኣነውን ገለ መጻሕፍቲ ኣለዉኒ።",
+          "created_at": "2026-11-10T02:34:00+02:00",
+          "language": "ti"
+        },
+        {
+          "id": "reply_026_02",
+          "author": "ሄለን",
+          "author_id": "user_ti_08",
+          "body": "ምስ ወለዲ ተሰማሚዕና ኣብ ህዝባዊ ቦታ ክንለዋወጥ ንኽእል።",
+          "created_at": "2026-11-10T06:59:00+02:00",
+          "language": "ti"
+        }
+      ]
+    },
+    {
+      "id": "post_027",
+      "title": "Intalli koo qubee Arabaa barachaa jirti. Shaakala salphaa mana keessatti gochuu dandeenyu qabduu?",
+      "title_is_excerpt": true,
+      "selftext": "Intalli koo qubee Arabaa barachaa jirti. Shaakala salphaa mana keessatti gochuu dandeenyu qabduu?",
+      "author": "Caaltuu",
+      "author_id": "user_om_01",
+      "subreddit": null,
+      "flair_text": "education",
+      "created_at": "2026-11-10T08:42:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "om",
+      "comments": [
+        {
+          "id": "reply_027_01",
+          "author": "Lensa",
+          "author_id": "user_om_07",
+          "body": "Qubee muraasa guyyaa guyyaan waliin barreessaa.",
+          "created_at": "2026-11-10T10:58:00+02:00",
+          "language": "om"
+        },
+        {
+          "id": "reply_027_02",
+          "author": "Tolaa",
+          "author_id": "user_om_04",
+          "body": "Waan mana keessa jiru maqaa isaa Afaan Arabaan barreessuun ni gargaara.",
+          "created_at": "2026-11-10T13:10:00+02:00",
+          "language": "om"
+        }
+      ]
+    },
+    {
+      "id": "post_028",
+      "title": "Mana kireeffachuuf deemuufan jira. Walii galtee keessatti maal ilaaluu qaba?",
+      "title_is_excerpt": true,
+      "selftext": "Mana kireeffachuuf deemuufan jira. Walii galtee keessatti maal ilaaluu qaba?",
+      "author": "Tolaa",
+      "author_id": "user_om_04",
+      "subreddit": null,
+      "flair_text": "housing",
+      "created_at": "2026-11-10T17:13:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "om",
+      "comments": [
+        {
+          "id": "reply_028_01",
+          "author": "Caaltuu",
+          "author_id": "user_om_01",
+          "body": "Gatii kiraa, maallaqa duraa fi baasii bishaanii fi ibsaa gaafadhu.",
+          "created_at": "2026-11-10T19:07:00+02:00",
+          "language": "om"
+        },
+        {
+          "id": "reply_028_02",
+          "author": "Lensa",
+          "author_id": "user_om_07",
+          "body": "Walii galtee osoo hin mallatteessin nama amanamtu wajjin dubbisi.",
+          "created_at": "2026-11-10T22:35:00+02:00",
+          "language": "om"
+        }
+      ]
+    },
+    {
+      "id": "post_029",
+      "title": "Na taɓa aikin gyaran takalma. Ina son tsara tarihin aikina, amma ban san inda zan fara ba.",
+      "title_is_excerpt": true,
+      "selftext": "Na taɓa aikin gyaran takalma. Ina son tsara tarihin aikina, amma ban san inda zan fara ba.",
+      "author": "Sani",
+      "author_id": "user_ha_06",
+      "subreddit": null,
+      "flair_text": "work",
+      "created_at": "2026-11-11T00:26:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ha",
+      "comments": [
+        {
+          "id": "reply_029_01",
+          "author": "Ibrahim",
+          "author_id": "user_ha_08",
+          "body": "Ka rubuta ayyukan da ka iya yi da tsawon lokacin da ka yi su.",
+          "created_at": "2026-11-11T00:56:00+02:00",
+          "language": "ha"
+        },
+        {
+          "id": "reply_029_02",
+          "author": "Fatima",
+          "author_id": "user_ha_07",
+          "body": "Ka tabbatar da sharuɗɗan doka da suka shafe ka kafin fara wani aiki.",
+          "created_at": "2026-11-11T05:40:00+02:00",
+          "language": "ha"
+        }
+      ]
+    },
+    {
+      "id": "post_030",
+      "title": "Ninataka kufuatilia nyaraka na miadi yangu vizuri zaidi. Mna utaratibu gani?",
+      "title_is_excerpt": true,
+      "selftext": "Ninataka kufuatilia nyaraka na miadi yangu vizuri zaidi. Mna utaratibu gani?",
+      "author": "Baraka",
+      "author_id": "user_sw_06",
+      "subreddit": null,
+      "flair_text": "services",
+      "created_at": "2026-11-11T08:00:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "sw",
+      "comments": [
+        {
+          "id": "reply_030_01",
+          "author": "Hawa",
+          "author_id": "user_sw_08",
+          "body": "Tengeneza orodha ya nyaraka na tarehe zake.",
+          "created_at": "2026-11-11T08:29:00+02:00",
+          "language": "sw"
+        },
+        {
+          "id": "reply_030_02",
+          "author": "Rehema",
+          "author_id": "user_sw_05",
+          "body": "Kwa taarifa rasmi kuhusu hali yako, wasiliana na taasisi husika, si uvumi wa mitandaoni.",
+          "created_at": "2026-11-11T11:35:00+02:00",
+          "language": "sw"
+        }
+      ]
+    },
+    {
+      "id": "post_031",
+      "title": "ገዛ ክካረ እደሊ። ንዋና ገዛ እንታይ ክሓቶ?",
+      "title_is_excerpt": true,
+      "selftext": "ገዛ ክካረ እደሊ። ንዋና ገዛ እንታይ ክሓቶ?",
+      "author": "ዳዊት",
+      "author_id": "user_ti_03",
+      "subreddit": null,
+      "flair_text": "housing",
+      "created_at": "2026-11-11T16:01:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ti",
+      "comments": [
+        {
+          "id": "reply_031_01",
+          "author": "ሚኪኤል",
+          "author_id": "user_ti_04",
+          "body": "ክራይን ካልኦት ክፍሊታትን ክንደይ ምዃኖም ሕተት።",
+          "created_at": "2026-11-11T16:44:00+02:00",
+          "language": "ti"
+        },
+        {
+          "id": "reply_031_02",
+          "author": "ሩት",
+          "author_id": "user_ti_05",
+          "body": "ቅድሚ ምፍራምካ ውዕል ምስ እትኣምኖ ሰብ ኣንብብ።",
+          "created_at": "2026-11-11T21:25:00+02:00",
+          "language": "ti"
+        }
+      ]
+    },
+    {
+      "id": "post_032",
+      "title": "ኣብ ክሊኒክ ቋንቋ እንተዘይተረዲኡኒ እንታይ ክገብር?",
+      "title_is_excerpt": true,
+      "selftext": "ኣብ ክሊኒክ ቋንቋ እንተዘይተረዲኡኒ እንታይ ክገብር?",
+      "author": "ዳዊት",
+      "author_id": "user_ti_03",
+      "subreddit": null,
+      "flair_text": "health",
+      "created_at": "2026-11-12T01:13:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ti",
+      "comments": [
+        {
+          "id": "reply_032_01",
+          "author": "ሳሙኤል",
+          "author_id": "user_ti_07",
+          "body": "ተርጓሚ እንተሎ ንሰራሕተኛታት ሕተቶም።",
+          "created_at": "2026-11-12T02:26:00+02:00",
+          "language": "ti"
+        },
+        {
+          "id": "reply_032_02",
+          "author": "ሩት",
+          "author_id": "user_ti_05",
+          "body": "ቅድሚ ቆጸራኻ ሕቶታትካ ጽሒፍካ ውሰድ።",
+          "created_at": "2026-11-12T08:00:00+02:00",
+          "language": "ti"
+        }
+      ]
+    },
+    {
+      "id": "post_033",
+      "title": "Yeroo mana yaalaa deemu gaafii koo Afaan Arabaan ibsuun na rakkisa. Maal godhu?",
+      "title_is_excerpt": true,
+      "selftext": "Yeroo mana yaalaa deemu gaafii koo Afaan Arabaan ibsuun na rakkisa. Maal godhu?",
+      "author": "Caaltuu",
+      "author_id": "user_om_01",
+      "subreddit": null,
+      "flair_text": "health",
+      "created_at": "2026-11-12T08:09:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "om",
+      "comments": [
+        {
+          "id": "reply_033_01",
+          "author": "Lensa",
+          "author_id": "user_om_07",
+          "body": "Turjumaanni jiraachuu isaa hojjettoota gaafadhu.",
+          "created_at": "2026-11-12T09:49:00+02:00",
+          "language": "om"
+        },
+        {
+          "id": "reply_033_02",
+          "author": "Falmataa",
+          "author_id": "user_om_06",
+          "body": "Gaafii kee dursee barreessi, ogeessa fayyaatti agarsiisi.",
+          "created_at": "2026-11-12T12:51:00+02:00",
+          "language": "om"
+        }
+      ]
+    },
+    {
+      "id": "post_034",
+      "title": "Gabaa keessatti gatii waan tokkoo gaafachuuf maal jedha?",
+      "title_is_excerpt": true,
+      "selftext": "Gabaa keessatti gatii waan tokkoo gaafachuuf maal jedha?",
+      "author": "Jaalannee",
+      "author_id": "user_om_08",
+      "subreddit": null,
+      "flair_text": "shopping",
+      "created_at": "2026-11-12T16:31:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "om",
+      "comments": [
+        {
+          "id": "reply_034_01",
+          "author": "Caaltuu",
+          "author_id": "user_om_01",
+          "body": "« ده بكام؟ » jechuu dandeessa.",
+          "created_at": "2026-11-12T18:48:00+02:00",
+          "language": "om"
+        },
+        {
+          "id": "reply_034_02",
+          "author": "Falmataa",
+          "author_id": "user_om_06",
+          "body": "Yoo gatii dhaga'uu baatte, akka siif barreessu gaafadhu.",
+          "created_at": "2026-11-12T20:22:00+02:00",
+          "language": "om"
+        }
+      ]
+    },
+    {
+      "id": "post_035",
+      "title": "በሕክምና ቦታ አረብኛ ባልገባኝ ጊዜ ምን ላድርግ?",
+      "title_is_excerpt": true,
+      "selftext": "በሕክምና ቦታ አረብኛ ባልገባኝ ጊዜ ምን ላድርግ?",
+      "author": "ሩት",
+      "author_id": "user_am_06",
+      "subreddit": null,
+      "flair_text": "health",
+      "created_at": "2026-11-13T00:29:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "am",
+      "comments": [
+        {
+          "id": "reply_035_01",
+          "author": "ሀና",
+          "author_id": "user_am_01",
+          "body": "አስተርጓሚ እንደሚያስፈልግህ ለሠራተኞቹ ንገራቸው።",
+          "created_at": "2026-11-13T00:53:00+02:00",
+          "language": "am"
+        },
+        {
+          "id": "reply_035_02",
+          "author": "ሚኪያስ",
+          "author_id": "user_am_04",
+          "body": "የምትፈልገውን ጥያቄ አስቀድመህ በወረቀት መጻፍ ይረዳል።",
+          "created_at": "2026-11-13T04:51:00+02:00",
+          "language": "am"
+        }
+      ]
+    },
+    {
+      "id": "post_036",
+      "title": "Namni Afaan Oromoo dubbatu kan Giza keessa jiraatu jiraa? Afaan Arabaa waliin shaakaluu nan…",
+      "title_is_excerpt": true,
+      "selftext": "Namni Afaan Oromoo dubbatu kan Giza keessa jiraatu jiraa? Afaan Arabaa waliin shaakaluu nan barbaada.",
+      "author": "Bontuu",
+      "author_id": "user_om_02",
+      "subreddit": null,
+      "flair_text": "community",
+      "created_at": "2026-11-13T08:32:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "om",
+      "comments": [
+        {
+          "id": "reply_036_01",
+          "author": "Caaltuu",
+          "author_id": "user_om_01",
+          "body": "Asuma irratti garee haasawa jalqabuu dandeenya.",
+          "created_at": "2026-11-13T10:56:00+02:00",
+          "language": "om"
+        },
+        {
+          "id": "reply_036_02",
+          "author": "Falmataa",
+          "author_id": "user_om_06",
+          "body": "Yoo wal arginu ta'e, bakka uummataaf banaa ta'e filachuun gaarii dha.",
+          "created_at": "2026-11-13T12:05:00+02:00",
+          "language": "om"
+        }
+      ]
+    },
+    {
+      "id": "post_037",
+      "title": "አዲስ ከተማ መኖር አንዳንዴ ብቸኝነት ይሰማኛል። ሌሎችን እንዴት ላውቅ?",
+      "title_is_excerpt": true,
+      "selftext": "አዲስ ከተማ መኖር አንዳንዴ ብቸኝነት ይሰማኛል። ሌሎችን እንዴት ላውቅ?",
+      "author": "ማርታ",
+      "author_id": "user_am_05",
+      "subreddit": null,
+      "flair_text": "wellbeing",
+      "created_at": "2026-11-13T16:13:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "am",
+      "comments": [
+        {
+          "id": "reply_037_01",
+          "author": "ሚኪያስ",
+          "author_id": "user_am_04",
+          "body": "የቋንቋ ቡድን ወይም የማኅበረሰብ እንቅስቃሴ ለመቀላቀል ሞክር።",
+          "created_at": "2026-11-13T18:03:00+02:00",
+          "language": "am"
+        },
+        {
+          "id": "reply_037_02",
+          "author": "ሩት",
+          "author_id": "user_am_06",
+          "body": "በምታምናቸው ሰዎች ጋር መነጋገርም ይረዳል።",
+          "created_at": "2026-11-13T19:05:00+02:00",
+          "language": "am"
+        }
+      ]
+    },
+    {
+      "id": "post_038",
+      "title": "J'ai du mal à expliquer mon adresse au chauffeur quand je parle arabe. Vous faites comment ?",
+      "title_is_excerpt": true,
+      "selftext": "J'ai du mal à expliquer mon adresse au chauffeur quand je parle arabe. Vous faites comment ?",
+      "author": "Mariam",
+      "author_id": "user_fr_02",
+      "subreddit": null,
+      "flair_text": "transport",
+      "created_at": "2026-11-14T00:19:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "fr",
+      "comments": [
+        {
+          "id": "reply_038_01",
+          "author": "Aïcha",
+          "author_id": "user_fr_01",
+          "body": "Je montre le nom du quartier et un point de repère sur la carte.",
+          "created_at": "2026-11-14T03:01:00+02:00",
+          "language": "fr"
+        },
+        {
+          "id": "reply_038_02",
+          "author": "Amadou",
+          "author_id": "user_fr_07",
+          "body": "Garde aussi le nom de ta rue écrit en arabe sur ton téléphone, sans le publier ici.",
+          "created_at": "2026-11-14T06:44:00+02:00",
+          "language": "fr"
+        }
+      ]
+    },
+    {
+      "id": "post_039",
+      "title": "ኣብ ዕዳጋ ዋጋ ክሓትት ብዓረብኛ እንታይ ክብል?",
+      "title_is_excerpt": true,
+      "selftext": "ኣብ ዕዳጋ ዋጋ ክሓትት ብዓረብኛ እንታይ ክብል?",
+      "author": "ዳዊት",
+      "author_id": "user_ti_03",
+      "subreddit": null,
+      "flair_text": "shopping",
+      "created_at": "2026-11-14T08:15:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ti",
+      "comments": [
+        {
+          "id": "reply_039_01",
+          "author": "ሄለን",
+          "author_id": "user_ti_08",
+          "body": "« ده بكام؟ » ክትብል ትኽእል።",
+          "created_at": "2026-11-14T10:54:00+02:00",
+          "language": "ti"
+        },
+        {
+          "id": "reply_039_02",
+          "author": "ሳሙኤል",
+          "author_id": "user_ti_07",
+          "body": "ቁጽርታት እንተተማሂርካ ዕዳጋ ይቐለል።",
+          "created_at": "2026-11-14T14:09:00+02:00",
+          "language": "ti"
+        }
+      ]
+    },
+    {
+      "id": "post_040",
+      "title": "Gabadhaydu waxay baranaysaa akhriska Carabiga. Maxaan guriga kula samayn karaa?",
+      "title_is_excerpt": true,
+      "selftext": "Gabadhaydu waxay baranaysaa akhriska Carabiga. Maxaan guriga kula samayn karaa?",
+      "author": "Cabdi",
+      "author_id": "user_so_03",
+      "subreddit": null,
+      "flair_text": "education",
+      "created_at": "2026-11-14T16:58:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "so",
+      "comments": [
+        {
+          "id": "reply_040_01",
+          "author": "Ayaan",
+          "author_id": "user_so_01",
+          "body": "Maalin kasta wada akhriya sheeko gaaban oo fudud.",
+          "created_at": "2026-11-14T19:14:00+02:00",
+          "language": "so"
+        },
+        {
+          "id": "reply_040_02",
+          "author": "Yuusuf",
+          "author_id": "user_so_07",
+          "body": "Macallinkeeda weydii buugaag ku habboon heerkeeda.",
+          "created_at": "2026-11-14T22:39:00+02:00",
+          "language": "so"
+        }
+      ]
+    },
+    {
+      "id": "post_041",
+      "title": "ኣብ ካይሮ ሓድሽ እየ። ብሜትሮ ክኸይድ ከለኹ ኣንፈት ከመይ ክፈልጥ?",
+      "title_is_excerpt": true,
+      "selftext": "ኣብ ካይሮ ሓድሽ እየ። ብሜትሮ ክኸይድ ከለኹ ኣንፈት ከመይ ክፈልጥ?",
+      "author": "ሚኪኤል",
+      "author_id": "user_ti_04",
+      "subreddit": null,
+      "flair_text": "transport",
+      "created_at": "2026-11-15T01:03:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ti",
+      "comments": [
+        {
+          "id": "reply_041_01",
+          "author": "ሩት",
+          "author_id": "user_ti_05",
+          "body": "ስም ናይ መወዳእታ መደበር ናይቲ መስመር ርአ።",
+          "created_at": "2026-11-15T02:16:00+02:00",
+          "language": "ti"
+        },
+        {
+          "id": "reply_041_02",
+          "author": "ሳራ",
+          "author_id": "user_ti_02",
+          "body": "ንሰራሕተኛ መደበር ኣብ ካርታ እትኸዶ ቦታ ኣርእዮ።",
+          "created_at": "2026-11-15T06:10:00+02:00",
+          "language": "ti"
+        }
+      ]
+    },
+    {
+      "id": "post_042",
+      "title": "Ina da wasu tufafin yara masu kyau da ba mu amfani da su. Ina son bayar da su.",
+      "title_is_excerpt": true,
+      "selftext": "Ina da wasu tufafin yara masu kyau da ba mu amfani da su. Ina son bayar da su.",
+      "author": "Hauwa",
+      "author_id": "user_ha_03",
+      "subreddit": null,
+      "flair_text": "community",
+      "created_at": "2026-11-15T08:01:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ha",
+      "comments": [
+        {
+          "id": "reply_042_01",
+          "author": "Amina",
+          "author_id": "user_ha_01",
+          "body": "Ka tambayi ƙungiyar al'umma ko suna karɓar kayan gudummawa.",
+          "created_at": "2026-11-15T09:44:00+02:00",
+          "language": "ha"
+        },
+        {
+          "id": "reply_042_02",
+          "author": "Bello",
+          "author_id": "user_ha_02",
+          "body": "Ka tabbatar tufafin suna da tsabta kafin ka miƙa su.",
+          "created_at": "2026-11-15T14:21:00+02:00",
+          "language": "ha"
+        }
+      ]
+    },
+    {
+      "id": "post_043",
+      "title": "Mon fils apprend l'arabe à l'école et je voudrais l'aider à la maison. Des idées simples ?",
+      "title_is_excerpt": true,
+      "selftext": "Mon fils apprend l'arabe à l'école et je voudrais l'aider à la maison. Des idées simples ?",
+      "author": "Mariam",
+      "author_id": "user_fr_02",
+      "subreddit": null,
+      "flair_text": "education",
+      "created_at": "2026-11-15T17:03:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "fr",
+      "comments": [
+        {
+          "id": "reply_043_01",
+          "author": "Idriss",
+          "author_id": "user_fr_03",
+          "body": "Nous lisons ensemble les mots écrits sur les objets de la maison.",
+          "created_at": "2026-11-15T17:42:00+02:00",
+          "language": "fr"
+        },
+        {
+          "id": "reply_043_02",
+          "author": "Youssouf",
+          "author_id": "user_fr_05",
+          "body": "Demande aussi à son enseignant quels mots il travaille cette semaine.",
+          "created_at": "2026-11-15T22:55:00+02:00",
+          "language": "fr"
+        }
+      ]
+    },
+    {
+      "id": "post_044",
+      "title": "Har'a nyaata Masrii kosharii jedhamu yaaleera. Nyaata biraa maal naaf gorsitu?",
+      "title_is_excerpt": true,
+      "selftext": "Har'a nyaata Masrii kosharii jedhamu yaaleera. Nyaata biraa maal naaf gorsitu?",
+      "author": "Bontuu",
+      "author_id": "user_om_02",
+      "subreddit": null,
+      "flair_text": "food",
+      "created_at": "2026-11-16T00:21:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "om",
+      "comments": [
+        {
+          "id": "reply_044_01",
+          "author": "Falmataa",
+          "author_id": "user_om_06",
+          "body": "Ful yookaan taameya yaaluu dandeessa.",
+          "created_at": "2026-11-16T02:58:00+02:00",
+          "language": "om"
+        },
+        {
+          "id": "reply_044_02",
+          "author": "Lensa",
+          "author_id": "user_om_07",
+          "body": "Yoo nyaata tokkoof alarjii qabaatte, wantoota nyaata keessa jiran gaafadhu.",
+          "created_at": "2026-11-16T03:45:00+02:00",
+          "language": "om"
+        }
+      ]
+    },
+    {
+      "id": "post_045",
+      "title": "Je me sens un peu isolé depuis mon arrivée. Comment avez-vous commencé à vous faire des amis ?",
+      "title_is_excerpt": true,
+      "selftext": "Je me sens un peu isolé depuis mon arrivée. Comment avez-vous commencé à vous faire des amis ?",
+      "author": "Youssouf",
+      "author_id": "user_fr_05",
+      "subreddit": null,
+      "flair_text": "wellbeing",
+      "created_at": "2026-11-16T09:08:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "fr",
+      "comments": [
+        {
+          "id": "reply_045_01",
+          "author": "Amadou",
+          "author_id": "user_fr_07",
+          "body": "Les petites conversations régulières avec les voisins m'ont aidé.",
+          "created_at": "2026-11-16T10:13:00+02:00",
+          "language": "fr"
+        },
+        {
+          "id": "reply_045_02",
+          "author": "Idriss",
+          "author_id": "user_fr_03",
+          "body": "Un cours de langue ou une activité de groupe peut aussi créer des liens sans pression.",
+          "created_at": "2026-11-16T15:10:00+02:00",
+          "language": "fr"
+        }
+      ]
+    },
+    {
+      "id": "post_046",
+      "title": "Maƙwabcina ya ce min « رمضان كريم ». Wace amsa zan bayar?",
+      "title_is_excerpt": true,
+      "selftext": "Maƙwabcina ya ce min « رمضان كريم ». Wace amsa zan bayar?",
+      "author": "Fatima",
+      "author_id": "user_ha_07",
+      "subreddit": null,
+      "flair_text": "culture",
+      "created_at": "2026-11-16T16:13:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ha",
+      "comments": [
+        {
+          "id": "reply_046_01",
+          "author": "Amina",
+          "author_id": "user_ha_01",
+          "body": "Ana iya cewa « الله أكرم » ko kuma a yi masa godiya.",
+          "created_at": "2026-11-16T18:29:00+02:00",
+          "language": "ha"
+        },
+        {
+          "id": "reply_046_02",
+          "author": "Zainab",
+          "author_id": "user_ha_05",
+          "body": "Gaisuwa ce da ake amfani da ita a watan Ramadan.",
+          "created_at": "2026-11-16T21:15:00+02:00",
+          "language": "ha"
+        }
+      ]
+    },
+    {
+      "id": "post_047",
+      "title": "Comment expliquer en arabe à un médecin que j'ai besoin d'un interprète ?",
+      "title_is_excerpt": true,
+      "selftext": "Comment expliquer en arabe à un médecin que j'ai besoin d'un interprète ?",
+      "author": "Youssouf",
+      "author_id": "user_fr_05",
+      "subreddit": null,
+      "flair_text": "health",
+      "created_at": "2026-11-17T00:21:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "fr",
+      "comments": [
+        {
+          "id": "reply_047_01",
+          "author": "Aïcha",
+          "author_id": "user_fr_01",
+          "body": "Tu peux montrer cette phrase : « محتاج مترجم، من فضلك » si tu es un homme.",
+          "created_at": "2026-11-17T01:41:00+02:00",
+          "language": "fr"
+        },
+        {
+          "id": "reply_047_02",
+          "author": "Nadia",
+          "author_id": "user_fr_06",
+          "body": "Si tu es une femme, tu peux dire « محتاجة مترجم، من فضلك ».",
+          "created_at": "2026-11-17T05:52:00+02:00",
+          "language": "fr"
+        }
+      ]
+    },
+    {
+      "id": "post_048",
+      "title": "በጊዛ የምኖሩ ሰዎች አላችሁ? አረብኛ አብረን መለማመድ እፈልጋለሁ።",
+      "title_is_excerpt": true,
+      "selftext": "በጊዛ የምኖሩ ሰዎች አላችሁ? አረብኛ አብረን መለማመድ እፈልጋለሁ።",
+      "author": "ሀና",
+      "author_id": "user_am_01",
+      "subreddit": null,
+      "flair_text": "community",
+      "created_at": "2026-11-17T08:13:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "am",
+      "comments": [
+        {
+          "id": "reply_048_01",
+          "author": "ሩት",
+          "author_id": "user_am_06",
+          "body": "እዚህ የውይይት ቡድን ብንጀምር ጥሩ ነው።",
+          "created_at": "2026-11-17T09:12:00+02:00",
+          "language": "am"
+        },
+        {
+          "id": "reply_048_02",
+          "author": "ማርታ",
+          "author_id": "user_am_05",
+          "body": "በሕዝብ ቦታ መገናኘትም ይቻላል።",
+          "created_at": "2026-11-17T10:00:00+02:00",
+          "language": "am"
+        }
+      ]
+    },
+    {
+      "id": "post_049",
+      "title": "Sideen ugu daraa farta Carabiga kiiboodhka telefoonka?",
+      "title_is_excerpt": true,
+      "selftext": "Sideen ugu daraa farta Carabiga kiiboodhka telefoonka?",
+      "author": "Sahra",
+      "author_id": "user_so_06",
+      "subreddit": null,
+      "flair_text": "technology",
+      "created_at": "2026-11-17T16:31:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "so",
+      "comments": [
+        {
+          "id": "reply_049_01",
+          "author": "Cabdi",
+          "author_id": "user_so_03",
+          "body": "Ka raadi luqadaha qaybta dejinta kiiboodhka.",
+          "created_at": "2026-11-17T19:05:00+02:00",
+          "language": "so"
+        },
+        {
+          "id": "reply_049_02",
+          "author": "Nimco",
+          "author_id": "user_so_08",
+          "body": "Markaad ku darto, badhanka luqadda ayaad ku kala beddeli kartaa.",
+          "created_at": "2026-11-17T22:59:00+02:00",
+          "language": "so"
+        }
+      ]
+    },
+    {
+      "id": "post_050",
+      "title": "J'ai quelques livres pour enfants en français que nous n'utilisons plus. Une idée pour les partager…",
+      "title_is_excerpt": true,
+      "selftext": "J'ai quelques livres pour enfants en français que nous n'utilisons plus. Une idée pour les partager ?",
+      "author": "Idriss",
+      "author_id": "user_fr_03",
+      "subreddit": null,
+      "flair_text": "community",
+      "created_at": "2026-11-18T01:03:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "fr",
+      "comments": [
+        {
+          "id": "reply_050_01",
+          "author": "Nadia",
+          "author_id": "user_fr_06",
+          "body": "Tu peux demander à une association locale si elle accepte les dons.",
+          "created_at": "2026-11-18T03:40:00+02:00",
+          "language": "fr"
+        },
+        {
+          "id": "reply_050_02",
+          "author": "Samira",
+          "author_id": "user_fr_08",
+          "body": "Ou organiser un échange de livres dans un lieu public avec des familles intéressées.",
+          "created_at": "2026-11-18T05:29:00+02:00",
+          "language": "fr"
+        }
+      ]
+    },
+    {
+      "id": "post_051",
+      "title": "Waxaan aqaan tolidda dharka. Sideen xirfaddayda ugu qori karaa CV-ga?",
+      "title_is_excerpt": true,
+      "selftext": "Waxaan aqaan tolidda dharka. Sideen xirfaddayda ugu qori karaa CV-ga?",
+      "author": "Sahra",
+      "author_id": "user_so_06",
+      "subreddit": null,
+      "flair_text": "work",
+      "created_at": "2026-11-18T09:18:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "so",
+      "comments": [
+        {
+          "id": "reply_051_01",
+          "author": "Cabdi",
+          "author_id": "user_so_03",
+          "body": "Qor noocyada dharka aad toli karto iyo khibraddaada.",
+          "created_at": "2026-11-18T11:21:00+02:00",
+          "language": "so"
+        },
+        {
+          "id": "reply_051_02",
+          "author": "Fadumo",
+          "author_id": "user_so_04",
+          "body": "Hubi shuruudaha shaqada ee adiga ku khuseeya ka hor intaadan bilaabin.",
+          "created_at": "2026-11-18T12:56:00+02:00",
+          "language": "so"
+        }
+      ]
+    },
+    {
+      "id": "post_052",
+      "title": "Nawezaje kuandika Kiarabu kwenye simu yangu bila kubadilisha lugha nzima ya simu?",
+      "title_is_excerpt": true,
+      "selftext": "Nawezaje kuandika Kiarabu kwenye simu yangu bila kubadilisha lugha nzima ya simu?",
+      "author": "Rehema",
+      "author_id": "user_sw_05",
+      "subreddit": null,
+      "flair_text": "technology",
+      "created_at": "2026-11-18T16:36:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "sw",
+      "comments": [
+        {
+          "id": "reply_052_01",
+          "author": "Salma",
+          "author_id": "user_sw_07",
+          "body": "Ongeza Kiarabu kwenye mipangilio ya kibodi pekee.",
+          "created_at": "2026-11-18T18:54:00+02:00",
+          "language": "sw"
+        },
+        {
+          "id": "reply_052_02",
+          "author": "Hassan",
+          "author_id": "user_sw_04",
+          "body": "Unaweza kubadilisha lugha kwa kutumia kitufe cha dunia kwenye kibodi nyingi.",
+          "created_at": "2026-11-19T00:33:00+02:00",
+          "language": "sw"
+        }
+      ]
+    },
+    {
+      "id": "post_053",
+      "title": "Je voudrais préparer un CV en anglais mais je ne sais pas comment décrire mon expérience de…",
+      "title_is_excerpt": true,
+      "selftext": "Je voudrais préparer un CV en anglais mais je ne sais pas comment décrire mon expérience de couturière.",
+      "author": "Fatou",
+      "author_id": "user_fr_04",
+      "subreddit": null,
+      "flair_text": "work",
+      "created_at": "2026-11-19T01:29:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "fr",
+      "comments": [
+        {
+          "id": "reply_053_01",
+          "author": "Amadou",
+          "author_id": "user_fr_07",
+          "body": "Commence par tes compétences, les types de vêtements et les tâches que tu maîtrises.",
+          "created_at": "2026-11-19T04:21:00+02:00",
+          "language": "fr"
+        },
+        {
+          "id": "reply_053_02",
+          "author": "Samira",
+          "author_id": "user_fr_08",
+          "body": "Fais relire ton CV et vérifie les conditions applicables à ton droit de travailler.",
+          "created_at": "2026-11-19T08:15:00+02:00",
+          "language": "fr"
+        }
+      ]
+    },
+    {
+      "id": "post_054",
+      "title": "Je suis nouvelle à Maadi et j'aimerais rencontrer des personnes pour discuter en français et…",
+      "title_is_excerpt": true,
+      "selftext": "Je suis nouvelle à Maadi et j'aimerais rencontrer des personnes pour discuter en français et pratiquer l'arabe.",
+      "author": "Samira",
+      "author_id": "user_fr_08",
+      "subreddit": null,
+      "flair_text": "community",
+      "created_at": "2026-11-19T09:26:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "fr",
+      "comments": [
+        {
+          "id": "reply_054_01",
+          "author": "Amadou",
+          "author_id": "user_fr_07",
+          "body": "Un échange linguistique dans un lieu public serait une bonne idée.",
+          "created_at": "2026-11-19T12:14:00+02:00",
+          "language": "fr"
+        },
+        {
+          "id": "reply_054_02",
+          "author": "Mariam",
+          "author_id": "user_fr_02",
+          "body": "On pourrait proposer un créneau ici et voir qui est intéressé.",
+          "created_at": "2026-11-19T16:18:00+02:00",
+          "language": "fr"
+        }
+      ]
+    },
+    {
+      "id": "post_055",
+      "title": "Deriskaygu wuxuu igu yiri « أهلا وسهلا ». Maxaan ku jawaabaa?",
+      "title_is_excerpt": true,
+      "selftext": "Deriskaygu wuxuu igu yiri « أهلا وسهلا ». Maxaan ku jawaabaa?",
+      "author": "Nimco",
+      "author_id": "user_so_08",
+      "subreddit": null,
+      "flair_text": "culture",
+      "created_at": "2026-11-19T16:44:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "so",
+      "comments": [
+        {
+          "id": "reply_055_01",
+          "author": "Sahra",
+          "author_id": "user_so_06",
+          "body": "Waxaad oran kartaa « أهلا بيك » ama « شكراً ».",
+          "created_at": "2026-11-19T17:55:00+02:00",
+          "language": "so"
+        },
+        {
+          "id": "reply_055_02",
+          "author": "Cabdi",
+          "author_id": "user_so_03",
+          "body": "Waa salaam soo dhawayn ah, ha ka welwelin haddii jawaabtaadu kooban tahay.",
+          "created_at": "2026-11-19T22:27:00+02:00",
+          "language": "so"
+        }
+      ]
+    },
+    {
+      "id": "post_056",
+      "title": "ሻጩን ዋጋው ስንት ነው ለማለት በግብፅ አረብኛ ምን እላለሁ?",
+      "title_is_excerpt": true,
+      "selftext": "ሻጩን ዋጋው ስንት ነው ለማለት በግብፅ አረብኛ ምን እላለሁ?",
+      "author": "ሀና",
+      "author_id": "user_am_01",
+      "subreddit": null,
+      "flair_text": "shopping",
+      "created_at": "2026-11-20T00:44:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "am",
+      "comments": [
+        {
+          "id": "reply_056_01",
+          "author": "ዳዊት",
+          "author_id": "user_am_03",
+          "body": "« ده بكام؟ » ማለት ትችላለህ።",
+          "created_at": "2026-11-20T00:53:00+02:00",
+          "language": "am"
+        },
+        {
+          "id": "reply_056_02",
+          "author": "ሳራ",
+          "author_id": "user_am_02",
+          "body": "እኔም በገበያ ብዙ ጊዜ ይህን እጠቀማለሁ።",
+          "created_at": "2026-11-20T06:32:00+02:00",
+          "language": "am"
+        }
+      ]
+    },
+    {
+      "id": "post_057",
+      "title": "Ani hojii suphaa meeshaalee manaa nan beeka. CV koo keessatti akkamitti ibsa?",
+      "title_is_excerpt": true,
+      "selftext": "Ani hojii suphaa meeshaalee manaa nan beeka. CV koo keessatti akkamitti ibsa?",
+      "author": "Falmataa",
+      "author_id": "user_om_06",
+      "subreddit": null,
+      "flair_text": "work",
+      "created_at": "2026-11-20T09:21:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "om",
+      "comments": [
+        {
+          "id": "reply_057_01",
+          "author": "Jaalannee",
+          "author_id": "user_om_08",
+          "body": "Ogummaa kee fi hojiiwwan ati hojjechuu dandeessu tarreessi.",
+          "created_at": "2026-11-20T12:05:00+02:00",
+          "language": "om"
+        },
+        {
+          "id": "reply_057_02",
+          "author": "Tolaa",
+          "author_id": "user_om_04",
+          "body": "Hojii jalqabuu dura ulaagaalee seeraa si ilaallatan mirkaneeffadhu.",
+          "created_at": "2026-11-20T14:51:00+02:00",
+          "language": "om"
+        }
+      ]
+    },
+    {
+      "id": "post_058",
+      "title": "Na ga ɗakin haya amma ban fahimci abin da aka rubuta a kwangilar ba.",
+      "title_is_excerpt": true,
+      "selftext": "Na ga ɗakin haya amma ban fahimci abin da aka rubuta a kwangilar ba.",
+      "author": "Fatima",
+      "author_id": "user_ha_07",
+      "subreddit": null,
+      "flair_text": "housing",
+      "created_at": "2026-11-20T16:49:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ha",
+      "comments": [
+        {
+          "id": "reply_058_01",
+          "author": "Musa",
+          "author_id": "user_ha_04",
+          "body": "Kada ka sanya hannu har sai ka fahimci sharuɗɗan.",
+          "created_at": "2026-11-20T18:53:00+02:00",
+          "language": "ha"
+        },
+        {
+          "id": "reply_058_02",
+          "author": "Amina",
+          "author_id": "user_ha_01",
+          "body": "Nemi taimakon mutum mai aminci wanda ya iya karanta Larabci.",
+          "created_at": "2026-11-20T23:45:00+02:00",
+          "language": "ha"
+        }
+      ]
+    },
+    {
+      "id": "post_059",
+      "title": "Qof jooga Nasr City oo doonaya inaan ku wada tababaranno Carabiga ma jiraa?",
+      "title_is_excerpt": true,
+      "selftext": "Qof jooga Nasr City oo doonaya inaan ku wada tababaranno Carabiga ma jiraa?",
+      "author": "Maxamed",
+      "author_id": "user_so_05",
+      "subreddit": null,
+      "flair_text": "community",
+      "created_at": "2026-11-21T00:38:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "so",
+      "comments": [
+        {
+          "id": "reply_059_01",
+          "author": "Fadumo",
+          "author_id": "user_so_04",
+          "body": "Waxaan jeclaan lahaa inaan ku bilowno koox wada sheekaysi halkan ah.",
+          "created_at": "2026-11-21T03:09:00+02:00",
+          "language": "so"
+        },
+        {
+          "id": "reply_059_02",
+          "author": "Nimco",
+          "author_id": "user_so_08",
+          "body": "Waxaan soo jeedinayaa kulan kooxeed meel dadweyne ah.",
+          "created_at": "2026-11-21T08:23:00+02:00",
+          "language": "so"
+        }
+      ]
+    },
+    {
+      "id": "post_060",
+      "title": "Au marché, comment demander le prix d'un kilo de tomates en arabe égyptien ?",
+      "title_is_excerpt": true,
+      "selftext": "Au marché, comment demander le prix d'un kilo de tomates en arabe égyptien ?",
+      "author": "Samira",
+      "author_id": "user_fr_08",
+      "subreddit": null,
+      "flair_text": "shopping",
+      "created_at": "2026-11-21T08:00:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "fr",
+      "comments": [
+        {
+          "id": "reply_060_01",
+          "author": "Youssouf",
+          "author_id": "user_fr_05",
+          "body": "Tu peux dire « كيلو الطماطم بكام؟ ».",
+          "created_at": "2026-11-21T10:39:00+02:00",
+          "language": "fr"
+        },
+        {
+          "id": "reply_060_02",
+          "author": "Fatou",
+          "author_id": "user_fr_04",
+          "body": "Merci pour la question, je vais noter la phrase aussi.",
+          "created_at": "2026-11-21T15:12:00+02:00",
+          "language": "fr"
+        }
+      ]
+    },
+    {
+      "id": "post_061",
+      "title": "Mtoto wangu anapenda kuchora lakini bado hajui Kiarabu vizuri. Ninawezaje kumsaidia kujifunza?",
+      "title_is_excerpt": true,
+      "selftext": "Mtoto wangu anapenda kuchora lakini bado hajui Kiarabu vizuri. Ninawezaje kumsaidia kujifunza?",
+      "author": "Rehema",
+      "author_id": "user_sw_05",
+      "subreddit": null,
+      "flair_text": "education",
+      "created_at": "2026-11-21T16:40:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "sw",
+      "comments": [
+        {
+          "id": "reply_061_01",
+          "author": "Baraka",
+          "author_id": "user_sw_06",
+          "body": "Choreni vitu pamoja na muandike majina yake kwa Kiarabu.",
+          "created_at": "2026-11-21T17:51:00+02:00",
+          "language": "sw"
+        },
+        {
+          "id": "reply_061_02",
+          "author": "Salma",
+          "author_id": "user_sw_07",
+          "body": "Muulize mwalimu wake maneno anayojifunza darasani.",
+          "created_at": "2026-11-21T18:09:00+02:00",
+          "language": "sw"
+        }
+      ]
+    },
+    {
+      "id": "post_062",
+      "title": "Waxaan hayaa buugaag carruureed oo Soomaali ah. Ma samayn karnaa isdhaafsi buugaag?",
+      "title_is_excerpt": true,
+      "selftext": "Waxaan hayaa buugaag carruureed oo Soomaali ah. Ma samayn karnaa isdhaafsi buugaag?",
+      "author": "Nimco",
+      "author_id": "user_so_08",
+      "subreddit": null,
+      "flair_text": "community",
+      "created_at": "2026-11-22T00:52:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "so",
+      "comments": [
+        {
+          "id": "reply_062_01",
+          "author": "Yuusuf",
+          "author_id": "user_so_07",
+          "body": "Fikrad fiican! Anigana dhowr buug ayaan hayaa.",
+          "created_at": "2026-11-22T03:30:00+02:00",
+          "language": "so"
+        },
+        {
+          "id": "reply_062_02",
+          "author": "Hodan",
+          "author_id": "user_so_02",
+          "body": "Aan ku heshiinno goob dadweyne oo ku habboon qoysaska.",
+          "created_at": "2026-11-22T08:47:00+02:00",
+          "language": "so"
+        }
+      ]
+    },
+    {
+      "id": "post_063",
+      "title": "Mon téléphone affiche les menus en arabe depuis hier. Comment retrouver le français ?",
+      "title_is_excerpt": true,
+      "selftext": "Mon téléphone affiche les menus en arabe depuis hier. Comment retrouver le français ?",
+      "author": "Fatou",
+      "author_id": "user_fr_04",
+      "subreddit": null,
+      "flair_text": "technology",
+      "created_at": "2026-11-22T09:10:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "fr",
+      "comments": [
+        {
+          "id": "reply_063_01",
+          "author": "Idriss",
+          "author_id": "user_fr_03",
+          "body": "Cherche les paramètres de langue avec l'icône en forme d'engrenage.",
+          "created_at": "2026-11-22T10:56:00+02:00",
+          "language": "fr"
+        },
+        {
+          "id": "reply_063_02",
+          "author": "Amadou",
+          "author_id": "user_fr_07",
+          "body": "Si tu nous donnes le modèle de téléphone sans données personnelles, ce sera plus facile de t'aider.",
+          "created_at": "2026-11-22T13:48:00+02:00",
+          "language": "fr"
+        }
+      ]
+    },
+    {
+      "id": "post_064",
+      "title": "Maadi ayaan joogaa, metro-ga ayaan markii ugu horreysay raacayaa. Sideen u hubiyaa jihada saxda ah?",
+      "title_is_excerpt": true,
+      "selftext": "Maadi ayaan joogaa, metro-ga ayaan markii ugu horreysay raacayaa. Sideen u hubiyaa jihada saxda ah?",
+      "author": "Hodan",
+      "author_id": "user_so_02",
+      "subreddit": null,
+      "flair_text": "transport",
+      "created_at": "2026-11-22T16:30:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "so",
+      "comments": [
+        {
+          "id": "reply_064_01",
+          "author": "Nimco",
+          "author_id": "user_so_08",
+          "body": "Fiiri magaca saldhigga ugu dambeeya ee khadka.",
+          "created_at": "2026-11-22T18:01:00+02:00",
+          "language": "so"
+        },
+        {
+          "id": "reply_064_02",
+          "author": "Yuusuf",
+          "author_id": "user_so_07",
+          "body": "Haddii aad wareerto, tus shaqaalaha saldhigga meesha aad u socoto.",
+          "created_at": "2026-11-22T23:13:00+02:00",
+          "language": "so"
+        }
+      ]
+    },
+    {
+      "id": "post_065",
+      "title": "ጎረቤተይ « مساء الخير » ኢሉኒ። እንታይ ክምልስ?",
+      "title_is_excerpt": true,
+      "selftext": "ጎረቤተይ « مساء الخير » ኢሉኒ። እንታይ ክምልስ?",
+      "author": "ሩት",
+      "author_id": "user_ti_05",
+      "subreddit": null,
+      "flair_text": "culture",
+      "created_at": "2026-11-23T00:30:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ti",
+      "comments": [
+        {
+          "id": "reply_065_01",
+          "author": "ሄለን",
+          "author_id": "user_ti_08",
+          "body": "« مساء النور » ክትብል ትኽእል።",
+          "created_at": "2026-11-23T00:47:00+02:00",
+          "language": "ti"
+        },
+        {
+          "id": "reply_065_02",
+          "author": "ዳዊት",
+          "author_id": "user_ti_03",
+          "body": "ናይ ምሸት ሰላምታ እዩ።",
+          "created_at": "2026-11-23T05:11:00+02:00",
+          "language": "ti"
+        }
+      ]
+    },
+    {
+      "id": "post_066",
+      "title": "Ina kewar hira da Hausa. Akwai masu son mu riƙa tattaunawa a nan sau ɗaya a mako?",
+      "title_is_excerpt": true,
+      "selftext": "Ina kewar hira da Hausa. Akwai masu son mu riƙa tattaunawa a nan sau ɗaya a mako?",
+      "author": "Fatima",
+      "author_id": "user_ha_07",
+      "subreddit": null,
+      "flair_text": "community",
+      "created_at": "2026-11-23T08:04:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ha",
+      "comments": [
+        {
+          "id": "reply_066_01",
+          "author": "Musa",
+          "author_id": "user_ha_04",
+          "body": "Ina goyon bayan wannan ra'ayin. Mu fara da gabatar da kanmu ba tare da bayanan sirri ba.",
+          "created_at": "2026-11-23T09:20:00+02:00",
+          "language": "ha"
+        },
+        {
+          "id": "reply_066_02",
+          "author": "Bello",
+          "author_id": "user_ha_02",
+          "body": "Za mu iya zaɓar wani batu daban kowane mako.",
+          "created_at": "2026-11-23T12:15:00+02:00",
+          "language": "ha"
+        }
+      ]
+    },
+    {
+      "id": "post_067",
+      "title": "ቤት ለመከራየት ስሄድ ምን ምን መጠየቅ አለብኝ?",
+      "title_is_excerpt": true,
+      "selftext": "ቤት ለመከራየት ስሄድ ምን ምን መጠየቅ አለብኝ?",
+      "author": "ሩት",
+      "author_id": "user_am_06",
+      "subreddit": null,
+      "flair_text": "housing",
+      "created_at": "2026-11-23T16:58:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "am",
+      "comments": [
+        {
+          "id": "reply_067_01",
+          "author": "ዮናስ",
+          "author_id": "user_am_07",
+          "body": "የኪራይ ዋጋና የመብራት ክፍያ የተለያዩ መሆናቸውን ጠይቅ።",
+          "created_at": "2026-11-23T17:49:00+02:00",
+          "language": "am"
+        },
+        {
+          "id": "reply_067_02",
+          "author": "ሳራ",
+          "author_id": "user_am_02",
+          "body": "ውሉን ሳትረዳ አትፈርም፤ የምታምነውን ሰው አስነብብ።",
+          "created_at": "2026-11-23T20:56:00+02:00",
+          "language": "am"
+        }
+      ]
+    },
+    {
+      "id": "post_068",
+      "title": "ዕለታት ቆጸራይ እርስዕ ኣለኹ። እንታይ ትመኽሩኒ?",
+      "title_is_excerpt": true,
+      "selftext": "ዕለታት ቆጸራይ እርስዕ ኣለኹ። እንታይ ትመኽሩኒ?",
+      "author": "ሚኪኤል",
+      "author_id": "user_ti_04",
+      "subreddit": null,
+      "flair_text": "services",
+      "created_at": "2026-11-24T00:12:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ti",
+      "comments": [
+        {
+          "id": "reply_068_01",
+          "author": "ሳራ",
+          "author_id": "user_ti_02",
+          "body": "ኣብ ናይ ተሌፎን ዓውደ ኣዋርሕ መዝግቦም።",
+          "created_at": "2026-11-24T01:50:00+02:00",
+          "language": "ti"
+        },
+        {
+          "id": "reply_068_02",
+          "author": "ሄለን",
+          "author_id": "user_ti_08",
+          "body": "መልእኽቲ ናይ ቆጸራታትካ ኣብ ሓደ ቦታ ዓቅብ።",
+          "created_at": "2026-11-24T04:47:00+02:00",
+          "language": "ti"
+        }
+      ]
+    },
+    {
+      "id": "post_069",
+      "title": "Magaalada cusub mararka qaar cidlo ayaan ka dareemaa. Sidee baad saaxiibo cusub ku hesheen?",
+      "title_is_excerpt": true,
+      "selftext": "Magaalada cusub mararka qaar cidlo ayaan ka dareemaa. Sidee baad saaxiibo cusub ku hesheen?",
+      "author": "Fadumo",
+      "author_id": "user_so_04",
+      "subreddit": null,
+      "flair_text": "wellbeing",
+      "created_at": "2026-11-24T08:21:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "so",
+      "comments": [
+        {
+          "id": "reply_069_01",
+          "author": "Nimco",
+          "author_id": "user_so_08",
+          "body": "Kooxaha barashada luqadda ayaa iga caawiyay inaan dad barto.",
+          "created_at": "2026-11-24T10:13:00+02:00",
+          "language": "so"
+        },
+        {
+          "id": "reply_069_02",
+          "author": "Ayaan",
+          "author_id": "user_so_01",
+          "body": "La hadal qof aad ku kalsoon tahay, wax walbana hal maalin kuma hagaagaan.",
+          "created_at": "2026-11-24T11:15:00+02:00",
+          "language": "so"
+        }
+      ]
+    },
+    {
+      "id": "post_070",
+      "title": "በፊት የፀጉር አስተካካይ ሆኜ ሠርቻለሁ። ችሎታዬን በሲቪ ላይ እንዴት ልግለጽ?",
+      "title_is_excerpt": true,
+      "selftext": "በፊት የፀጉር አስተካካይ ሆኜ ሠርቻለሁ። ችሎታዬን በሲቪ ላይ እንዴት ልግለጽ?",
+      "author": "ሀና",
+      "author_id": "user_am_01",
+      "subreddit": null,
+      "flair_text": "work",
+      "created_at": "2026-11-24T16:51:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "am",
+      "comments": [
+        {
+          "id": "reply_070_01",
+          "author": "ሳራ",
+          "author_id": "user_am_02",
+          "body": "የሠራሃቸውን ሥራዎችና የምትችላቸውን ችሎታዎች ዘርዝር።",
+          "created_at": "2026-11-24T19:23:00+02:00",
+          "language": "am"
+        },
+        {
+          "id": "reply_070_02",
+          "author": "ማርታ",
+          "author_id": "user_am_05",
+          "body": "ሥራ ከመጀመርህ በፊት የሚመለከቱህን ሕጋዊ መስፈርቶች አረጋግጥ።",
+          "created_at": "2026-11-24T19:44:00+02:00",
+          "language": "am"
+        }
+      ]
+    },
+    {
+      "id": "post_071",
+      "title": "Habari zenu! Nikisikia watu wakisema « معلش » sijui kama wanaomba msamaha au la. Ina maana gani?",
+      "title_is_excerpt": true,
+      "selftext": "Habari zenu! Nikisikia watu wakisema « معلش » sijui kama wanaomba msamaha au la. Ina maana gani?",
+      "author": "Hawa",
+      "author_id": "user_sw_08",
+      "subreddit": null,
+      "flair_text": "language",
+      "created_at": "2026-11-25T00:55:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "sw",
+      "comments": [
+        {
+          "id": "reply_071_01",
+          "author": "Juma",
+          "author_id": "user_sw_02",
+          "body": "Mara nyingi ni kama pole au samahani, kutegemea muktadha.",
+          "created_at": "2026-11-25T01:22:00+02:00",
+          "language": "sw"
+        },
+        {
+          "id": "reply_071_02",
+          "author": "Rehema",
+          "author_id": "user_sw_05",
+          "body": "Wakati mwingine pia hutumiwa kumtuliza mtu.",
+          "created_at": "2026-11-25T06:02:00+02:00",
+          "language": "sw"
+        }
+      ]
+    },
+    {
+      "id": "post_072",
+      "title": "Guyyaa beellamaa dagachuu irraa of eeguuf mala akkamii fayyadamtuu?",
+      "title_is_excerpt": true,
+      "selftext": "Guyyaa beellamaa dagachuu irraa of eeguuf mala akkamii fayyadamtuu?",
+      "author": "Falmataa",
+      "author_id": "user_om_06",
+      "subreddit": null,
+      "flair_text": "services",
+      "created_at": "2026-11-25T08:30:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "om",
+      "comments": [
+        {
+          "id": "reply_072_01",
+          "author": "Hawwi",
+          "author_id": "user_om_05",
+          "body": "Kaalaandarii bilbilaa irratti galmeessi; yaadachiisa itti dabali.",
+          "created_at": "2026-11-25T09:50:00+02:00",
+          "language": "om"
+        },
+        {
+          "id": "reply_072_02",
+          "author": "Lensa",
+          "author_id": "user_om_07",
+          "body": "Ergaa beellamaa bakka tokko kaa'i.",
+          "created_at": "2026-11-25T10:15:00+02:00",
+          "language": "om"
+        }
+      ]
+    },
+    {
+      "id": "post_073",
+      "title": "Wayata ba ta da isasshen wuri. Yaya zan adana darussan Larabci na ba tare da cika ta ba?",
+      "title_is_excerpt": true,
+      "selftext": "Wayata ba ta da isasshen wuri. Yaya zan adana darussan Larabci na ba tare da cika ta ba?",
+      "author": "Sani",
+      "author_id": "user_ha_06",
+      "subreddit": null,
+      "flair_text": "technology",
+      "created_at": "2026-11-25T17:20:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ha",
+      "comments": [
+        {
+          "id": "reply_073_01",
+          "author": "Fatima",
+          "author_id": "user_ha_07",
+          "body": "Ka duba fayilolin da ba ka amfani da su kafin ka sauke wasu.",
+          "created_at": "2026-11-25T19:54:00+02:00",
+          "language": "ha"
+        },
+        {
+          "id": "reply_073_02",
+          "author": "Hauwa",
+          "author_id": "user_ha_03",
+          "body": "Ka ajiye rubutattun bayanai kaɗan maimakon manyan bidiyo idan hakan ya ishe ka.",
+          "created_at": "2026-11-25T23:44:00+02:00",
+          "language": "ha"
+        }
+      ]
+    },
+    {
+      "id": "post_074",
+      "title": "Quand mes voisins me disent « نورت », quelle réponse est naturelle ?",
+      "title_is_excerpt": true,
+      "selftext": "Quand mes voisins me disent « نورت », quelle réponse est naturelle ?",
+      "author": "Aïcha",
+      "author_id": "user_fr_01",
+      "subreddit": null,
+      "flair_text": "culture",
+      "created_at": "2026-11-26T00:04:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "fr",
+      "comments": [
+        {
+          "id": "reply_074_01",
+          "author": "Amadou",
+          "author_id": "user_fr_07",
+          "body": "Tu peux répondre « ده نورك » ou simplement les remercier.",
+          "created_at": "2026-11-26T02:54:00+02:00",
+          "language": "fr"
+        },
+        {
+          "id": "reply_074_02",
+          "author": "Idriss",
+          "author_id": "user_fr_03",
+          "body": "C'est une expression chaleureuse pour accueillir quelqu'un.",
+          "created_at": "2026-11-26T03:18:00+02:00",
+          "language": "fr"
+        }
+      ]
+    },
+    {
+      "id": "post_075",
+      "title": "Kaayirootti haaraa dha. Konkolaataa uummataa irraa bu'uuf Afaan Arabaan maal jechuu qaba?",
+      "title_is_excerpt": true,
+      "selftext": "Kaayirootti haaraa dha. Konkolaataa uummataa irraa bu'uuf Afaan Arabaan maal jechuu qaba?",
+      "author": "Hawwi",
+      "author_id": "user_om_05",
+      "subreddit": null,
+      "flair_text": "transport",
+      "created_at": "2026-11-26T09:22:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "om",
+      "comments": [
+        {
+          "id": "reply_075_01",
+          "author": "Caaltuu",
+          "author_id": "user_om_01",
+          "body": "« هنا لو سمحت » jechuu dandeessa.",
+          "created_at": "2026-11-26T11:37:00+02:00",
+          "language": "om"
+        },
+        {
+          "id": "reply_075_02",
+          "author": "Jaalannee",
+          "author_id": "user_om_08",
+          "body": "Bakka itti buutu dursee kaartaa irratti ilaali.",
+          "created_at": "2026-11-26T13:04:00+02:00",
+          "language": "om"
+        }
+      ]
+    },
+    {
+      "id": "post_076",
+      "title": "ኮሻሪ ፈለማ ግዜ በሊዐ። ካልእ መግቢ ግብጺ እንታይ ክፍትን?",
+      "title_is_excerpt": true,
+      "selftext": "ኮሻሪ ፈለማ ግዜ በሊዐ። ካልእ መግቢ ግብጺ እንታይ ክፍትን?",
+      "author": "ሳሙኤል",
+      "author_id": "user_ti_07",
+      "subreddit": null,
+      "flair_text": "food",
+      "created_at": "2026-11-26T16:54:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ti",
+      "comments": [
+        {
+          "id": "reply_076_01",
+          "author": "ዳዊት",
+          "author_id": "user_ti_03",
+          "body": "ፉል ወይ ጣዕሚያ ፈትን።",
+          "created_at": "2026-11-26T17:48:00+02:00",
+          "language": "ti"
+        },
+        {
+          "id": "reply_076_02",
+          "author": "ሰላም",
+          "author_id": "user_ti_01",
+          "body": "ኣለርጂ እንተለካ ቅድሚ ምብላዕካ ትሕዝቶ መግቢ ሕተት።",
+          "created_at": "2026-11-26T19:35:00+02:00",
+          "language": "ti"
+        }
+      ]
+    },
+    {
+      "id": "post_077",
+      "title": "Bilbila koo irratti Afaan Arabaan barreessuu barbaada. Afaan guutuu bilbilaa jijjiiruu qabaa?",
+      "title_is_excerpt": true,
+      "selftext": "Bilbila koo irratti Afaan Arabaan barreessuu barbaada. Afaan guutuu bilbilaa jijjiiruu qabaa?",
+      "author": "Lensa",
+      "author_id": "user_om_07",
+      "subreddit": null,
+      "flair_text": "technology",
+      "created_at": "2026-11-27T00:52:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "om",
+      "comments": [
+        {
+          "id": "reply_077_01",
+          "author": "Bontuu",
+          "author_id": "user_om_02",
+          "body": "Lakki, qindaa'ina kiiboordii keessatti Afaan Arabaa dabali.",
+          "created_at": "2026-11-27T01:29:00+02:00",
+          "language": "om"
+        },
+        {
+          "id": "reply_077_02",
+          "author": "Falmataa",
+          "author_id": "user_om_06",
+          "body": "Sana booda yeroo barreessitu afaanota gidduutti jijjiiruu dandeessa.",
+          "created_at": "2026-11-27T02:46:00+02:00",
+          "language": "om"
+        }
+      ]
+    },
+    {
+      "id": "post_078",
+      "title": "Ballamo dhowr ah ayaan leeyahay, taariikhahooda waan isku khaldaa. Sidee baad u kala habaysaan?",
+      "title_is_excerpt": true,
+      "selftext": "Ballamo dhowr ah ayaan leeyahay, taariikhahooda waan isku khaldaa. Sidee baad u kala habaysaan?",
+      "author": "Nimco",
+      "author_id": "user_so_08",
+      "subreddit": null,
+      "flair_text": "services",
+      "created_at": "2026-11-27T09:23:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "so",
+      "comments": [
+        {
+          "id": "reply_078_01",
+          "author": "Ayaan",
+          "author_id": "user_so_01",
+          "body": "Waxaan isticmaalaa jadwalka telefoonka iyo xusuusin.",
+          "created_at": "2026-11-27T09:45:00+02:00",
+          "language": "so"
+        },
+        {
+          "id": "reply_078_02",
+          "author": "Hodan",
+          "author_id": "user_so_02",
+          "body": "Farriimaha ballamaha ku kaydi meel keliya.",
+          "created_at": "2026-11-27T15:14:00+02:00",
+          "language": "so"
+        }
+      ]
+    },
+    {
+      "id": "post_079",
+      "title": "Jirani yangu aliniletea chai na akasema « اتفضل ». Nijibu nini?",
+      "title_is_excerpt": true,
+      "selftext": "Jirani yangu aliniletea chai na akasema « اتفضل ». Nijibu nini?",
+      "author": "Rehema",
+      "author_id": "user_sw_05",
+      "subreddit": null,
+      "flair_text": "culture",
+      "created_at": "2026-11-27T16:54:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "sw",
+      "comments": [
+        {
+          "id": "reply_079_01",
+          "author": "Amina",
+          "author_id": "user_sw_01",
+          "body": "Unaweza kusema « شكراً » unapopokea kitu.",
+          "created_at": "2026-11-27T18:37:00+02:00",
+          "language": "sw"
+        },
+        {
+          "id": "reply_079_02",
+          "author": "Juma",
+          "author_id": "user_sw_02",
+          "body": "Ni njia ya heshima ya kukukaribisha au kukupa kitu.",
+          "created_at": "2026-11-27T19:16:00+02:00",
+          "language": "sw"
+        }
+      ]
+    },
+    {
+      "id": "post_080",
+      "title": "ሰላም፣ ካይሮ አዲስ መጥቻለሁ። ሜትሮ ስጠቀም የምሄድበትን አቅጣጫ እንዴት ማወቅ እችላለሁ?",
+      "title_is_excerpt": true,
+      "selftext": "ሰላም፣ ካይሮ አዲስ መጥቻለሁ። ሜትሮ ስጠቀም የምሄድበትን አቅጣጫ እንዴት ማወቅ እችላለሁ?",
+      "author": "ሳራ",
+      "author_id": "user_am_02",
+      "subreddit": null,
+      "flair_text": "transport",
+      "created_at": "2026-11-28T00:56:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "am",
+      "comments": [
+        {
+          "id": "reply_080_01",
+          "author": "ማርታ",
+          "author_id": "user_am_05",
+          "body": "የመስመሩን የመጨረሻ ጣቢያ ስም ተመልከት።",
+          "created_at": "2026-11-28T02:22:00+02:00",
+          "language": "am"
+        },
+        {
+          "id": "reply_080_02",
+          "author": "ዮናስ",
+          "author_id": "user_am_07",
+          "body": "የምትሄድበትን ቦታ በካርታ አሳይተህ የጣቢያውን ሠራተኛ ጠይቅ።",
+          "created_at": "2026-11-28T02:56:00+02:00",
+          "language": "am"
+        }
+      ]
+    },
+    {
+      "id": "post_081",
+      "title": "ወደይ ዓረብኛ ምንባብ ይመሃር ኣሎ። ኣብ ገዛ ከመይ ክሕግዞ?",
+      "title_is_excerpt": true,
+      "selftext": "ወደይ ዓረብኛ ምንባብ ይመሃር ኣሎ። ኣብ ገዛ ከመይ ክሕግዞ?",
+      "author": "ሳራ",
+      "author_id": "user_ti_02",
+      "subreddit": null,
+      "flair_text": "education",
+      "created_at": "2026-11-28T09:14:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ti",
+      "comments": [
+        {
+          "id": "reply_081_01",
+          "author": "ዳዊት",
+          "author_id": "user_ti_03",
+          "body": "ቀሊል መጽሓፍ ህጻናት ብሓባር ኣንብቡ።",
+          "created_at": "2026-11-28T10:19:00+02:00",
+          "language": "ti"
+        },
+        {
+          "id": "reply_081_02",
+          "author": "ሩት",
+          "author_id": "user_ti_05",
+          "body": "ካብ መምህሩ ናይ ልምምድ ምኽሪ ሕተት።",
+          "created_at": "2026-11-28T11:09:00+02:00",
+          "language": "ti"
+        }
+      ]
+    },
+    {
+      "id": "post_082",
+      "title": "የቀጠሮ ቀናትን እየረሳሁ ነው። ምን ትመክራላችሁ?",
+      "title_is_excerpt": true,
+      "selftext": "የቀጠሮ ቀናትን እየረሳሁ ነው። ምን ትመክራላችሁ?",
+      "author": "ሰላም",
+      "author_id": "user_am_08",
+      "subreddit": null,
+      "flair_text": "services",
+      "created_at": "2026-11-28T17:20:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "am",
+      "comments": [
+        {
+          "id": "reply_082_01",
+          "author": "ሚኪያስ",
+          "author_id": "user_am_04",
+          "body": "በስልክህ የቀን መቁጠሪያ ላይ አስገባና ማስታወሻ አዘጋጅ።",
+          "created_at": "2026-11-28T18:29:00+02:00",
+          "language": "am"
+        },
+        {
+          "id": "reply_082_02",
+          "author": "ዮናስ",
+          "author_id": "user_am_07",
+          "body": "የቀጠሮውን መልእክት በተለየ ቦታ አስቀምጥ።",
+          "created_at": "2026-11-28T23:44:00+02:00",
+          "language": "am"
+        }
+      ]
+    },
+    {
+      "id": "post_083",
+      "title": "Akkam jirtu? Namoonni asitti « دلوقتي » yeroo jedhan nan dhaga'a. Hiikni isaa maali?",
+      "title_is_excerpt": true,
+      "selftext": "Akkam jirtu? Namoonni asitti « دلوقتي » yeroo jedhan nan dhaga'a. Hiikni isaa maali?",
+      "author": "Hawwi",
+      "author_id": "user_om_05",
+      "subreddit": null,
+      "flair_text": "language",
+      "created_at": "2026-11-29T00:57:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "om",
+      "comments": [
+        {
+          "id": "reply_083_01",
+          "author": "Jaalannee",
+          "author_id": "user_om_08",
+          "body": "Amma jechuu dha. Afaan Arabaa Masrii keessatti baay'ee itti fayyadamu.",
+          "created_at": "2026-11-29T01:19:00+02:00",
+          "language": "om"
+        },
+        {
+          "id": "reply_083_02",
+          "author": "Lensa",
+          "author_id": "user_om_07",
+          "body": "« بكرة » immoo boru jechuu dha. Jechoota lamaan waliin shaakali.",
+          "created_at": "2026-11-29T05:19:00+02:00",
+          "language": "om"
+        }
+      ]
+    },
+    {
+      "id": "post_084",
+      "title": "ቅድሚ ሕጂ ልብሲ ምስፋይ እሰርሕ ነይረ። ኣብ CV ከመይ ክጽሕፎ?",
+      "title_is_excerpt": true,
+      "selftext": "ቅድሚ ሕጂ ልብሲ ምስፋይ እሰርሕ ነይረ። ኣብ CV ከመይ ክጽሕፎ?",
+      "author": "ማርታ",
+      "author_id": "user_ti_06",
+      "subreddit": null,
+      "flair_text": "work",
+      "created_at": "2026-11-29T09:05:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ti",
+      "comments": [
+        {
+          "id": "reply_084_01",
+          "author": "ሩት",
+          "author_id": "user_ti_05",
+          "body": "እትፈልጦ ዓይነት ስራሕን ናይ ስራሕ ተመኩሮኻን ጽሓፍ።",
+          "created_at": "2026-11-29T10:22:00+02:00",
+          "language": "ti"
+        },
+        {
+          "id": "reply_084_02",
+          "author": "ዳዊት",
+          "author_id": "user_ti_03",
+          "body": "ቅድሚ ስራሕ ምጅማርካ ዝምልከተካ ሕጋዊ ቅድመ ኩነታት ኣረጋግጽ።",
+          "created_at": "2026-11-29T15:20:00+02:00",
+          "language": "ti"
+        }
+      ]
+    },
+    {
+      "id": "post_085",
+      "title": "ጎረቤቴ « صباح الخير » አለኝ። እንዴት ልመልስ?",
+      "title_is_excerpt": true,
+      "selftext": "ጎረቤቴ « صباح الخير » አለኝ። እንዴት ልመልስ?",
+      "author": "ሳራ",
+      "author_id": "user_am_02",
+      "subreddit": null,
+      "flair_text": "culture",
+      "created_at": "2026-11-29T17:10:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "am",
+      "comments": [
+        {
+          "id": "reply_085_01",
+          "author": "ማርታ",
+          "author_id": "user_am_05",
+          "body": "« صباح النور » ብለህ መመለስ ትችላለህ።",
+          "created_at": "2026-11-29T18:52:00+02:00",
+          "language": "am"
+        },
+        {
+          "id": "reply_085_02",
+          "author": "ሩት",
+          "author_id": "user_am_06",
+          "body": "ጠዋት ላይ የሚጠቀሙበት ሰላምታ ነው።",
+          "created_at": "2026-11-29T21:17:00+02:00",
+          "language": "am"
+        }
+      ]
+    },
+    {
+      "id": "post_086",
+      "title": "ከባስ ስወርድ ለሹፌሩ በአረብኛ ምን ልበል?",
+      "title_is_excerpt": true,
+      "selftext": "ከባስ ስወርድ ለሹፌሩ በአረብኛ ምን ልበል?",
+      "author": "ሩት",
+      "author_id": "user_am_06",
+      "subreddit": null,
+      "flair_text": "transport",
+      "created_at": "2026-11-30T00:12:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "am",
+      "comments": [
+        {
+          "id": "reply_086_01",
+          "author": "ሚኪያስ",
+          "author_id": "user_am_04",
+          "body": "« هنا لو سمحت » ማለት ትችላለህ።",
+          "created_at": "2026-11-30T02:06:00+02:00",
+          "language": "am"
+        },
+        {
+          "id": "reply_086_02",
+          "author": "ሳራ",
+          "author_id": "user_am_02",
+          "body": "ቦታው እንደደረሳችሁ በትህትና ንገረው።",
+          "created_at": "2026-11-30T02:54:00+02:00",
+          "language": "am"
+        }
+      ]
+    },
+    {
+      "id": "post_087",
+      "title": "Nina miadi kliniki lakini naogopa kutokuelewa maswali ya daktari. Nifanye nini?",
+      "title_is_excerpt": true,
+      "selftext": "Nina miadi kliniki lakini naogopa kutokuelewa maswali ya daktari. Nifanye nini?",
+      "author": "Amina",
+      "author_id": "user_sw_01",
+      "subreddit": null,
+      "flair_text": "health",
+      "created_at": "2026-11-30T08:10:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "sw",
+      "comments": [
+        {
+          "id": "reply_087_01",
+          "author": "Juma",
+          "author_id": "user_sw_02",
+          "body": "Uliza mapema kama mkalimani anapatikana.",
+          "created_at": "2026-11-30T10:17:00+02:00",
+          "language": "sw"
+        },
+        {
+          "id": "reply_087_02",
+          "author": "Neema",
+          "author_id": "user_sw_03",
+          "body": "Andika maswali yako na taarifa unazotaka kumpa daktari kabla ya miadi.",
+          "created_at": "2026-11-30T15:45:00+02:00",
+          "language": "sw"
+        }
+      ]
+    },
+    {
+      "id": "post_088",
+      "title": "Sideen suuqa uga weydiiyaa qiimaha nus kiilo oo bariis ah?",
+      "title_is_excerpt": true,
+      "selftext": "Sideen suuqa uga weydiiyaa qiimaha nus kiilo oo bariis ah?",
+      "author": "Yuusuf",
+      "author_id": "user_so_07",
+      "subreddit": null,
+      "flair_text": "shopping",
+      "created_at": "2026-11-30T17:08:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "so",
+      "comments": [
+        {
+          "id": "reply_088_01",
+          "author": "Fadumo",
+          "author_id": "user_so_04",
+          "body": "Waxaad dhihi kartaa « نص كيلو رز بكام؟ ».",
+          "created_at": "2026-11-30T20:08:00+02:00",
+          "language": "so"
+        },
+        {
+          "id": "reply_088_02",
+          "author": "Sahra",
+          "author_id": "user_so_06",
+          "body": "Lambarada Carabiga Masar haddii aad barato, way kuu fududaanaysaa.",
+          "created_at": "2026-11-30T23:42:00+02:00",
+          "language": "so"
+        }
+      ]
+    },
+    {
+      "id": "post_089",
+      "title": "Niko Giza na sijazoea metro. Nitajuaje kituo ninachopaswa kushuka?",
+      "title_is_excerpt": true,
+      "selftext": "Niko Giza na sijazoea metro. Nitajuaje kituo ninachopaswa kushuka?",
+      "author": "Rehema",
+      "author_id": "user_sw_05",
+      "subreddit": null,
+      "flair_text": "transport",
+      "created_at": "2026-12-01T01:09:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "sw",
+      "comments": [
+        {
+          "id": "reply_089_01",
+          "author": "Juma",
+          "author_id": "user_sw_02",
+          "body": "Angalia ramani ya vituo kabla ya kuingia na hesabu vituo vilivyobaki.",
+          "created_at": "2026-12-01T02:09:00+02:00",
+          "language": "sw"
+        },
+        {
+          "id": "reply_089_02",
+          "author": "Amina",
+          "author_id": "user_sw_01",
+          "body": "Unaweza kumwonyesha mfanyakazi wa kituo jina la mahali unakoenda.",
+          "created_at": "2026-12-01T04:10:00+02:00",
+          "language": "sw"
+        }
+      ]
+    },
+    {
+      "id": "post_090",
+      "title": "በግብፅ የዕለት ተዕለት አረብኛ ለመማር በምን ልጀምር?",
+      "title_is_excerpt": true,
+      "selftext": "በግብፅ የዕለት ተዕለት አረብኛ ለመማር በምን ልጀምር?",
+      "author": "ሚኪያስ",
+      "author_id": "user_am_04",
+      "subreddit": null,
+      "flair_text": "language",
+      "created_at": "2026-12-01T08:19:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "am",
+      "comments": [
+        {
+          "id": "reply_090_01",
+          "author": "ሰላም",
+          "author_id": "user_am_08",
+          "body": "በሰላምታና በገበያ በምትጠቀምባቸው ቃላት ጀምር።",
+          "created_at": "2026-12-01T09:26:00+02:00",
+          "language": "am"
+        },
+        {
+          "id": "reply_090_02",
+          "author": "ሩት",
+          "author_id": "user_am_06",
+          "body": "በየቀኑ ጥቂት አዳዲስ ቃላትን በንግግር ሞክር።",
+          "created_at": "2026-12-01T11:34:00+02:00",
+          "language": "am"
+        }
+      ]
+    },
+    {
+      "id": "post_091",
+      "title": "በግብፅ ያለውን ፉል ሞክሬዋለሁ፣ ወድጄዋለሁ! ሌላ ምን ዓይነት ምግብ ልሞክር?",
+      "title_is_excerpt": true,
+      "selftext": "በግብፅ ያለውን ፉል ሞክሬዋለሁ፣ ወድጄዋለሁ! ሌላ ምን ዓይነት ምግብ ልሞክር?",
+      "author": "ዮናስ",
+      "author_id": "user_am_07",
+      "subreddit": null,
+      "flair_text": "food",
+      "created_at": "2026-12-01T16:19:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "am",
+      "comments": [
+        {
+          "id": "reply_091_01",
+          "author": "ዳዊት",
+          "author_id": "user_am_03",
+          "body": "ኮሻሪ መሞከር ትችላለህ።",
+          "created_at": "2026-12-01T16:50:00+02:00",
+          "language": "am"
+        },
+        {
+          "id": "reply_091_02",
+          "author": "ማርታ",
+          "author_id": "user_am_05",
+          "body": "የምግቡን ንጥረ ነገሮች በመጀመሪያ ጠይቅ፣ በተለይ አለርጂ ካለብህ።",
+          "created_at": "2026-12-01T17:36:00+02:00",
+          "language": "am"
+        }
+      ]
+    },
+    {
+      "id": "post_092",
+      "title": "Har'a ofuma kootiin gabaa dhaqee Afaan Arabaan waan bitadhe. Baay'ee gammadeera!",
+      "title_is_excerpt": true,
+      "selftext": "Har'a ofuma kootiin gabaa dhaqee Afaan Arabaan waan bitadhe. Baay'ee gammadeera!",
+      "author": "Hawwi",
+      "author_id": "user_om_05",
+      "subreddit": null,
+      "flair_text": "wellbeing",
+      "created_at": "2026-12-02T00:48:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "om",
+      "comments": [
+        {
+          "id": "reply_092_01",
+          "author": "Jaalannee",
+          "author_id": "user_om_08",
+          "body": "Baay'ee gaarii dha! Shaakala guyyaa guyyaa itti fufi.",
+          "created_at": "2026-12-02T01:54:00+02:00",
+          "language": "om"
+        },
+        {
+          "id": "reply_092_02",
+          "author": "Lensa",
+          "author_id": "user_om_07",
+          "body": "Jechoota har'a fayyadamte barreessi, boru irra deebi'i.",
+          "created_at": "2026-12-02T03:16:00+02:00",
+          "language": "om"
+        }
+      ]
+    },
+    {
+      "id": "post_093",
+      "title": "Ina son zuwa wani wuri a Alkahira amma ban iya faɗin sunan tashar metro da Larabci ba. Me zan yi?",
+      "title_is_excerpt": true,
+      "selftext": "Ina son zuwa wani wuri a Alkahira amma ban iya faɗin sunan tashar metro da Larabci ba. Me zan yi?",
+      "author": "Ibrahim",
+      "author_id": "user_ha_08",
+      "subreddit": null,
+      "flair_text": "transport",
+      "created_at": "2026-12-02T08:18:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ha",
+      "comments": [
+        {
+          "id": "reply_093_01",
+          "author": "Zainab",
+          "author_id": "user_ha_05",
+          "body": "Ka nuna sunan tashar a taswirar wayarka ga ma'aikacin tashar.",
+          "created_at": "2026-12-02T10:29:00+02:00",
+          "language": "ha"
+        },
+        {
+          "id": "reply_093_02",
+          "author": "Sani",
+          "author_id": "user_ha_06",
+          "body": "Ka rubuta sunan wurin da Larabci tun kafin ka fita.",
+          "created_at": "2026-12-02T11:05:00+02:00",
+          "language": "ha"
+        }
+      ]
+    },
+    {
+      "id": "post_094",
+      "title": "Je visite mon premier appartement à louer ici. Quelles questions dois-je poser ?",
+      "title_is_excerpt": true,
+      "selftext": "Je visite mon premier appartement à louer ici. Quelles questions dois-je poser ?",
+      "author": "Fatou",
+      "author_id": "user_fr_04",
+      "subreddit": null,
+      "flair_text": "housing",
+      "created_at": "2026-12-02T16:45:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "fr",
+      "comments": [
+        {
+          "id": "reply_094_01",
+          "author": "Samira",
+          "author_id": "user_fr_08",
+          "body": "Demande ce qui est inclus dans le loyer et si les charges sont séparées.",
+          "created_at": "2026-12-02T18:28:00+02:00",
+          "language": "fr"
+        },
+        {
+          "id": "reply_094_02",
+          "author": "Aïcha",
+          "author_id": "user_fr_01",
+          "body": "Lis le contrat avec une personne de confiance qui comprend la langue avant de signer.",
+          "created_at": "2026-12-02T18:56:00+02:00",
+          "language": "fr"
+        }
+      ]
+    },
+    {
+      "id": "post_095",
+      "title": "Bonjour tout le monde ! Je viens d'arriver au Caire. Quand je prends le métro, comment savoir dans…",
+      "title_is_excerpt": true,
+      "selftext": "Bonjour tout le monde ! Je viens d'arriver au Caire. Quand je prends le métro, comment savoir dans quelle direction aller ?",
+      "author": "Nadia",
+      "author_id": "user_fr_06",
+      "subreddit": null,
+      "flair_text": "transport",
+      "created_at": "2026-12-03T00:43:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "fr",
+      "comments": [
+        {
+          "id": "reply_095_01",
+          "author": "Amadou",
+          "author_id": "user_fr_07",
+          "body": "Regarde le nom du dernier arrêt de la ligne, c'est généralement ce qui indique le sens.",
+          "created_at": "2026-12-03T01:15:00+02:00",
+          "language": "fr"
+        },
+        {
+          "id": "reply_095_02",
+          "author": "Mariam",
+          "author_id": "user_fr_02",
+          "body": "Tu peux aussi demander à un agent de la station en montrant ta destination.",
+          "created_at": "2026-12-03T06:39:00+02:00",
+          "language": "fr"
+        }
+      ]
+    },
+    {
+      "id": "post_096",
+      "title": "Aujourd'hui un vendeur m'a dit « اتفضل ». Je n'ai pas compris sur le moment. Ça veut dire quoi ?",
+      "title_is_excerpt": true,
+      "selftext": "Aujourd'hui un vendeur m'a dit « اتفضل ». Je n'ai pas compris sur le moment. Ça veut dire quoi ?",
+      "author": "Samira",
+      "author_id": "user_fr_08",
+      "subreddit": null,
+      "flair_text": "language",
+      "created_at": "2026-12-03T09:03:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "fr",
+      "comments": [
+        {
+          "id": "reply_096_01",
+          "author": "Nadia",
+          "author_id": "user_fr_06",
+          "body": "C'est une invitation polie, un peu comme « allez-y » ou « prenez » selon la situation.",
+          "created_at": "2026-12-03T10:59:00+02:00",
+          "language": "fr"
+        },
+        {
+          "id": "reply_096_02",
+          "author": "Mariam",
+          "author_id": "user_fr_02",
+          "body": "Je l'entends souvent quand on me tend quelque chose au marché !",
+          "created_at": "2026-12-03T16:25:00+02:00",
+          "language": "fr"
+        }
+      ]
+    },
+    {
+      "id": "post_097",
+      "title": "Natafuta nyumba ya kupanga. Ni mambo gani nisiyosahau kuuliza?",
+      "title_is_excerpt": true,
+      "selftext": "Natafuta nyumba ya kupanga. Ni mambo gani nisiyosahau kuuliza?",
+      "author": "Salma",
+      "author_id": "user_sw_07",
+      "subreddit": null,
+      "flair_text": "housing",
+      "created_at": "2026-12-03T17:11:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "sw",
+      "comments": [
+        {
+          "id": "reply_097_01",
+          "author": "Amina",
+          "author_id": "user_sw_01",
+          "body": "Uliza kodi, amana na kama bili zimejumuishwa.",
+          "created_at": "2026-12-03T19:22:00+02:00",
+          "language": "sw"
+        },
+        {
+          "id": "reply_097_02",
+          "author": "Hassan",
+          "author_id": "user_sw_04",
+          "body": "Soma mkataba na mtu unayemwamini kabla ya kusaini.",
+          "created_at": "2026-12-03T19:47:00+02:00",
+          "language": "sw"
+        }
+      ]
+    },
+    {
+      "id": "post_098",
+      "title": "Assalamu alaikum! Na kan ji ana cewa « بكرة » a Masar. Yau ake nufi ko gobe?",
+      "title_is_excerpt": true,
+      "selftext": "Assalamu alaikum! Na kan ji ana cewa « بكرة » a Masar. Yau ake nufi ko gobe?",
+      "author": "Bello",
+      "author_id": "user_ha_02",
+      "subreddit": null,
+      "flair_text": "language",
+      "created_at": "2026-12-04T01:08:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "ha",
+      "comments": [
+        {
+          "id": "reply_098_01",
+          "author": "Ibrahim",
+          "author_id": "user_ha_08",
+          "body": "Gobe ake nufi. « النهارده » kuma yana nufin yau.",
+          "created_at": "2026-12-04T01:41:00+02:00",
+          "language": "ha"
+        },
+        {
+          "id": "reply_098_02",
+          "author": "Hauwa",
+          "author_id": "user_ha_03",
+          "body": "Ni ma na rikice da waɗannan kalmomin lokacin da na fara koyon Larabci.",
+          "created_at": "2026-12-04T05:23:00+02:00",
+          "language": "ha"
+        }
+      ]
+    },
+    {
+      "id": "post_099",
+      "title": "ለልጆች የሚሆኑ የአማርኛ መጽሐፍት የምንለዋወጥበት ቡድን ብናቋቁም እንዴት ይሆናል?",
+      "title_is_excerpt": true,
+      "selftext": "ለልጆች የሚሆኑ የአማርኛ መጽሐፍት የምንለዋወጥበት ቡድን ብናቋቁም እንዴት ይሆናል?",
+      "author": "ሚኪያስ",
+      "author_id": "user_am_04",
+      "subreddit": null,
+      "flair_text": "community",
+      "created_at": "2026-12-04T09:22:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "am",
+      "comments": [
+        {
+          "id": "reply_099_01",
+          "author": "ሀና",
+          "author_id": "user_am_01",
+          "body": "ጥሩ ሐሳብ ነው፣ እኔም ጥቂት መጽሐፍት አሉኝ።",
+          "created_at": "2026-12-04T11:44:00+02:00",
+          "language": "am"
+        },
+        {
+          "id": "reply_099_02",
+          "author": "ዳዊት",
+          "author_id": "user_am_03",
+          "body": "በወላጆች ስምምነት በሕዝብ ቦታ መለዋወጥ እንችላለን።",
+          "created_at": "2026-12-04T13:27:00+02:00",
+          "language": "am"
+        }
+      ]
+    },
+    {
+      "id": "post_100",
+      "title": "Ollaan koo ganama « صباح الخير » naan jedhe. Maal jedheen deebisa?",
+      "title_is_excerpt": true,
+      "selftext": "Ollaan koo ganama « صباح الخير » naan jedhe. Maal jedheen deebisa?",
+      "author": "Bontuu",
+      "author_id": "user_om_02",
+      "subreddit": null,
+      "flair_text": "culture",
+      "created_at": "2026-12-04T17:18:00+02:00",
+      "score": null,
+      "num_comments": 2,
+      "language": "om",
+      "comments": [
+        {
+          "id": "reply_100_01",
+          "author": "Falmataa",
+          "author_id": "user_om_06",
+          "body": "« صباح النور » jechuu dandeessa.",
+          "created_at": "2026-12-04T19:19:00+02:00",
+          "language": "om"
+        },
+        {
+          "id": "reply_100_02",
+          "author": "Lensa",
+          "author_id": "user_om_07",
+          "body": "Kun nagaa gaafachuu ganamaa ti.",
+          "created_at": "2026-12-04T20:21:00+02:00",
+          "language": "om"
+        }
+      ]
+    }
+  ]
+}
