@@ -658,6 +658,10 @@ test('[Mocked] Saleem AI Agent personalizes by user name/progress, runs live sea
     assert.match(appJs, /function createAgentThinkingCard\(/);
     assert.match(appJs, /function buildAgentUserContext\(/);
     assert.match(appJs, /function formatAgentMarkdown\(/);
+    assert.match(appJs, /function streamAssistantBody\(/);
+    assert.match(appJs, /agent-think-pill/);
+    assert.match(appJs, /wa-ticks/);
+    assert.match(appJs, /chat-turn active-turn/);
     assert.match(appJs, /سليم بيفكرلك/);
     assert.match(appJs, /Saleem Agent is thinking/);
 });

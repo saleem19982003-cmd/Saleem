@@ -2926,6 +2926,8 @@ document.addEventListener('DOMContentLoaded', () => {
             chatHistory.innerHTML = '';
             saved.forEach((msg, idx) => appendMessageUI(msg.sender, msg.text, false, {
                 ...(msg.meta || { sources: msg.sources || [] }),
+                time: msg.time || msg.meta?.time,
+                isRead: true,
                 showFollowUps: idx === saved.length - 1,
             }));
         } else if (chatHistory) {
@@ -2960,6 +2962,122 @@ document.addEventListener('DOMContentLoaded', () => {
         return chips.length ? `<div class="agent-steps-bar">${chips.join('')}</div>` : '';
     }
 
+    const AGENT_THINK_PILL_LABELS = Object.freeze({
+        en: {
+            stages: ['Thinking', 'Searching', 'Typing'],
+            typingHeader: 'typing...',
+            thoughtFor: (s) => `Thought for ${s}s`,
+            thoughtDone: 'Thought process',
+        },
+        ar: {
+            stages: ['بيفكر', 'بيبحث', 'بيكتب'],
+            typingHeader: 'بيكتب الآن...',
+            thoughtFor: (s) => `فكّر لمدة ${s} ث`,
+            thoughtDone: 'خطوات التفكير',
+        },
+        fr: {
+            stages: ['Réfléchit', 'Recherche', 'Écrit'],
+            typingHeader: 'écrit...',
+            thoughtFor: (s) => `Réfléchi ${s}s`,
+            thoughtDone: 'Raisonnement',
+        },
+        am: {
+            stages: ['እያሰበ ነው', 'እየፈለገ ነው', 'እየጻፈ ነው'],
+            typingHeader: 'እየጻፈ ነው...',
+            thoughtFor: (s) => `ለ${s} ሰከንድ አሰበ`,
+            thoughtDone: 'የአስተሳሰብ ሂደት',
+        },
+        so: {
+            stages: ['Fakaraya', 'Raadinaya', 'Qoraya'],
+            typingHeader: 'qoraya...',
+            thoughtFor: (s) => `Ka fikiray ${s} ilb`,
+            thoughtDone: 'Habka fikirka',
+        },
+        ti: {
+            stages: ['ይሓስብ ኣሎ', 'ይደሊ ኣሎ', 'ይጽሕፍ ኣሎ'],
+            typingHeader: 'ይጽሕፍ ኣሎ...',
+            thoughtFor: (s) => `ን${s} ካልኢት ሓሰበ`,
+            thoughtDone: 'መስርሕ ሓሳብ',
+        },
+        sw: {
+            stages: ['Anafikiria', 'Anatafuta', 'Anaandika'],
+            typingHeader: 'anaandika...',
+            thoughtFor: (s) => `Alifikiria ${s}s`,
+            thoughtDone: 'Hatua za fikra',
+        },
+        ha: {
+            stages: ['Yana tunani', 'Yana bincike', 'Yana rubutu'],
+            typingHeader: 'yana rubutu...',
+            thoughtFor: (s) => `Ya yi tunani ${s}s`,
+            thoughtDone: 'Matakan tunani',
+        },
+        om: {
+            stages: ['Yaadaa jira', 'Barbaadaa jira', 'Barreessaa jira'],
+            typingHeader: 'barreessaa jira...',
+            thoughtFor: (s) => `Sakondii ${s} yaade`,
+            thoughtDone: 'Adeemsa yaadaa',
+        },
+    });
+
+    function getThinkLabels(langCode) {
+        return AGENT_THINK_PILL_LABELS[langCode] || AGENT_THINK_PILL_LABELS.en;
+    }
+
+    function formatChatTime(isoString) {
+        try {
+            const d = isoString ? new Date(isoString) : new Date();
+            if (Number.isNaN(d.getTime())) return '';
+            return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        } catch {
+            return '';
+        }
+    }
+
+    function setAgentHeaderLiveStatus(statusText = '', isLive = false) {
+        if (!agentHeaderSubtitle) return;
+        if (isLive && statusText) {
+            agentHeaderSubtitle.textContent = statusText;
+            agentHeaderSubtitle.classList.add('is-live-typing');
+        } else {
+            agentHeaderSubtitle.classList.remove('is-live-typing');
+            refreshSaleemAgentHeader();
+        }
+    }
+
+    function streamAssistantBody(bodyEl, fullText, onDone) {
+        const prefersReduced = typeof window !== 'undefined'
+            && typeof window.matchMedia === 'function'
+            && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!bodyEl || prefersReduced || fullText.length < 18) {
+            if (bodyEl) bodyEl.innerHTML = formatAgentMarkdown(fullText);
+            onDone?.();
+            return;
+        }
+
+        const tokens = fullText.split(/(\s+)/);
+        const stepSize = tokens.length > 140 ? 5 : (tokens.length > 70 ? 3 : 2);
+        let idx = 0;
+
+        const tick = () => {
+            idx = Math.min(tokens.length, idx + stepSize);
+            const partial = tokens.slice(0, idx).join('');
+            const isComplete = idx >= tokens.length;
+            bodyEl.innerHTML = formatAgentMarkdown(partial) + (isComplete ? '' : '<span class="typing-caret" aria-hidden="true"></span>');
+            if (chatHistory) {
+                const distanceFromBottom = chatHistory.scrollHeight - chatHistory.scrollTop - chatHistory.clientHeight;
+                if (distanceFromBottom < 180) {
+                    chatHistory.scrollTop = chatHistory.scrollHeight;
+                }
+            }
+            if (isComplete) {
+                onDone?.();
+            } else {
+                window.setTimeout(tick, 24);
+            }
+        };
+        tick();
+    }
+
     function appendMessageUI(sender, text, shouldSave = true, meta = {}) {
         if (!chatHistory) return null;
         // Remove stale follow-up rows from earlier messages when a new message arrives
@@ -2978,7 +3096,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const language = meta?.activeLanguage || getSelectedLanguage();
         const copy = getAgentCopy(language);
+        const thinkLabels = getThinkLabels(language);
         const libraryLabel = chatStatusText?.[language]?.[0] || 'From the Saleem library';
+        const msgTime = formatChatTime(meta?.time);
 
         let provenanceBadge = '';
         if (sender === 'assistant') {
@@ -2990,13 +3110,30 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const stepsHtml = sender === 'assistant' ? renderAgentStepsHtml(meta?.agentSteps, language) : '';
+        const hasThinkInfo = sender === 'assistant' && (meta?.thoughtSeconds || stepsHtml || provenanceBadge);
+        const thinkSummaryLabel = meta?.thoughtSeconds
+            ? thinkLabels.thoughtFor(meta.thoughtSeconds)
+            : thinkLabels.thoughtDone;
+        const thinkToggleHtml = hasThinkInfo
+            ? `<div class="agent-think-wrap">
+                    <button type="button" class="agent-think-pill" aria-expanded="false">
+                        <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                        <span>${escapeHtml(thinkSummaryLabel)}</span>
+                        <i class="fa-solid fa-chevron-down think-chevron" aria-hidden="true"></i>
+                    </button>
+                    <div class="agent-think-details" hidden>
+                        ${stepsHtml}
+                        ${provenanceBadge ? `<div style="margin-top:${stepsHtml ? '6px' : '0'};">${provenanceBadge}</div>` : ''}
+                    </div>
+               </div>`
+            : '';
 
         const officialSourcesHtml = sender === 'assistant' && safeSources.length > 0
-            ? safeSources.map(s => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:rgba(15,118,110,0.12);color:#0f766e;text-decoration:none;font-weight:600;"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(s.name || s.url)}</a>`).join('')
+            ? safeSources.map(s => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:var(--color-primary-soft,#e2f3ef);color:var(--color-primary-dark,#09645f);text-decoration:none;font-weight:600;"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(s.name || s.url)}</a>`).join('')
             : '';
 
         const webSourcesHtml = sender === 'assistant' && webSources.length > 0
-            ? webSources.map(s => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:rgba(37,99,235,0.1);color:#1d4ed8;text-decoration:none;font-weight:600;"><i class="fa-solid fa-globe" aria-hidden="true"></i> ${escapeHtml(s.name || s.url)}</a>`).join('')
+            ? webSources.map(s => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:#eef5ff;color:#1d4ed8;text-decoration:none;font-weight:600;"><i class="fa-solid fa-globe" aria-hidden="true"></i> ${escapeHtml(s.name || s.url)}</a>`).join('')
             : '';
 
         const allSourcesHtml = (officialSourcesHtml || webSourcesHtml)
@@ -3009,10 +3146,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const actionsHtml = sender === 'assistant'
             ? `<div class="msg-actions-row">
-                    <button type="button" class="msg-mini-btn btn-msg-copy"><i class="fa-regular fa-copy" aria-hidden="true"></i> <span>${escapeHtml(copy.copy)}</span></button>
-                    <button type="button" class="msg-mini-btn btn-msg-speak"><i class="fa-solid fa-volume-high" aria-hidden="true"></i> <span>${escapeHtml(copy.listen)}</span></button>
+                    <div class="msg-actions-left">
+                        <button type="button" class="msg-mini-btn btn-msg-copy"><i class="fa-regular fa-copy" aria-hidden="true"></i> <span>${escapeHtml(copy.copy)}</span></button>
+                        <button type="button" class="msg-mini-btn btn-msg-speak"><i class="fa-solid fa-volume-high" aria-hidden="true"></i> <span>${escapeHtml(copy.listen)}</span></button>
+                    </div>
+                    <span class="wa-msg-meta">${escapeHtml(msgTime)}</span>
                </div>`
-            : '';
+            : `<div class="wa-msg-meta"><span>${escapeHtml(msgTime)}</span><i class="fa-solid fa-check-double wa-ticks ${meta?.isRead !== false ? 'is-read' : ''}" aria-hidden="true"></i></div>`;
 
         const followUps = sender === 'assistant' && Array.isArray(meta?.followUps) && meta.showFollowUps !== false
             ? meta.followUps.slice(0, 3)
@@ -3023,23 +3163,41 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const msgDiv = document.createElement('div');
         msgDiv.className = `chat-message ${sender}`;
-        msgDiv.innerHTML = `
-            <div class="msg-avatar">${sender === 'user' ? userInitial : '<i class="fa-solid fa-wand-magic-sparkles"></i>'}</div>
-            <div class="msg-content">
-                <div class="msg-header-row">
-                    <strong class="msg-author-name">${sender === 'user' ? escapeHtml(savedName) : 'Saleem AI'}</strong>
-                    ${provenanceBadge}
+
+        if (sender === 'user') {
+            msgDiv.innerHTML = `
+                <div class="msg-avatar">${userInitial}</div>
+                <div class="msg-content">
+                    <div class="msg-body">${formattedText}</div>
+                    ${actionsHtml}
                 </div>
-                ${stepsHtml}
-                <div class="msg-body">${formattedText}</div>
-                ${allSourcesHtml}
-                ${retryHtml}
-                ${actionsHtml}
-                ${followUpsHtml}
-            </div>
-        `;
+            `;
+        } else {
+            msgDiv.innerHTML = `
+                <div class="msg-avatar"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                <div class="msg-content">
+                    ${thinkToggleHtml}
+                    <div class="msg-body">${meta?.animateTyping ? '' : formattedText}</div>
+                    <div class="msg-post-stream" ${meta?.animateTyping ? 'hidden' : ''}>
+                        ${allSourcesHtml}
+                        ${retryHtml}
+                        ${actionsHtml}
+                        ${followUpsHtml}
+                    </div>
+                </div>
+            `;
+        }
 
         if (sender === 'assistant') {
+            const thinkBtn = msgDiv.querySelector('.agent-think-pill');
+            const thinkDetails = msgDiv.querySelector('.agent-think-details');
+            thinkBtn?.addEventListener('click', () => {
+                if (!thinkDetails) return;
+                const expanded = thinkBtn.getAttribute('aria-expanded') === 'true';
+                thinkBtn.setAttribute('aria-expanded', String(!expanded));
+                thinkDetails.hidden = expanded;
+            });
+
             msgDiv.querySelector('.btn-msg-copy')?.addEventListener('click', (e) => {
                 const btn = e.currentTarget;
                 navigator.clipboard?.writeText(text).then(() => {
@@ -3080,8 +3238,21 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        chatHistory.appendChild(msgDiv);
-        chatHistory.scrollTop = chatHistory.scrollHeight;
+        const targetContainer = meta?.containerEl || chatHistory;
+        targetContainer.appendChild(msgDiv);
+
+        if (sender === 'assistant' && meta?.animateTyping) {
+            const bodyEl = msgDiv.querySelector('.msg-body');
+            const postStreamEl = msgDiv.querySelector('.msg-post-stream');
+            setAgentHeaderLiveStatus(thinkLabels.typingHeader, true);
+            streamAssistantBody(bodyEl, text, () => {
+                if (postStreamEl) postStreamEl.hidden = false;
+                setAgentHeaderLiveStatus('', false);
+                if (chatHistory) chatHistory.scrollTop = chatHistory.scrollHeight;
+            });
+        } else if (!meta?.skipAutoScroll) {
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+        }
 
         if (shouldSave) {
             const saved = JSON.parse(localStorage.getItem('saleem_chat_messages') || '[]');
@@ -3094,8 +3265,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 agentSteps: Array.isArray(meta?.agentSteps) ? meta.agentSteps : [],
                 followUps: Array.isArray(meta?.followUps) ? meta.followUps : [],
                 activeLanguage: language,
+                thoughtSeconds: meta?.thoughtSeconds || undefined,
+                time: new Date().toISOString(),
             };
-            saved.push({ sender, text, meta: cleanMeta, sources: safeSources, time: new Date().toISOString() });
+            saved.push({ sender, text, meta: cleanMeta, sources: safeSources, time: cleanMeta.time });
             localStorage.setItem('saleem_chat_messages', JSON.stringify(saved.slice(-40)));
         }
         return msgDiv;
@@ -3132,8 +3305,11 @@ document.addEventListener('DOMContentLoaded', () => {
     function createAgentThinkingCard(promptText, baseLanguage) {
         const effectiveLang = detectClientSwitchLang(promptText) || baseLanguage;
         const copy = getAgentCopy(effectiveLang);
+        const thinkLabels = getThinkLabels(effectiveLang);
         const firstName = getCleanUserFirstName();
-        const stages = copy.thinkingStages || AGENT_UI_COPY.en.thinkingStages;
+        const detailStages = copy.thinkingStages || AGENT_UI_COPY.en.thinkingStages;
+        const pillStages = thinkLabels.stages || AGENT_THINK_PILL_LABELS.en.stages;
+        const startedAt = Date.now();
         let stageIdx = 0;
 
         const el = document.createElement('div');
@@ -3143,23 +3319,47 @@ document.addEventListener('DOMContentLoaded', () => {
         el.innerHTML = `
             <div class="msg-avatar agent-thinking-orb"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
             <div class="msg-content">
-                <div class="agent-thinking-head">
-                    <span class="agent-thinking-stage">${escapeHtml(stages[0](firstName))}</span>
-                    <span class="agent-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                <div class="agent-think-wrap" style="margin-bottom:0;">
+                    <button type="button" class="agent-think-pill is-thinking" aria-expanded="false">
+                        <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                        <span class="agent-think-pill-label">${escapeHtml(pillStages[0])}</span>
+                        <span class="agent-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                        <i class="fa-solid fa-chevron-down think-chevron" aria-hidden="true"></i>
+                    </button>
+                    <div class="agent-think-details" hidden>
+                        <div class="agent-thinking-stage" style="font-weight:600;color:var(--color-secondary,#123342);">${escapeHtml(detailStages[0](firstName))}</div>
+                        <div style="margin-top:3px;font-size:11.5px;color:var(--text-muted,#71828a);">${escapeHtml(copy.thinkingSub)}</div>
+                    </div>
                 </div>
-                <div class="agent-thinking-sub">${escapeHtml(copy.thinkingSub)}</div>
-                <div class="agent-thinking-bar" aria-hidden="true"></div>
             </div>
         `;
 
-        const stageSpan = el.querySelector('.agent-thinking-stage');
+        const pillBtn = el.querySelector('.agent-think-pill');
+        const detailsBox = el.querySelector('.agent-think-details');
+        pillBtn?.addEventListener('click', () => {
+            if (!detailsBox) return;
+            const expanded = pillBtn.getAttribute('aria-expanded') === 'true';
+            pillBtn.setAttribute('aria-expanded', String(!expanded));
+            detailsBox.hidden = expanded;
+        });
+
+        const pillLabelSpan = el.querySelector('.agent-think-pill-label');
+        const detailStageSpan = el.querySelector('.agent-thinking-stage');
+        setAgentHeaderLiveStatus(`${pillStages[0]}...`, true);
+
         const intervalId = setInterval(() => {
-            stageIdx = (stageIdx + 1) % stages.length;
-            if (stageSpan) stageSpan.textContent = stages[stageIdx](firstName);
-        }, 1250);
+            stageIdx = (stageIdx + 1) % pillStages.length;
+            const nextPillText = pillStages[stageIdx];
+            if (pillLabelSpan) pillLabelSpan.textContent = nextPillText;
+            if (detailStageSpan) detailStageSpan.textContent = detailStages[stageIdx % detailStages.length](firstName);
+            setAgentHeaderLiveStatus(`${nextPillText}...`, true);
+        }, 1150);
 
         return {
             el,
+            getElapsedSeconds() {
+                return Math.max(0.4, (Date.now() - startedAt) / 1000).toFixed(1);
+            },
             stop() {
                 clearInterval(intervalId);
                 el.remove();
@@ -3180,21 +3380,37 @@ document.addEventListener('DOMContentLoaded', () => {
         // Remove any prior transient retry error notices before sending
         chatHistory.querySelectorAll('.chat-error-retry').forEach(el => el.remove());
 
-        // Capture prior history BEFORE appending the optimistic user message
+        // Capture prior history BEFORE appending the optimistic WhatsApp-style user message
         const history = forceNewConversationNextTurn ? [] : getRecentChatHistoryForAgent(prompt);
 
-        // Immediately show the user's message at the top of the current turn & clear composer
+        // Create a fresh active turn so the user's sent WhatsApp bubble rises cleanly to the top first
+        chatHistory.querySelectorAll('.chat-turn.active-turn').forEach(t => t.classList.remove('active-turn'));
+        const turnEl = document.createElement('div');
+        turnEl.className = 'chat-turn active-turn';
+        chatHistory.appendChild(turnEl);
+
         let optimisticUserEl = null;
         if (!options.skipOptimisticUser) {
-            // If only welcome card is present, keep it above the user's first question
-            optimisticUserEl = appendMessageUI('user', prompt, false);
+            optimisticUserEl = appendMessageUI('user', prompt, false, {
+                containerEl: turnEl,
+                isRead: false,
+                skipAutoScroll: true,
+                time: new Date().toISOString(),
+            });
             chatInput.value = '';
         }
 
-        // Immediately display the localized animated Agent Thinking Card right below user's message
+        // Scroll the newly sent WhatsApp bubble to the top of the visible chat window FIRST
+        requestAnimationFrame(() => {
+            if (chatHistory) {
+                const targetTop = Math.max(0, turnEl.offsetTop - 12);
+                chatHistory.scrollTo({ top: targetTop, behavior: 'smooth' });
+            }
+        });
+
+        // Immediately show the clickable ChatGPT-style "Thinking / Typing" pill right underneath
         const thinking = createAgentThinkingCard(prompt, language);
-        chatHistory.appendChild(thinking.el);
-        chatHistory.scrollTop = chatHistory.scrollHeight;
+        turnEl.appendChild(thinking.el);
 
         try {
             const userContext = buildAgentUserContext();
@@ -3225,18 +3441,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 localStorage.setItem('saleem_chat_scenario', activeChatScenario);
             }
             updateChatScenarioIndicator();
+
+            const thoughtSeconds = thinking.getElapsedSeconds();
             thinking.stop();
+
+            // Turn the WhatsApp double-check ticks to Saleem teal ("read")
+            optimisticUserEl?.querySelector('.wa-ticks')?.classList.add('is-read');
 
             // Persist the already-rendered user message to localStorage history
             if (!options.skipOptimisticUser) {
                 const saved = JSON.parse(localStorage.getItem('saleem_chat_messages') || '[]');
-                saved.push({ sender: 'user', text: prompt, meta: {}, sources: [], time: new Date().toISOString() });
+                saved.push({ sender: 'user', text: prompt, meta: { isRead: true, time: new Date().toISOString() }, sources: [], time: new Date().toISOString() });
                 localStorage.setItem('saleem_chat_messages', JSON.stringify(saved.slice(-40)));
             }
 
             const officialSources = Array.isArray(data.sources) ? data.sources : [];
             const webSources = Array.isArray(data.web_sources) ? data.web_sources : [];
             appendMessageUI('assistant', reply, true, {
+                containerEl: turnEl,
                 source: data.source,
                 libraryMatch: Boolean(data.libraryMatch),
                 // Show a provider or model name ONLY when the server confirms an AI model generated that reply
@@ -3246,11 +3468,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 agentSteps: Array.isArray(data.agent_steps) ? data.agent_steps : [],
                 followUps: Array.isArray(data.follow_ups) ? data.follow_ups : [],
                 activeLanguage: data.active_language || language,
+                thoughtSeconds,
+                animateTyping: true,
                 retryPrompt: data.retryable ? prompt : undefined,
                 showFollowUps: true,
+                time: new Date().toISOString(),
             });
         } catch {
             thinking.stop();
+            setAgentHeaderLiveStatus('', false);
             // Restore prompt in input so user never loses their message, and offer 1-click Retry
             if (!chatInput.value.trim()) chatInput.value = prompt;
             const errDiv = document.createElement('div');
@@ -3266,7 +3492,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 errDiv.remove();
                 handleSendMessage({ overridePrompt: prompt, skipOptimisticUser: Boolean(optimisticUserEl) });
             });
-            chatHistory.appendChild(errDiv);
+            turnEl.appendChild(errDiv);
             chatHistory.scrollTop = chatHistory.scrollHeight;
         } finally {
             sendingChatMessage = false;

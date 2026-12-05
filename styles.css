@@ -3222,7 +3222,7 @@ textarea::placeholder {
 }
 
 /* ============================================================
-   SALEEM AI AGENT WORKSPACE — MODERN AGENTIC CHAT REDESIGN
+   SALEEM AI AGENT — CHATGPT × WHATSAPP IN SALEEM THEME
    ============================================================ */
 .chat-container.agent-workspace {
     height: min(760px, calc(100dvh - 150px));
@@ -3231,10 +3231,10 @@ textarea::placeholder {
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    border-radius: 22px;
-    border: 1px solid rgba(15, 118, 110, 0.18);
-    background: linear-gradient(180deg, #ffffff 0%, #f7fbf9 100%);
-    box-shadow: 0 18px 42px -18px rgba(11, 53, 47, 0.18);
+    border-radius: var(--radius-card, 18px);
+    border: 1px solid var(--border-soft, #dce8e6);
+    background: var(--color-surface, #ffffff);
+    box-shadow: var(--shadow-soft, 0 10px 30px rgba(18, 51, 66, 0.08));
 }
 
 .agent-header-bar {
@@ -3243,16 +3243,16 @@ textarea::placeholder {
     justify-content: space-between;
     gap: 12px;
     flex-wrap: wrap;
-    padding: 14px 18px;
-    background: linear-gradient(135deg, #0b352f 0%, #0f766e 100%);
-    color: #ffffff;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 12px 18px;
+    background: var(--color-surface, #ffffff);
+    color: var(--text-primary, #12313b);
+    border-bottom: 1px solid var(--border-soft, #dce8e6);
 }
 
 .agent-identity {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 11px;
     min-width: 0;
 }
 
@@ -3260,27 +3260,26 @@ textarea::placeholder {
     position: relative;
     width: 42px;
     height: 42px;
-    border-radius: 14px;
-    background: linear-gradient(135deg, #14b8a6 0%, #f59e0b 100%);
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--color-primary, #0f8f87) 0%, var(--color-primary-dark, #09645f) 100%);
     color: #ffffff;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 18px;
-    box-shadow: 0 6px 16px rgba(20, 184, 166, 0.35);
+    font-size: 17px;
+    box-shadow: 0 4px 12px rgba(15, 143, 135, 0.25);
     flex-shrink: 0;
 }
 
 .agent-live-dot {
     position: absolute;
-    bottom: -2px;
-    right: -2px;
+    bottom: 0;
+    right: 0;
     width: 11px;
     height: 11px;
     border-radius: 50%;
-    background: #34d399;
-    border: 2px solid #0b352f;
-    box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.25);
+    background: var(--color-success, #258b64);
+    border: 2px solid #ffffff;
 }
 
 .agent-identity-meta {
@@ -3293,14 +3292,14 @@ textarea::placeholder {
 .agent-title-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
     flex-wrap: wrap;
 }
 
 .agent-brand-name {
     font-size: 15px;
     font-weight: 800;
-    color: #ffffff;
+    color: var(--color-secondary, #123342);
     letter-spacing: -0.01em;
 }
 
@@ -3310,21 +3309,27 @@ textarea::placeholder {
     gap: 4px;
     font-size: 10px;
     font-weight: 800;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     padding: 2px 8px;
     border-radius: 999px;
-    background: rgba(251, 191, 36, 0.2);
-    color: #fde68a;
-    border: 1px solid rgba(251, 191, 36, 0.45);
+    background: #fef6e4;
+    color: var(--color-warning, #bc7c23);
+    border: 1px solid rgba(228, 173, 69, 0.5);
 }
 
 .agent-header-subtitle {
     font-size: 12px;
-    color: rgba(255, 255, 255, 0.84);
+    color: var(--text-secondary, #48606a);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 420px;
+    transition: color 0.18s ease;
+}
+
+.agent-header-subtitle.is-live-typing {
+    color: var(--color-primary, #0f8f87);
+    font-weight: 700;
 }
 
 .agent-toolbar-actions {
@@ -3342,9 +3347,9 @@ textarea::placeholder {
     font-weight: 700;
     padding: 5px 10px;
     border-radius: 999px;
-    background: rgba(251, 191, 36, 0.22);
-    color: #fef3c7;
-    border: 1px solid rgba(251, 191, 36, 0.45);
+    background: #fef6e4;
+    color: var(--color-warning, #bc7c23);
+    border: 1px solid rgba(228, 173, 69, 0.5);
 }
 
 .agent-scenario-pill[hidden] {
@@ -3355,52 +3360,73 @@ textarea::placeholder {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 11px;
+    padding: 6px 12px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.26);
-    background: rgba(255, 255, 255, 0.1);
-    color: rgba(255, 255, 255, 0.85);
+    border: 1px solid var(--border-soft, #dce8e6);
+    background: var(--color-background, #f4f7f5);
+    color: var(--text-secondary, #48606a);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
     font-family: var(--font-primary);
-    transition: all 0.2s ease;
+    transition: all 0.18s ease;
 }
 
 .agent-tool-toggle.active {
-    background: rgba(52, 211, 153, 0.24);
-    border-color: rgba(110, 231, 183, 0.65);
-    color: #ffffff;
+    background: var(--color-primary-soft, #e2f3ef);
+    border-color: #b5dfd7;
+    color: var(--color-primary-dark, #09645f);
 }
 
 .agent-new-chat-btn {
-    background: rgba(255, 255, 255, 0.12) !important;
-    border: 1px solid rgba(255, 255, 255, 0.28) !important;
-    color: #ffffff !important;
+    background: var(--color-surface, #ffffff) !important;
+    border: 1px solid var(--border-soft, #dce8e6) !important;
+    color: var(--color-secondary, #123342) !important;
     font-size: 12px !important;
     padding: 6px 12px !important;
     border-radius: 999px !important;
 }
 
 .agent-new-chat-btn:hover {
-    background: rgba(255, 255, 255, 0.22) !important;
+    background: var(--color-primary-soft, #e2f3ef) !important;
+    border-color: #b5dfd7 !important;
+    color: var(--color-primary-dark, #09645f) !important;
 }
 
+/* Saleem-themed WhatsApp × ChatGPT Message Canvas */
 .agent-workspace .chat-history {
     flex: 1;
     overflow-y: auto;
-    padding: 18px 20px 12px;
-    gap: 16px;
-    background: radial-gradient(circle at top right, rgba(15, 118, 110, 0.05), transparent 55%), #f8fbfa;
+    padding: 18px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    background-color: var(--color-background, #f4f7f5);
+    background-image: radial-gradient(rgba(15, 143, 135, 0.085) 1px, transparent 1px);
+    background-size: 22px 22px;
+    scroll-behavior: smooth;
     scrollbar-width: thin;
-    scrollbar-color: rgba(15, 118, 110, 0.25) transparent;
+    scrollbar-color: rgba(15, 143, 135, 0.25) transparent;
+}
+
+/* Turn wrapper so the user's just-sent WhatsApp message rises to the top cleanly */
+.chat-turn {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    scroll-margin-top: 14px;
+}
+
+.chat-turn.active-turn {
+    min-height: 52%;
 }
 
 .agent-workspace .chat-message {
-    max-width: 88%;
-    gap: 10px;
-    align-items: flex-start;
-    animation: agentMsgIn 0.24s ease-out;
+    max-width: 86%;
+    gap: 9px;
+    align-items: flex-end;
+    animation: agentMsgIn 0.2s ease-out;
 }
 
 @keyframes agentMsgIn {
@@ -3409,55 +3435,87 @@ textarea::placeholder {
 }
 
 .agent-workspace .chat-message.user {
-    max-width: 80%;
+    max-width: 78%;
+    align-self: flex-end;
+    flex-direction: row-reverse;
+}
+
+.agent-workspace .chat-message.assistant {
+    align-self: flex-start;
+    align-items: flex-start;
 }
 
 .agent-workspace .msg-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--color-primary, #0f8f87) 0%, var(--color-primary-dark, #09645f) 100%);
     color: #ffffff;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 800;
-    box-shadow: 0 4px 10px rgba(15, 118, 110, 0.2);
+    box-shadow: 0 3px 8px rgba(15, 143, 135, 0.22);
+    flex-shrink: 0;
 }
 
 .agent-workspace .chat-message.user .msg-avatar {
-    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-    color: #ffffff;
-    box-shadow: 0 4px 10px rgba(217, 119, 6, 0.22);
+    background: var(--color-celebration, #e4ad45);
+    color: var(--color-secondary, #123342);
+    box-shadow: 0 3px 8px rgba(228, 173, 69, 0.28);
 }
 
+/* Received Saleem Agent Bubble (WhatsApp clean card + ChatGPT clarity) */
 .agent-workspace .msg-content {
-    background: #ffffff;
-    border: 1px solid rgba(15, 118, 110, 0.14);
+    background: var(--color-surface, #ffffff);
+    border: 1px solid var(--border-soft, #dce8e6);
     border-radius: 18px;
-    border-top-left-radius: 6px;
-    padding: 13px 16px;
-    color: #102a27;
-    box-shadow: 0 4px 14px rgba(11, 53, 47, 0.05);
+    border-top-left-radius: 4px;
+    padding: 12px 15px;
+    color: var(--text-primary, #12313b);
+    box-shadow: 0 2px 10px rgba(18, 51, 66, 0.05);
     min-width: 0;
     word-break: break-word;
 }
 
 [dir="rtl"] .agent-workspace .msg-content {
     border-top-left-radius: 18px;
-    border-top-right-radius: 6px;
+    border-top-right-radius: 4px;
 }
 
+/* WhatsApp-style Sent User Bubble in Saleem's Signature Soft Teal */
 .agent-workspace .chat-message.user .msg-content {
-    background: linear-gradient(135deg, #0f766e 0%, #0b4f4a 100%);
-    border-color: transparent;
-    color: #ffffff;
+    background: #d9f1ec;
+    border: 1px solid #b5dfd7;
+    color: var(--color-secondary, #123342);
     border-radius: 18px;
-    border-top-right-radius: 6px;
-    box-shadow: 0 8px 18px -6px rgba(15, 118, 110, 0.45);
+    border-top-right-radius: 4px;
+    padding: 10px 14px 8px;
+    box-shadow: 0 2px 8px rgba(15, 143, 135, 0.1);
 }
 
 [dir="rtl"] .agent-workspace .chat-message.user .msg-content {
     border-top-right-radius: 18px;
-    border-top-left-radius: 6px;
+    border-top-left-radius: 4px;
+}
+
+.wa-msg-meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    margin-top: 4px;
+    font-size: 10.5px;
+    color: var(--text-muted, #71828a);
+    line-height: 1;
+}
+
+.wa-ticks {
+    font-size: 11px;
+    color: var(--text-muted, #71828a);
+    transition: color 0.25s ease;
+}
+
+.wa-ticks.is-read {
+    color: var(--color-primary, #0f8f87);
 }
 
 .msg-header-row {
@@ -3465,27 +3523,27 @@ textarea::placeholder {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-bottom: 6px;
+    margin-bottom: 5px;
     flex-wrap: wrap;
 }
 
 .msg-author-name {
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 800;
-    color: #0b352f;
+    color: var(--color-primary-dark, #09645f);
 }
 
 .chat-message.user .msg-author-name {
-    color: rgba(255, 255, 255, 0.92);
+    color: var(--color-primary-dark, #09645f);
 }
 
 .msg-role-pill {
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 700;
     padding: 2px 8px;
     border-radius: 999px;
-    background: rgba(15, 118, 110, 0.1);
-    color: #0f766e;
+    background: var(--color-primary-soft, #e2f3ef);
+    color: var(--color-primary-dark, #09645f);
 }
 
 .msg-body {
@@ -3512,19 +3570,146 @@ textarea::placeholder {
 }
 
 .msg-body code {
-    background: rgba(15, 118, 110, 0.09);
-    color: #0b352f;
+    background: var(--color-primary-soft, #e2f3ef);
+    color: var(--color-secondary, #123342);
     padding: 1px 6px;
     border-radius: 6px;
     font-size: 0.92em;
     font-weight: 600;
 }
 
+/* ChatGPT-style Clickable Thinking / Typing Pill Button */
+.agent-think-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+    margin-bottom: 8px;
+}
+
+.agent-think-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid #bfe2db;
+    background: var(--color-primary-soft, #e2f3ef);
+    color: var(--color-primary-dark, #09645f);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: var(--font-primary);
+    transition: all 0.18s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.agent-think-pill:hover {
+    background: #d2ece7;
+    border-color: var(--color-primary, #0f8f87);
+}
+
+.agent-think-pill.is-thinking {
+    background: linear-gradient(90deg, #e2f3ef 0%, #f5fbf9 50%, #fef6e4 100%);
+    background-size: 200% 100%;
+    animation: saleemThinkGlow 1.8s ease-in-out infinite;
+    box-shadow: 0 3px 10px rgba(15, 143, 135, 0.14);
+}
+
+@keyframes saleemThinkGlow {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+.agent-think-pill .think-chevron {
+    font-size: 10px;
+    opacity: 0.75;
+    transition: transform 0.18s ease;
+}
+
+.agent-think-pill[aria-expanded="true"] .think-chevron {
+    transform: rotate(180deg);
+}
+
+.agent-think-details {
+    padding: 8px 11px;
+    border-radius: 12px;
+    background: var(--color-background, #f4f7f5);
+    border: 1px solid var(--border-soft, #dce8e6);
+    font-size: 12px;
+    color: var(--text-secondary, #48606a);
+    max-width: 100%;
+}
+
+.agent-think-details[hidden] {
+    display: none;
+}
+
+.agent-thinking-card {
+    align-items: flex-start !important;
+}
+
+.agent-thinking-card .msg-content {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 2px 0;
+}
+
+.agent-thinking-orb {
+    animation: agentOrbPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes agentOrbPulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(15, 143, 135, 0.42); }
+    50% { transform: scale(1.06); box-shadow: 0 0 0 7px rgba(15, 143, 135, 0); }
+}
+
+.agent-thinking-dots {
+    display: inline-flex;
+    gap: 3.5px;
+    align-items: center;
+}
+
+.agent-thinking-dots span {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--color-primary, #0f8f87);
+    animation: agentDotBounce 1.15s infinite ease-in-out;
+}
+
+.agent-thinking-dots span:nth-child(2) { animation-delay: 0.16s; }
+.agent-thinking-dots span:nth-child(3) { animation-delay: 0.32s; }
+
+@keyframes agentDotBounce {
+    0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
+    40% { transform: translateY(-3.5px); opacity: 1; }
+}
+
+/* Smooth ChatGPT-style Typing Caret */
+.typing-caret {
+    display: inline-block;
+    width: 7px;
+    height: 15px;
+    margin-inline-start: 3px;
+    vertical-align: -2px;
+    border-radius: 2px;
+    background: var(--color-primary, #0f8f87);
+    animation: caretBlink 0.75s step-end infinite;
+}
+
+@keyframes caretBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.15; }
+}
+
 .agent-steps-bar {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin-bottom: 8px;
 }
 
 .agent-step-chip {
@@ -3535,30 +3720,38 @@ textarea::placeholder {
     font-weight: 700;
     padding: 3px 9px;
     border-radius: 999px;
-    background: #eef7f5;
-    color: #0f766e;
-    border: 1px solid rgba(15, 118, 110, 0.18);
+    background: var(--color-primary-soft, #e2f3ef);
+    color: var(--color-primary-dark, #09645f);
+    border: 1px solid #bfe2db;
 }
 
 .agent-step-chip.web {
-    background: #eff6ff;
+    background: #eef5ff;
     color: #1d4ed8;
     border-color: rgba(37, 99, 235, 0.22);
 }
 
 .agent-step-chip.profile {
-    background: #fefce8;
-    color: #a16207;
-    border-color: rgba(202, 138, 4, 0.26);
+    background: #fef6e4;
+    color: var(--color-warning, #bc7c23);
+    border-color: rgba(228, 173, 69, 0.45);
 }
 
 .msg-actions-row {
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin-top: 10px;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 9px;
     padding-top: 8px;
-    border-top: 1px dashed rgba(15, 118, 110, 0.14);
+    border-top: 1px dashed var(--border-soft, #dce8e6);
+    flex-wrap: wrap;
+}
+
+.msg-actions-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
 }
 
 .msg-mini-btn {
@@ -3569,16 +3762,16 @@ textarea::placeholder {
     font-weight: 600;
     padding: 4px 9px;
     border-radius: 999px;
-    border: 1px solid rgba(15, 118, 110, 0.18);
-    background: #f5fbf9;
-    color: #0f766e;
+    border: 1px solid var(--border-soft, #dce8e6);
+    background: var(--color-background, #f4f7f5);
+    color: var(--color-primary-dark, #09645f);
     cursor: pointer;
     font-family: var(--font-primary);
     transition: background 0.15s ease;
 }
 
 .msg-mini-btn:hover {
-    background: #e1f2ee;
+    background: var(--color-primary-soft, #e2f3ef);
 }
 
 .agent-followups-row {
@@ -3594,9 +3787,9 @@ textarea::placeholder {
     gap: 6px;
     padding: 6px 12px;
     border-radius: 999px;
-    border: 1px solid rgba(15, 118, 110, 0.28);
-    background: #ffffff;
-    color: #0b352f;
+    border: 1px solid #bfe2db;
+    background: var(--color-surface, #ffffff);
+    color: var(--color-secondary, #123342);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -3605,96 +3798,17 @@ textarea::placeholder {
 }
 
 .agent-followup-chip:hover {
-    background: #0f766e;
+    background: var(--color-primary, #0f8f87);
     color: #ffffff;
-    border-color: #0f766e;
+    border-color: var(--color-primary, #0f8f87);
     transform: translateY(-1px);
 }
 
-/* Animated Agent Thinking Card */
-.agent-thinking-card .msg-content {
-    background: linear-gradient(135deg, #f0fdfa 0%, #ffffff 60%, #fffbeb 100%);
-    border: 1px solid rgba(15, 118, 110, 0.28);
-    min-width: 240px;
-}
-
-.agent-thinking-orb {
-    animation: agentOrbPulse 1.4s ease-in-out infinite;
-}
-
-@keyframes agentOrbPulse {
-    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(20, 184, 166, 0.45); }
-    50% { transform: scale(1.07); box-shadow: 0 0 0 8px rgba(20, 184, 166, 0); }
-}
-
-.agent-thinking-head {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13.5px;
-    font-weight: 700;
-    color: #0b352f;
-}
-
-.agent-thinking-dots {
-    display: inline-flex;
-    gap: 4px;
-    align-items: center;
-}
-
-.agent-thinking-dots span {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #0f766e;
-    animation: agentDotBounce 1.2s infinite ease-in-out;
-}
-
-.agent-thinking-dots span:nth-child(2) { animation-delay: 0.18s; }
-.agent-thinking-dots span:nth-child(3) { animation-delay: 0.36s; }
-
-@keyframes agentDotBounce {
-    0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
-    40% { transform: translateY(-4px); opacity: 1; }
-}
-
-.agent-thinking-sub {
-    margin-top: 5px;
-    font-size: 12px;
-    color: #476862;
-    font-weight: 500;
-}
-
-.agent-thinking-bar {
-    margin-top: 9px;
-    height: 4px;
-    width: 100%;
-    border-radius: 999px;
-    background: rgba(15, 118, 110, 0.12);
-    overflow: hidden;
-    position: relative;
-}
-
-.agent-thinking-bar::after {
-    content: '';
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 45%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #0f766e, #14b8a6, #f59e0b);
-    animation: agentShimmer 1.3s ease-in-out infinite;
-}
-
-@keyframes agentShimmer {
-    0% { transform: translateX(-110%); }
-    100% { transform: translateX(260%); }
-}
-
-/* Quick Action Chips Bar & Composer Dock */
+/* Quick Action Chips Bar & Pill Composer Dock */
 .agent-workspace .agent-quick-bar {
-    padding: 10px 16px;
-    background: #ffffff;
-    border-top: 1px solid rgba(15, 118, 110, 0.1);
+    padding: 9px 14px;
+    background: var(--color-surface, #ffffff);
+    border-top: 1px solid var(--border-soft, #dce8e6);
     display: flex;
     gap: 7px;
     overflow-x: auto;
@@ -3707,61 +3821,61 @@ textarea::placeholder {
 }
 
 .agent-workspace .chip-btn {
-    background: #f3f9f7;
-    border: 1px solid rgba(15, 118, 110, 0.18);
-    color: #0b352f;
+    background: var(--color-background, #f4f7f5);
+    border: 1px solid var(--border-soft, #dce8e6);
+    color: var(--color-secondary, #123342);
     font-weight: 600;
     font-size: 12px;
-    padding: 7px 13px;
+    padding: 6px 12px;
     flex-shrink: 0;
 }
 
 .agent-workspace .chip-btn.chip-agent-live {
-    background: #fef9ec;
-    border-color: rgba(217, 119, 6, 0.3);
-    color: #92400e;
+    background: #fef6e4;
+    border-color: rgba(228, 173, 69, 0.45);
+    color: var(--color-warning, #bc7c23);
 }
 
 .agent-workspace .chip-btn:hover {
-    background: #0f766e;
+    background: var(--color-primary, #0f8f87);
     color: #ffffff;
-    border-color: #0f766e;
+    border-color: var(--color-primary, #0f8f87);
 }
 
 .agent-workspace .agent-composer-dock {
     margin: 0;
-    padding: 12px 16px 14px;
-    background: #ffffff;
-    border-top: 1px solid rgba(15, 118, 110, 0.12);
+    padding: 10px 14px 12px;
+    background: var(--color-surface, #ffffff);
+    border-top: 1px solid var(--border-soft, #dce8e6);
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
 }
 
 .agent-workspace .agent-composer-dock input {
     flex: 1;
-    background: #f5faf8;
-    border: 1.5px solid rgba(15, 118, 110, 0.2);
-    border-radius: 16px;
-    padding: 13px 16px;
-    color: #0b352f;
+    background: var(--color-background, #f4f7f5);
+    border: 1.5px solid var(--border-soft, #dce8e6);
+    border-radius: 999px;
+    padding: 12px 18px;
+    color: var(--text-primary, #12313b);
     font-size: 14.5px;
     transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
 }
 
 .agent-workspace .agent-composer-dock input:focus {
     background: #ffffff;
-    border-color: #0f766e;
-    box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
+    border-color: var(--color-primary, #0f8f87);
+    box-shadow: 0 0 0 4px rgba(15, 143, 135, 0.12);
 }
 
 .agent-voice-btn {
-    width: 44px;
-    height: 44px;
-    border-radius: 14px;
-    border: 1px solid rgba(15, 118, 110, 0.22);
-    background: #f3f9f7;
-    color: #0f766e;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid var(--border-soft, #dce8e6);
+    background: var(--color-background, #f4f7f5);
+    color: var(--color-primary-dark, #09645f);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -3775,21 +3889,21 @@ textarea::placeholder {
 }
 
 .agent-voice-btn.listening {
-    background: #ef4444;
-    border-color: #ef4444;
+    background: var(--color-danger, #c45751);
+    border-color: var(--color-danger, #c45751);
     color: #ffffff;
 }
 
 .agent-send-btn {
-    width: 46px;
-    height: 46px;
-    border-radius: 14px !important;
+    width: 44px;
+    height: 44px;
+    border-radius: 50% !important;
     padding: 0 !important;
     display: inline-flex !important;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, #0f766e 0%, #0b4f4a 100%) !important;
-    box-shadow: 0 6px 16px -4px rgba(15, 118, 110, 0.5);
+    background: linear-gradient(135deg, var(--color-primary, #0f8f87) 0%, var(--color-primary-dark, #09645f) 100%) !important;
+    box-shadow: 0 5px 14px -3px rgba(15, 143, 135, 0.45);
     flex-shrink: 0;
 }
 
@@ -3801,15 +3915,15 @@ textarea::placeholder {
     }
 
     .agent-header-bar {
-        padding: 12px 14px;
+        padding: 11px 14px;
     }
 
     .agent-header-subtitle {
-        max-width: 240px;
+        max-width: 230px;
     }
 
     .agent-workspace .chat-history {
-        padding: 14px 12px 10px;
+        padding: 14px 12px 18px;
     }
 
     .agent-workspace .chat-message {
@@ -3821,7 +3935,8 @@ textarea::placeholder {
     .agent-workspace .chat-message,
     .agent-thinking-orb,
     .agent-thinking-dots span,
-    .agent-thinking-bar::after {
+    .agent-think-pill.is-thinking,
+    .typing-caret {
         animation: none !important;
     }
 }
