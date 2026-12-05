@@ -59,3 +59,16 @@ test('language direction keeps Egyptian Arabic RTL and other supported languages
         assert.match(appSource, new RegExp(`${language}: \\{ label: '[^']+', dir: 'ltr' \\}`));
     }
 });
+test('Community Hub has complete labels in every language and no blanket coverage banner', () => {
+    const dictionary = appSource.match(/const communityWords = (\{[\s\S]*?\n    \});/);
+    assert.ok(dictionary);
+    const words = require('node:vm').runInNewContext(`(${dictionary[1]})`);
+    const keys = Object.keys(words.en).sort();
+    for (const locale of ['en', 'ar', 'am', 'so', 'fr', 'ti', 'sw', 'ha', 'om']) {
+        assert.deepEqual(Object.keys(words[locale]).sort(), keys);
+        assert.ok(Object.values(words[locale]).every(label => label.trim()));
+    }
+    assert.equal(words.fr.compose, 'Poser une question ou publier');
+    assert.doesNotMatch(appSource, /language-coverage-notice/);
+    assert.match(appSource, /function renderTranslationUnavailable/);
+});

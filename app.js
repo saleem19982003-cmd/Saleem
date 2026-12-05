@@ -952,19 +952,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const uiLangSwitcher = document.getElementById('ui-lang-switcher');
 
-    function showLanguageCoverageNotice(lang) {
-        let notice = document.getElementById('language-coverage-notice');
-        if (!notice) {
-            notice = document.createElement('div');
-            notice.id = 'language-coverage-notice';
-            notice.setAttribute('role', 'status');
-            notice.style.cssText = 'margin:0 0 14px;padding:10px 14px;border:1px solid var(--warm-sand);border-radius:10px;color:var(--warm-sand);font-size:12px;line-height:1.5;';
-            document.querySelector('.content-container')?.prepend(notice);
-        }
-        notice.textContent = lang === 'en' ? '' : getLanguageRuntimeText('coverageNotice', lang);
-        notice.style.display = lang === 'en' ? 'none' : 'block';
-    }
-
     function persistPreferredLanguage(lang, syncRemote = true) {
         const normalized = normalizeLanguage(lang);
         activeUiLanguage = normalized;
@@ -1025,12 +1012,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (targetLangSelect) targetLangSelect.value = normalized === 'ar' ? 'en' : 'ar_eg';
         if (uiLangSwitcher) uiLangSwitcher.value = normalized;
 
-        showLanguageCoverageNotice(normalized);
-
         try {
             if (typeof renderDailyPhrasesUI === 'function') renderDailyPhrasesUI();
         } catch (e) { /* optional legacy module */ }
         window.setTimeout(() => {
+            refreshCommunityLabels();
+            if (communityPostsList?.childElementCount) renderCommunityPostsUI(communityPostsCache);
             if (typeof renderDuolingoSnakePath === 'function') renderDuolingoSnakePath();
             if (typeof updateLocalLearningStats === 'function') updateLocalLearningStats();
             renderPhrasesLibraryUI('all', document.getElementById('phrase-library-search')?.value || '');
@@ -1558,6 +1545,69 @@ document.addEventListener('DOMContentLoaded', () => {
             similar: 'تصنيف موجود', loading: 'جاري تحميل المنشورات…', empty: 'مفيش منشورات مطابقة. اسأل سؤال عشان تبدأ النقاش.',
             unavailable: 'المنشورات ما اتحمّلتش. جرّب تاني.', retry: 'حاول تاني', published: 'تم النشر',
             comment: 'تعليق اختياري', anonymous: 'متعلّم مجهول', reply: 'رد' },
+        fr: { compose: "Poser une question ou publier", search: "Rechercher des questions et des réponses", category: "Catégorie",
+            title: "Titre", details: "Détails (facultatif)", categoryName: "Nom de la nouvelle catégorie",
+            publicNote: "Les publications sont publiques et anonymes. N’indiquez ni noms, ni adresses, ni numéros de dossier.", more: "Afficher plus", all: "Toutes les catégories",
+            general: "Général", lang: "Langue", culture: "Culture",
+            transport: "Transports", housing: "Logement", services: "Services",
+            newCategory: "+ Nouvelle catégorie", similar: "Catégorie existante", loading: "Chargement des publications…",
+            empty: "Aucune publication trouvée. Posez une question pour lancer la discussion.", unavailable: "Impossible de charger les publications. Réessayez.", retry: "Réessayer",
+            published: "Publié", comment: "Commentaire facultatif", anonymous: "Apprenant anonyme",
+            reply: "Répondre" },
+        am: { compose: "ይጠይቁ ወይም ይለጥፉ", search: "ጥያቄዎችንና መልሶችን ይፈልጉ", category: "ምድብ",
+            title: "ርዕስ", details: "ዝርዝር (አማራጭ)", categoryName: "የአዲሱ ምድብ ስም",
+            publicNote: "ልጥፎች ስም ሳይገለጽ ለሕዝብ ይታያሉ። ስም፣ አድራሻ ወይም የፋይል ቁጥር አይጻፉ።", more: "ተጨማሪ አሳይ", all: "ሁሉም ምድቦች",
+            general: "አጠቃላይ", lang: "ቋንቋ", culture: "ባህል",
+            transport: "መጓጓዣ", housing: "መኖሪያ", services: "አገልግሎቶች",
+            newCategory: "+ አዲስ ምድብ", similar: "ያለ ምድብ", loading: "ልጥፎች በመጫን ላይ…",
+            empty: "ልጥፍ አልተገኘም። ጥያቄ ይጠይቁ።", unavailable: "ልጥፎችን መጫን አልተቻለም። ደግመው ይሞክሩ።", retry: "ደግመው ይሞክሩ",
+            published: "ታትሟል", comment: "አስተያየት (አማራጭ)", anonymous: "ስሙ ያልተገለጸ ተማሪ",
+            reply: "መልስ ይስጡ" },
+        so: { compose: "Weydii ama daabac", search: "Raadi su’aalo iyo jawaabo", category: "Qaybta",
+            title: "Cinwaan", details: "Faahfaahin (ikhtiyaari)", categoryName: "Magaca qaybta cusub",
+            publicNote: "Qoraalladu waa dadweyne oo magac la’aan ah. Ha ku darin magacyo, cinwaanno ama lambarrada kiisaska.", more: "Muuji wax badan", all: "Dhammaan qaybaha",
+            general: "Guud", lang: "Luqad", culture: "Dhaqan",
+            transport: "Gaadiid", housing: "Guriyeynta", services: "Adeegyo",
+            newCategory: "+ Qayb cusub", similar: "Qayb jirta", loading: "Qoraallada waa la soo rarayaa…",
+            empty: "Qoraallo lama helin. Su’aal weydii si aad dood u bilowdo.", unavailable: "Qoraallada lama soo rari karin. Mar kale isku day.", retry: "Isku day mar kale",
+            published: "Waa la daabacay", comment: "Faallo ikhtiyaari ah", anonymous: "Arday aan magaciisa la sheegin",
+            reply: "Ka jawaab" },
+        ti: { compose: "ሕቶ ሕተት ወይ ጽሑፍ ኣውጽእ", search: "ሕቶታትን መልስታትን ድለ", category: "ምድብ",
+            title: "ኣርእስቲ", details: "ዝርዝር (ኣማራጺ)", categoryName: "ስም ሓድሽ ምድብ",
+            publicNote: "ጽሑፋት ስም ከይተገልጸ ንኹሉ ይረኣዩ። ስም፣ ኣድራሻ ወይ ቁጽሪ መዝገብ ኣይትጽሓፍ።", more: "ተወሳኺ ኣርኢ", all: "ኩሎም ምድባት",
+            general: "ሓፈሻዊ", lang: "ቋንቋ", culture: "ባህሊ",
+            transport: "መጓዓዝያ", housing: "መንበሪ", services: "ኣገልግሎታት",
+            newCategory: "+ ሓድሽ ምድብ", similar: "ዘሎ ምድብ", loading: "ጽሑፋት ይጽዓኑ ኣለዉ…",
+            empty: "ጽሑፍ ኣይተረኽበን። ሕቶ ሕተት።", unavailable: "ጽሑፋት ክጽዓኑ ኣይከኣሉን። እንደገና ፈትን።", retry: "እንደገና ፈትን",
+            published: "ተዘርጊሑ", comment: "ርእይቶ (ኣማራጺ)", anonymous: "ስሙ ዘይተገልጸ ተማሃራይ",
+            reply: "መልስ" },
+        sw: { compose: "Uliza au chapisha", search: "Tafuta maswali na majibu", category: "Kategoria",
+            title: "Kichwa", details: "Maelezo (si lazima)", categoryName: "Jina la kategoria mpya",
+            publicNote: "Machapisho yanaonekana hadharani bila jina. Usiweke majina, anwani au nambari za kesi.", more: "Onyesha zaidi", all: "Kategoria zote",
+            general: "Jumla", lang: "Lugha", culture: "Utamaduni",
+            transport: "Usafiri", housing: "Makazi", services: "Huduma",
+            newCategory: "+ Kategoria mpya", similar: "Kategoria iliyopo", loading: "Inapakia machapisho…",
+            empty: "Hakuna machapisho yaliyopatikana. Uliza swali ili kuanzisha mazungumzo.", unavailable: "Machapisho hayakuweza kupakiwa. Jaribu tena.", retry: "Jaribu tena",
+            published: "Imechapishwa", comment: "Maoni (si lazima)", anonymous: "Mwanafunzi asiyejitambulisha",
+            reply: "Jibu" },
+        ha: { compose: "Yi tambaya ko wallafa", search: "Nemo tambayoyi da amsoshi", category: "Rukuni",
+            title: "Take", details: "Cikakkun bayanai (na zaɓi)", categoryName: "Sunan sabon rukuni",
+            publicNote: "Kowa na iya ganin rubutun ba tare da sanin sunanka ba. Kada ka saka sunaye, adireshi ko lambobin shari’a.", more: "Nuna ƙari", all: "Duk rukuni",
+            general: "Gaba ɗaya", lang: "Harshe", culture: "Al’ada",
+            transport: "Sufuri", housing: "Gidaje", services: "Ayyuka",
+            newCategory: "+ Sabon rukuni", similar: "Rukunin da yake akwai", loading: "Ana loda rubuce-rubuce…",
+            empty: "Ba a sami rubutu ba. Yi tambaya don fara tattaunawa.", unavailable: "An kasa loda rubuce-rubuce. Sake gwadawa.", retry: "Sake gwadawa",
+            published: "An wallafa", comment: "Sharhi (na zaɓi)", anonymous: "Mai koyo da ba a bayyana sunansa ba",
+            reply: "Amsa" },
+        om: { compose: "Gaafadhu yookaan maxxansi", search: "Gaaffii fi deebii barbaadi", category: "Ramaddii",
+            title: "Mata duree", details: "Ibsa (dirqama miti)", categoryName: "Maqaa ramaddii haaraa",
+            publicNote: "Maxxansawwan maqaa malee uummataaf mul’atu. Maqaa, teessoo yookaan lakkoofsa galmee hin barreessin.", more: "Dabalata agarsiisi", all: "Ramaddiiwwan hunda",
+            general: "Waliigala", lang: "Afaan", culture: "Aadaa",
+            transport: "Geejjiba", housing: "Mana jireenyaa", services: "Tajaajiloota",
+            newCategory: "+ Ramaddii haaraa", similar: "Ramaddii jiru", loading: "Maxxansawwan fe’amaa jiru…",
+            empty: "Maxxansi hin argamne. Marii jalqabuuf gaaffii gaafadhu.", unavailable: "Maxxansawwan fe’amuu hin dandeenye. Irra deebi’ii yaali.", retry: "Irra deebi’ii yaali",
+            published: "Maxxanfameera", comment: "Yaada (dirqama miti)", anonymous: "Barataa maqaan isaa hin ibsamne",
+            reply: "Deebisi" },
     };
     const communityText = key => (communityWords[getSelectedLanguage()] || communityWords.en)[key];
     const categoryLabel = value => coreCategories.includes(value) ? communityText(value) : value;
@@ -1573,7 +1623,10 @@ document.addEventListener('DOMContentLoaded', () => {
             element.textContent = communityText(element.dataset.communityText);
         });
         const comment = document.getElementById('review-help-text');
-        if (comment) comment.placeholder = communityText('comment');
+        if (comment) {
+            comment.placeholder = communityText('comment');
+            comment.setAttribute('aria-label', communityText('comment'));
+        }
         renderCategoryOptions();
     }
 
@@ -1641,7 +1694,6 @@ document.addEventListener('DOMContentLoaded', () => {
         morePosts?.addEventListener('click', () => {
             if (!communityLoading) loadGlobalCommunityPosts(true);
         });
-        document.getElementById('ui-lang-switcher')?.addEventListener('change', refreshCommunityLabels);
     }
 
     function matchingCategory(value) {
