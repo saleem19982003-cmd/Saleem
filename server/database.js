@@ -784,6 +784,62 @@ function refreshVerifiedResourceData(db) {
         SET is_demo_data = 1
         WHERE author_name IN ('Amina Hassan', 'Tariq Al-Bashir', 'Rahma Tesfaye')
     `).run();
+
+    // Idempotently import user-supplied community archive into local SQLite (skipped in tests)
+    if (process.env.NODE_ENV !== 'test') {
+        try {
+            const archivePath = path.join(__dirname, '..', 'data', 'community_posts_import.json');
+            if (fs.existsSync(archivePath)) {
+                const already = db.prepare("SELECT 1 FROM community_posts WHERE id = 'post_100' LIMIT 1").get();
+                if (!already) {
+                    const raw = JSON.parse(fs.readFileSync(archivePath, 'utf8'));
+                    const posts = Array.isArray(raw?.posts) ? raw.posts : [];
+                    if (posts.length > 0) {
+                        const archiveOwnerId = 'community-archive-import';
+                        db.prepare(`
+                            INSERT OR IGNORE INTO users (id, email, password_hash, name, nationality, preferred_language, role, is_active)
+                            VALUES (?, 'archive@saleem.local', 'locked-archive-account', 'Community Archive', 'Other', 'en', 'moderator', 0)
+                        `).run(archiveOwnerId);
+                        const insPost = db.prepare(`
+                            INSERT OR IGNORE INTO community_posts (id, author_id, author_name, author_nationality, title, body, category, is_pinned, is_moderated, is_demo_data, created_at, updated_at)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, 0, 1, 0, ?, ?)
+                        `);
+                        const insReply = db.prepare(`
+                            INSERT OR IGNORE INTO post_replies (id, post_id, author_id, author_name, author_nationality, body, created_at)
+                            VALUES (?, ?, ?, ?, ?, ?, ?)
+                        `);
+                        for (const p of posts) {
+                            const ts = p.created_at || new Date().toISOString();
+                            insPost.run(
+                                String(p.id),
+                                archiveOwnerId,
+                                String(p.author || 'Anonymous learner').slice(0, 80),
+                                String(p.language || 'en').slice(0, 16),
+                                String(p.title || p.selftext || '').slice(0, 200),
+                                String(p.selftext || p.title || '').slice(0, 4000),
+                                String(p.flair_text || 'general').slice(0, 60),
+                                ts,
+                                ts
+                            );
+                            for (const c of (p.comments || [])) {
+                                insReply.run(
+                                    String(c.id),
+                                    String(p.id),
+                                    archiveOwnerId,
+                                    String(c.author || 'Anonymous learner').slice(0, 80),
+                                    String(c.language || p.language || 'en').slice(0, 16),
+                                    String(c.body || '').slice(0, 2000),
+                                    c.created_at || ts
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (err) {
+            console.warn('Local community archive import notice:', err?.message || err);
+        }
+    }
 }
 
 module.exports = { initializeDatabase, seedDatabase };
