@@ -195,7 +195,7 @@ async function generateWithGemini({
     apiKey: apiKeyOverride = undefined,
     model: modelOverride = undefined,
     fallbackModels: fallbackModelsOverride = undefined,
-    timeoutMs = isServerlessRuntime() ? 4500 : 9000,
+    timeoutMs = isServerlessRuntime() ? 2600 : 9000,
     totalBudgetMs = isServerlessRuntime() ? 8500 : 30000,
     fetchImpl = fetch,
 } = {}) {

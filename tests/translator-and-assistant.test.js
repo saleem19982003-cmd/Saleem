@@ -242,14 +242,100 @@ test('[Mocked] Task 1.3 & 1.4: Timeout/quota errors preserve input, label exact 
     assert.equal(echoRes.status, 503);
     assert.equal(JSON.parse(echoRes.body).translation, undefined);
 
-    // 4. Verify UI controls & input preservation in app.html / app.js
+    // 4. Verify standalone Translator widget is removed and inline post/reply/review translation is wired
     const html = fs.readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8');
     const js = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
-    for (const id of ['source-lang', 'target-lang', 'btn-swap-translate', 'btn-translate', 'btn-copy-translation', 'btn-new-chat']) {
-        assert.match(html, new RegExp(`id="${id}"`), `Missing UI control #${id}`);
+    for (const removedId of ['source-lang', 'target-lang', 'btn-swap-translate', 'btn-translate', 'translate-input', 'translate-output', 'btn-copy-translation']) {
+        assert.doesNotMatch(html, new RegExp(`id="${removedId}"`), `Standalone translator control #${removedId} should be removed`);
     }
-    assert.match(js, /btn-retry-translate/);
+    assert.match(html, /id="btn-new-chat"/);
+    assert.match(js, /window\.translatePost = async function/);
+    assert.match(js, /window\.translateReply = async function/);
+    assert.match(js, /window\.translateReview = async function/);
+    assert.match(js, /auto_pivot:\s*true/);
     assert.doesNotMatch(js, /post\.title \+ ' - ' \+ post\.desc/, 'Must never render original post text as fake translation');
+});
+
+test('[Mocked] Inline Community auto_pivot translates same-language English post into Egyptian Arabic without 503', async () => {
+    let seenSystemPrompt = '';
+    app.locals.aiTranslateFetchImpl = async (_url, opts) => {
+        seenSystemPrompt = JSON.parse(opts.body).systemInstruction.parts[0].text;
+        return geminiOkResponse('أهلاً بالجميع\nعاملين إيه كلكم؟');
+    };
+
+    const res = await sendRequest(server, '/api/ai/translate', {
+        method: 'POST',
+        body: {
+            text: 'hello al\nhow are u all',
+            primary_language: 'en',
+            source_lang: 'auto',
+            target_lang: 'en',
+            auto_pivot: true,
+        },
+    });
+    assert.equal(res.status, 200);
+    const data = JSON.parse(res.body);
+    assert.equal(data.target_lang, 'ar_eg');
+    assert.match(seenSystemPrompt, /to Egyptian Arabic\./);
+    assert.match(data.translation, /أهلاً/);
+});
+
+test('Learning progress saving persists Dialect & Culture lessons idempotently and restores via /api/user/progress', async () => {
+    // Save Dialect Lesson 1
+    const save1 = await sendRequest(server, '/api/lessons/track-progress', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${userA.token}` },
+        body: { track: 'dialect', lesson_id: 1, score: 18, xp_earned: 380, learning_day: '2026-12-05' },
+    });
+    assert.equal(save1.status, 200);
+    const d1 = JSON.parse(save1.body);
+    assert.equal(d1.saved, true);
+    assert.equal(d1.already_completed, false);
+    assert.deepEqual(d1.track_progress.dialect, [1]);
+    assert.equal(d1.streak.xp_points, 380);
+    assert.equal(d1.streak.total_words_learned, 10);
+
+    // Re-submitting same lesson is idempotent (does NOT double-add XP)
+    const save1Again = await sendRequest(server, '/api/lessons/track-progress', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${userA.token}` },
+        body: { track: 'dialect', lesson_id: 1, score: 20, xp_earned: 400, learning_day: '2026-12-05' },
+    });
+    assert.equal(save1Again.status, 200);
+    const d1Again = JSON.parse(save1Again.body);
+    assert.equal(d1Again.already_completed, true);
+    assert.equal(d1Again.streak.xp_points, 380);
+
+    // Save Culture Lesson 3
+    const saveCulture = await sendRequest(server, '/api/lessons/track-progress', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${userA.token}` },
+        body: { track: 'culture', lesson_id: 3, score: 100, xp_earned: 150, learning_day: '2026-12-05' },
+    });
+    assert.equal(saveCulture.status, 200);
+    const dCulture = JSON.parse(saveCulture.body);
+    assert.deepEqual(dCulture.track_progress, { dialect: [1], culture: [3] });
+    assert.equal(dCulture.streak.xp_points, 530);
+
+    // Hydrate via GET /api/user/progress
+    const hydrate = await sendRequest(server, '/api/user/progress', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${userA.token}` },
+    });
+    assert.equal(hydrate.status, 200);
+    const hydrated = JSON.parse(hydrate.body);
+    assert.deepEqual(hydrated.track_progress, { dialect: [1], culture: [3] });
+    assert.equal(hydrated.streak.xp_points, 530);
+    assert.equal(hydrated.streak.current_streak, 1);
+
+    // Verify stats endpoint reflects completed track lessons
+    const statsRes = await sendRequest(server, '/api/user/stats', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${userA.token}` },
+    });
+    assert.equal(statsRes.status, 200);
+    const stats = JSON.parse(statsRes.body);
+    assert.equal(stats.completed_lessons, 2);
 });
 
 // =============================================================

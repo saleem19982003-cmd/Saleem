@@ -107,14 +107,21 @@ function resolveLanguagePair({ sourceLang, targetLang, preferredLanguage = 'en' 
     return { effectiveSource, effectiveTarget };
 }
 
+const DEFAULT_TRANSLATE_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_TRANSLATE_FALLBACKS = [
+    'gemini-flash-lite-latest',
+    'gemini-3-flash-preview',
+    'gemini-3.8-flash',
+    'gemini-4-hydrogen',
+];
+
 function getTranslationConfig() {
     const apiKey = (process.env.GEMINI_TRANSLATE_API_KEY || process.env.GEMINI_API_KEY || '').trim();
     const model = resolveFreeTierModel(
-        process.env.GEMINI_TRANSLATE_MODEL || process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL
+        process.env.GEMINI_TRANSLATE_MODEL || DEFAULT_TRANSLATE_MODEL
     );
     const fallbackModels = process.env.GEMINI_TRANSLATE_FALLBACK_MODELS
-        || process.env.GEMINI_FALLBACK_MODELS
-        || DEFAULT_FALLBACK_MODELS;
+        || DEFAULT_TRANSLATE_FALLBACKS;
     const parsedTemp = Number(process.env.GEMINI_TRANSLATE_TEMPERATURE);
     const temperature = Number.isFinite(parsedTemp) ? parsedTemp : 0.2;
     const maxTokens = Number(process.env.GEMINI_TRANSLATE_MAX_TOKENS) || 2048;
@@ -126,6 +133,30 @@ function getTranslationConfig() {
         temperature,
         maxTokens,
     };
+}
+
+const COMMON_ENGLISH_HINT_WORDS = new Set([
+    'hello', 'hi', 'hey', 'how', 'are', 'you', 'u', 'all', 'al', 'the', 'is', 'am', 'was',
+    'what', 'where', 'when', 'why', 'who', 'can', 'could', 'please', 'thanks', 'thank',
+    'help', 'need', 'want', 'my', 'your', 'our', 'we', 'they', 'this', 'that', 'with',
+    'from', 'for', 'good', 'morning', 'evening', 'bro', 'friend', 'guys', 'everyone',
+]);
+
+function detectLikelySourceLang(text) {
+    const letters = String(text || '').match(/\p{L}/gu) || [];
+    if (!letters.length) return null;
+    const arabicCount = (String(text).match(/[\u0600-\u06FF]/g) || []).length;
+    if (arabicCount / letters.length >= 0.5) return 'ar_eg';
+
+    const ethiopicCount = (String(text).match(/[\u1200-\u137F]/g) || []).length;
+    if (ethiopicCount / letters.length >= 0.5) return 'am';
+
+    const latinWords = String(text).toLowerCase().match(/[a-z]+/g) || [];
+    if (latinWords.length > 0) {
+        const englishHits = latinWords.filter(w => COMMON_ENGLISH_HINT_WORDS.has(w)).length;
+        if (englishHits >= Math.max(1, Math.ceil(latinWords.length * 0.4))) return 'en';
+    }
+    return null;
 }
 
 function buildTranslationSystemPrompt(sourceLang, targetLang, { noteMode = false } = {}) {
@@ -280,6 +311,7 @@ async function translateWithSaleem({
     targetLang,
     preferredLanguage = 'en',
     noteMode = false,
+    autoPivot = false,
     fetchImpl = undefined,
 } = {}) {
     const cleanText = String(text || '').trim();
@@ -287,62 +319,85 @@ async function translateWithSaleem({
         return { ok: false, status: 400, error: 'Text to translate is required.' };
     }
 
-    const { effectiveSource, effectiveTarget } = resolveLanguagePair({
+    let { effectiveSource, effectiveTarget } = resolveLanguagePair({
         sourceLang,
         targetLang,
         preferredLanguage,
     });
 
-    const { exactMatch, glossaryMatches } = lookupPhraseGlossary(
-        cleanText,
-        effectiveSource,
-        effectiveTarget
-    );
+    // For inline community posts/comments/reviews: if the content is already written
+    // in the user's selected UI language (e.g., an English post when UI is English),
+    // automatically pivot between Egyptian Arabic and English so clicking Translate
+    // produces a genuinely useful translation instead of failing with unchanged_input.
+    if (autoPivot && effectiveSource === 'auto') {
+        const detected = detectLikelySourceLang(cleanText);
+        if (detected && detected === effectiveTarget) {
+            effectiveTarget = effectiveTarget === 'ar_eg' ? 'en' : 'ar_eg';
+        }
+    }
 
     const config = getTranslationConfig();
-    const systemPrompt = buildTranslationSystemPrompt(effectiveSource, effectiveTarget, { noteMode });
-    const userContent = buildTranslationUserContent(cleanText, glossaryMatches);
 
-    const llmResult = await generateWithGemini({
-        systemPrompt,
-        messages: [{ role: 'user', content: userContent }],
-        maxTokens: config.maxTokens,
-        temperature: config.temperature,
-        apiKey: config.apiKey,
-        model: config.model,
-        fallbackModels: config.fallbackModels,
-        ...(fetchImpl ? { fetchImpl } : {}),
-    });
+    const runAttempt = async (src, tgt) => {
+        const { exactMatch, glossaryMatches } = lookupPhraseGlossary(cleanText, src, tgt);
+        const systemPrompt = buildTranslationSystemPrompt(src, tgt, { noteMode });
+        const userContent = buildTranslationUserContent(cleanText, glossaryMatches);
 
-    if (llmResult && llmResult.text) {
-        const candidate = cleanModelTranslationOutput(llmResult.text);
-        const check = validateTranslationOutput(candidate, cleanText, effectiveSource, effectiveTarget);
-        if (check.ok) {
-            return {
-                ok: true,
-                translation: candidate,
-                source: 'ai',
-                provider: llmResult.provider,
-                model: llmResult.model,
-                source_lang: effectiveSource,
-                target_lang: effectiveTarget,
-                glossaryUsed: glossaryMatches.length,
-            };
+        const llmResult = await generateWithGemini({
+            systemPrompt,
+            messages: [{ role: 'user', content: userContent }],
+            maxTokens: config.maxTokens,
+            temperature: config.temperature,
+            apiKey: config.apiKey,
+            model: config.model,
+            fallbackModels: config.fallbackModels,
+            ...(fetchImpl ? { fetchImpl } : {}),
+        });
+
+        if (llmResult && llmResult.text) {
+            const candidate = cleanModelTranslationOutput(llmResult.text);
+            const check = validateTranslationOutput(candidate, cleanText, src, tgt);
+            if (check.ok) {
+                return {
+                    ok: true,
+                    translation: candidate,
+                    source: 'ai',
+                    provider: llmResult.provider,
+                    model: llmResult.model,
+                    source_lang: src,
+                    target_lang: tgt,
+                    glossaryUsed: glossaryMatches.length,
+                };
+            }
+            console.warn(`Translation output rejected (${check.reason}); checking fallback.`);
+            return { ok: false, reason: check.reason, exactMatch, source_lang: src, target_lang: tgt };
         }
-        console.warn(`Translation output rejected (${check.reason}); checking exact library fallback.`);
+        return { ok: false, reason: 'model_unavailable', exactMatch, source_lang: src, target_lang: tgt };
+    };
+
+    let attempt = await runAttempt(effectiveSource, effectiveTarget);
+    if (attempt.ok) return attempt;
+
+    // If autoPivot is enabled and the model echoed the original text because the post
+    // was already in effectiveTarget (e.g., French post while UI is French), pivot to ar_eg!
+    if (autoPivot && effectiveSource === 'auto' && attempt.reason === 'unchanged_input') {
+        const pivotedTarget = effectiveTarget === 'ar_eg' ? 'en' : 'ar_eg';
+        const retryPivot = await runAttempt('auto', pivotedTarget);
+        if (retryPivot.ok) return retryPivot;
+        attempt = retryPivot;
     }
 
     // Model failed or unavailable: only return an exact verified library match if one exists,
     // clearly labeled as a library result. Never return the original text as a translation.
-    if (exactMatch && exactMatch.target) {
+    if (attempt.exactMatch && attempt.exactMatch.target) {
         return {
             ok: true,
-            translation: exactMatch.target,
+            translation: attempt.exactMatch.target,
             source: 'library',
             libraryMatch: true,
             retryable: true,
-            source_lang: effectiveSource === 'auto' ? exactMatch.detectedSourceLang : effectiveSource,
-            target_lang: effectiveTarget,
+            source_lang: effectiveSource === 'auto' ? attempt.exactMatch.detectedSourceLang : effectiveSource,
+            target_lang: attempt.target_lang,
         };
     }
 
@@ -350,8 +405,8 @@ async function translateWithSaleem({
         ok: false,
         status: 503,
         retryable: true,
-        source_lang: effectiveSource,
-        target_lang: effectiveTarget,
+        source_lang: attempt.source_lang,
+        target_lang: attempt.target_lang,
         error: 'Translation service is temporarily unavailable. Your text is preserved — please try again.',
     };
 }

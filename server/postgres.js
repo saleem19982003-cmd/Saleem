@@ -631,6 +631,89 @@ class PostgresStore {
         FROM user_progress up WHERE up.user_id = $1 ORDER BY up.started_at DESC`, [userId]); }
     getLessonProgress(userId, lessonId) { return this.one('SELECT * FROM user_progress WHERE user_id = $1 AND lesson_id = $2', [userId, lessonId]); }
 
+    async getTrackLessonProgress(userId) {
+        const rows = await this.many(
+            `SELECT lesson_id, track, progress_percentage, quiz_score, completed_at
+             FROM lesson_progress
+             WHERE user_id = $1 AND (progress_percentage >= 100 OR completed_at IS NOT NULL)
+             ORDER BY lesson_id ASC`,
+            [userId]
+        ) || [];
+        const dialect = [];
+        const culture = [];
+        for (const row of rows) {
+            const num = Number(row.lesson_id);
+            if (!Number.isSafeInteger(num)) continue;
+            if (row.track === 'culture') culture.push(num);
+            else dialect.push(num);
+        }
+        return { dialect, culture, items: rows };
+    }
+
+    async saveTrackLessonProgress({ id, userId, track, lessonId, quizScore = 0, xpEarned = 0, learningDay = null }) {
+        const existing = await this.one(
+            `SELECT id, completed_at, progress_percentage FROM lesson_progress
+             WHERE user_id = $1 AND lesson_id = $2 AND track = $3`,
+            [userId, lessonId, track]
+        );
+        const alreadyCompleted = Boolean(existing && (existing.completed_at || Number(existing.progress_percentage) >= 100));
+
+        await this.query(
+            `INSERT INTO lesson_progress (id, user_id, lesson_id, track, progress_percentage, quiz_score, completed_at, updated_at)
+             VALUES ($1, $2, $3, $4, 100, $5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+             ON CONFLICT (user_id, lesson_id, track) DO UPDATE SET
+                progress_percentage = 100,
+                quiz_score = GREATEST(COALESCE(lesson_progress.quiz_score, 0), EXCLUDED.quiz_score),
+                completed_at = COALESCE(lesson_progress.completed_at, CURRENT_TIMESTAMP),
+                updated_at = CURRENT_TIMESTAMP`,
+            [id, userId, lessonId, track, quizScore]
+        );
+
+        const trackProgress = await this.getTrackLessonProgress(userId);
+        const totalCompleted = trackProgress.dialect.length + trackProgress.culture.length;
+        const wordsLearned = trackProgress.dialect.length * 10;
+        const today = learningDay || new Date().toISOString().split('T')[0];
+
+        let streak = await this.getStreak(userId);
+        if (!streak) {
+            await this.query(
+                `INSERT INTO user_streaks (id, user_id, current_streak, longest_streak, last_activity_date, total_words_learned, total_phrases_mastered, total_lessons_completed, xp_points, level)
+                 VALUES ($1, $2, 1, 1, $3, $4, $4, $5, $6, 'beginner')
+                 ON CONFLICT (user_id) DO NOTHING`,
+                [`streak-${userId}`, userId, today, wordsLearned, totalCompleted, xpEarned]
+            );
+            streak = await this.getStreak(userId);
+        } else {
+            let current = Number(streak.current_streak || 0);
+            if (streak.last_activity_date !== today) {
+                const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+                current = streak.last_activity_date === yesterday ? current + 1 : 1;
+            }
+            const nextXp = Number(streak.xp_points || 0) + (alreadyCompleted ? 0 : xpEarned);
+            const nextLevel = nextXp >= 1000 ? 'advanced' : nextXp >= 500 ? 'intermediate' : 'beginner';
+            await this.query(
+                `UPDATE user_streaks SET
+                    current_streak = $1,
+                    longest_streak = GREATEST(COALESCE(longest_streak, 0), $1),
+                    last_activity_date = $2,
+                    total_words_learned = GREATEST(COALESCE(total_words_learned, 0), $3),
+                    total_phrases_mastered = GREATEST(COALESCE(total_phrases_mastered, 0), $3),
+                    total_lessons_completed = GREATEST(COALESCE(total_lessons_completed, 0), $4),
+                    xp_points = $5,
+                    level = $6
+                 WHERE user_id = $7`,
+                [current, today, wordsLearned, totalCompleted, nextXp, nextLevel, userId]
+            );
+            streak = await this.getStreak(userId);
+        }
+
+        if (!alreadyCompleted) {
+            await this.recordAnalytics(userId, 'lesson_completed', { track, lesson_id: lessonId, score: quizScore });
+        }
+
+        return { alreadyCompleted, streak, trackProgress };
+    }
+
     async getUserStats(userId) {
         const streak = await this.getStreak(userId);
         const completed = await this.one("SELECT COUNT(*)::int AS count FROM user_progress WHERE user_id = $1 AND status = 'completed'", [userId]);

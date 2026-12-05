@@ -81,6 +81,129 @@ router.get('/dialect-unit/:unit', (req, res) => {
     });
 });
 
+// POST /api/lessons/track-progress - Save Dialect (1-600) or Culture (1-100) lesson completion
+router.post('/track-progress', authenticateToken, async (req, res) => {
+    try {
+        const db = req.app.locals.db;
+        const durableDb = req.app.locals.userDb;
+        const userId = req.user.id;
+        const track = req.body?.track === 'culture' ? 'culture' : 'dialect';
+        const lessonId = Number(req.body?.lesson_id);
+        const maxLesson = track === 'culture' ? 100 : 600;
+
+        if (!Number.isSafeInteger(lessonId) || lessonId < 1 || lessonId > maxLesson) {
+            return res.status(400).json({ error: `Invalid ${track} lesson_id (expected 1-${maxLesson}).` });
+        }
+
+        const quizScore = Math.max(0, Math.min(100, Number(req.body?.score) || 0));
+        const defaultXp = track === 'culture' ? 150 : 200 + (quizScore * 10);
+        const xpEarned = Math.max(0, Math.min(1000, Number.isFinite(Number(req.body?.xp_earned)) ? Number(req.body.xp_earned) : defaultXp));
+        const rawDay = typeof req.body?.learning_day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.learning_day)
+            ? req.body.learning_day
+            : new Date().toISOString().split('T')[0];
+
+        if (durableDb) {
+            const result = await durableDb.saveTrackLessonProgress({
+                id: uuidv4(),
+                userId,
+                track,
+                lessonId,
+                quizScore,
+                xpEarned,
+                learningDay: rawDay,
+            });
+            return res.json({
+                saved: true,
+                track,
+                lesson_id: lessonId,
+                already_completed: result.alreadyCompleted,
+                streak: result.streak || {},
+                track_progress: {
+                    dialect: result.trackProgress.dialect,
+                    culture: result.trackProgress.culture,
+                },
+            });
+        }
+
+        const existing = db.prepare(
+            'SELECT id, completed_at, progress_percentage, quiz_score FROM lesson_progress WHERE user_id = ? AND lesson_id = ? AND track = ?'
+        ).get(userId, lessonId, track);
+        const alreadyCompleted = Boolean(existing && (existing.completed_at || Number(existing.progress_percentage) >= 100));
+
+        if (existing) {
+            const bestScore = Math.max(Number(existing.quiz_score) || 0, quizScore);
+            db.prepare(
+                "UPDATE lesson_progress SET progress_percentage = 100, quiz_score = ?, completed_at = COALESCE(completed_at, datetime('now')), updated_at = datetime('now') WHERE id = ?"
+            ).run(bestScore, existing.id);
+        } else {
+            db.prepare(
+                "INSERT INTO lesson_progress (id, user_id, lesson_id, track, progress_percentage, quiz_score, completed_at, updated_at) VALUES (?, ?, ?, ?, 100, ?, datetime('now'), datetime('now'))"
+            ).run(uuidv4(), userId, lessonId, track, quizScore);
+        }
+
+        const rows = db.prepare(
+            'SELECT lesson_id, track FROM lesson_progress WHERE user_id = ? AND (progress_percentage >= 100 OR completed_at IS NOT NULL) ORDER BY lesson_id ASC'
+        ).all(userId);
+        const dialect = rows.filter(r => r.track !== 'culture').map(r => Number(r.lesson_id));
+        const culture = rows.filter(r => r.track === 'culture').map(r => Number(r.lesson_id));
+        const totalCompleted = dialect.length + culture.length;
+        const wordsLearned = dialect.length * 10;
+
+        let streak = db.prepare('SELECT * FROM user_streaks WHERE user_id = ?').get(userId);
+        if (!streak) {
+            const level = xpEarned >= 1000 ? 'advanced' : xpEarned >= 500 ? 'intermediate' : 'beginner';
+            db.prepare(`
+                INSERT INTO user_streaks (id, user_id, current_streak, longest_streak, last_activity_date, total_words_learned, total_phrases_mastered, total_lessons_completed, xp_points, level)
+                VALUES (?, ?, 1, 1, ?, ?, ?, ?, ?, ?)
+            `).run(uuidv4(), userId, rawDay, wordsLearned, wordsLearned, totalCompleted, xpEarned, level);
+        } else {
+            let newStreak = Number(streak.current_streak || 0);
+            if (streak.last_activity_date !== rawDay) {
+                const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+                newStreak = streak.last_activity_date === yesterday ? newStreak + 1 : 1;
+            }
+            const longest = Math.max(newStreak, Number(streak.longest_streak || 0));
+            const nextXp = Number(streak.xp_points || 0) + (alreadyCompleted ? 0 : xpEarned);
+            const nextLevel = nextXp >= 1000 ? 'advanced' : nextXp >= 500 ? 'intermediate' : 'beginner';
+            db.prepare(`
+                UPDATE user_streaks SET
+                    current_streak = ?,
+                    longest_streak = ?,
+                    last_activity_date = ?,
+                    total_words_learned = MAX(COALESCE(total_words_learned, 0), ?),
+                    total_phrases_mastered = MAX(COALESCE(total_phrases_mastered, 0), ?),
+                    total_lessons_completed = MAX(COALESCE(total_lessons_completed, 0), ?),
+                    xp_points = ?,
+                    level = ?
+                WHERE user_id = ?
+            `).run(newStreak, longest, rawDay, wordsLearned, wordsLearned, totalCompleted, nextXp, nextLevel, userId);
+        }
+
+        if (!alreadyCompleted) {
+            db.prepare("INSERT INTO analytics_events (user_id, event_type, lesson_id, event_data) VALUES (?, 'lesson_completed', ?, ?)").run(
+                userId,
+                lessonId,
+                JSON.stringify({ track, lesson_id: lessonId, score: quizScore })
+            );
+        }
+
+        const updatedStreak = db.prepare('SELECT * FROM user_streaks WHERE user_id = ?').get(userId) || {};
+        return res.json({
+            saved: true,
+            track,
+            lesson_id: lessonId,
+            already_completed: alreadyCompleted,
+            streak: updatedStreak,
+            track_progress: { dialect, culture },
+        });
+    } catch (err) {
+        console.error('Track lesson progress save error:', err);
+        return res.status(err.status || 500).json({
+            error: err.status === 503 ? 'Persistent database is temporarily unavailable.' : 'Failed to save lesson progress.',
+        });
+    }
+});
+
 // GET /api/lessons/:id - Get single lesson with content
 router.get('/:id', optionalAuth, async (req, res) => {
     try {

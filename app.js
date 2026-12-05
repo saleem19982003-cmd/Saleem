@@ -879,14 +879,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const APP_ACTION_TEXT = Object.freeze({
-        en: { translate: 'Translate', translating: 'Translating...', sourceChecked: 'Source checked', officialSource: 'Official source', call: 'Call Direct', directions: 'Directions', usefulPhrase: 'Useful Phrase to Say', requiredDocs: 'Required Documents', replies: 'Answers / Replies', visible: 'Visible to Everyone' },
-        ar: { translate: '\u062a\u0631\u062c\u0645\u0629', translating: '\u062c\u0627\u0631\u064d \u0627\u0644\u062a\u0631\u062c\u0645\u0629...', sourceChecked: '\u062a\u0645 \u0627\u0644\u062a\u062d\u0642\u0642 \u0645\u0646 \u0627\u0644\u0645\u0635\u062f\u0631', officialSource: '\u0627\u0644\u0645\u0635\u062f\u0631 \u0627\u0644\u0631\u0633\u0645\u064a', call: '\u0627\u062a\u0635\u0627\u0644 \u0645\u0628\u0627\u0634\u0631', directions: '\u0627\u0644\u0627\u062a\u062c\u0627\u0647\u0627\u062a', usefulPhrase: '\u0639\u0628\u0627\u0631\u0629 \u0645\u0635\u0631\u064a\u0629 \u0645\u0641\u064a\u062f\u0629', requiredDocs: '\u0627\u0644\u0645\u0633\u062a\u0646\u062f\u0627\u062a \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629', replies: '\u0627\u0644\u0631\u062f\u0648\u062f', visible: '\u0645\u0631\u0626\u064a \u0644\u0644\u062c\u0645\u064a\u0639' },
-        fr: { translate: 'Traduire', translating: 'Traduction en cours...', sourceChecked: 'Source vérifiée', officialSource: 'Source officielle', call: 'Appeler', directions: 'Itinéraire', usefulPhrase: 'Phrase utile à dire', requiredDocs: 'Documents requis', replies: 'Réponses', visible: 'Visible par tous' },
-        so: { translate: 'Turjun', translating: 'Turjumaad socota...', sourceChecked: 'Isha waa la hubiyay', officialSource: 'Isha rasmiga ah', call: 'Wac toos', directions: 'Tilmaamo', usefulPhrase: 'Weedh waxtar leh', requiredDocs: 'Dukumentiyada loo baahan yahay', replies: 'Jawaabo', visible: 'Qof walba wuu arki karaa' },
-        ti: { translate: 'ተርጉም', translating: 'ትርጉም ይካየድ ኣሎ...', sourceChecked: 'ምንጪ ተረጋጊጹ', officialSource: 'ወግዓዊ ምንጪ', call: 'ቀጥታ ደውል', directions: 'ኣንፈት', usefulPhrase: 'ጠቓሚ ሓረግ', requiredDocs: 'ዘድልዩ ሰነዳት', replies: 'መልስታት', visible: 'ንኹሉ ይርአ' },
-        sw: { translate: 'Tafsiri', translating: 'Inatafsiriwa...', sourceChecked: 'Chanzo kimethibitishwa', officialSource: 'Chanzo rasmi', call: 'Piga simu moja kwa moja', directions: 'Maelekezo', usefulPhrase: 'Maneno muhimu ya kusema', requiredDocs: 'Nyaraka zinazohitajika', replies: 'Majibu', visible: 'Inaonekana kwa wote' },
-        ha: { translate: 'Fassara', translating: 'Ana fassara...', sourceChecked: 'An tabbatar da tushe', officialSource: 'Tushen hukuma', call: 'Kira kai tsaye', directions: 'Hanyoyi', usefulPhrase: 'Jimla mai amfani', requiredDocs: 'Takardun da ake bukata', replies: 'Amsoshi', visible: 'Kowa zai gani' },
-        om: { translate: 'Hiiki', translating: 'Hiikamaa jira...', sourceChecked: 'Maddi mirkanaa’e', officialSource: 'Maddi mootummaa', call: 'Kallattiin bilbili', directions: 'Kallattii', usefulPhrase: 'Jechoota faayidaa qaban', requiredDocs: 'Sanadoota barbaachisan', replies: 'Deebiiwwan', visible: 'Hundaaf mul’ata' }
+        en: { translate: 'Translate', translating: 'Translating...', hideTranslation: 'Hide translation', translatedTo: 'Translated to', sourceChecked: 'Source checked', officialSource: 'Official source', call: 'Call Direct', directions: 'Directions', usefulPhrase: 'Useful Phrase to Say', requiredDocs: 'Required Documents', replies: 'Answers / Replies', visible: 'Visible to Everyone' },
+        ar: { translate: '\u062a\u0631\u062c\u0645\u0629', translating: '\u062c\u0627\u0631\u064d \u0627\u0644\u062a\u0631\u062c\u0645\u0629...', hideTranslation: '\u0625\u062e\u0641\u0627\u0621 \u0627\u0644\u062a\u0631\u062c\u0645\u0629', translatedTo: '\u0645\u062a\u0631\u062c\u0645 \u0625\u0644\u0649', sourceChecked: '\u062a\u0645 \u0627\u0644\u062a\u062d\u0642\u0642 \u0645\u0646 \u0627\u0644\u0645\u0635\u062f\u0631', officialSource: '\u0627\u0644\u0645\u0635\u062f\u0631 \u0627\u0644\u0631\u0633\u0645\u064a', call: '\u0627\u062a\u0635\u0627\u0644 \u0645\u0628\u0627\u0634\u0631', directions: '\u0627\u0644\u0627\u062a\u062c\u0627\u0647\u0627\u062a', usefulPhrase: '\u0639\u0628\u0627\u0631\u0629 \u0645\u0635\u0631\u064a\u0629 \u0645\u0641\u064a\u062f\u0629', requiredDocs: '\u0627\u0644\u0645\u0633\u062a\u0646\u062f\u0627\u062a \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629', replies: '\u0627\u0644\u0631\u062f\u0648\u062f', visible: '\u0645\u0631\u0626\u064a \u0644\u0644\u062c\u0645\u064a\u0639' },
+        am: { translate: '\u1270\u122d\u1309\u121d', translating: '\u1260\u1218\u1270\u122d\u130e\u121d \u120b\u12ed...', hideTranslation: '\u1275\u122d\u1309\u121d \u12f0\u1265\u1245', translatedTo: '\u1270\u1270\u122d\u1309\u121f\u120d', sourceChecked: '\u121d\u1295\u132d \u1270\u1228\u130b\u130d\u1327\u120d', officialSource: '\u12ed\u134b\u12ca \u121d\u1295\u132d', call: '\u1240\u1325\u1273 \u12ed\u12f0\u12cd\u1209', directions: '\u12a0\u1245\u1323\u132b', usefulPhrase: '\u1320\u1243\u121a \u1210\u1228\u130d', requiredDocs: '\u12e8\u121a\u12eb\u1235\u1348\u120d\u1309 \u1230\u1290\u12f6\u127d', replies: '\u1218\u120d\u1236\u127d', visible: '\u1208\u1201\u1209\u121d \u12ed\u1273\u12eb\u120d' },
+        fr: { translate: 'Traduire', translating: 'Traduction en cours...', hideTranslation: 'Masquer la traduction', translatedTo: 'Traduit en', sourceChecked: 'Source vérifiée', officialSource: 'Source officielle', call: 'Appeler', directions: 'Itinéraire', usefulPhrase: 'Phrase utile à dire', requiredDocs: 'Documents requis', replies: 'Réponses', visible: 'Visible par tous' },
+        so: { translate: 'Turjun', translating: 'Turjumaad socota...', hideTranslation: 'Qari turjumaadda', translatedTo: 'Loo turjumay', sourceChecked: 'Isha waa la hubiyay', officialSource: 'Isha rasmiga ah', call: 'Wac toos', directions: 'Tilmaamo', usefulPhrase: 'Weedh waxtar leh', requiredDocs: 'Dukumentiyada loo baahan yahay', replies: 'Jawaabo', visible: 'Qof walba wuu arki karaa' },
+        ti: { translate: 'ተርጉም', translating: 'ትርጉም ይካየድ ኣሎ...', hideTranslation: 'ትርጉም ሕባእ', translatedTo: 'ዝተተርጎመ ናብ', sourceChecked: 'ምንጪ ተረጋጊጹ', officialSource: 'ወግዓዊ ምንጪ', call: 'ቀጥታ ደውል', directions: 'ኣንፈት', usefulPhrase: 'ጠቓሚ ሓረግ', requiredDocs: 'ዘድልዩ ሰነዳት', replies: 'መልስታት', visible: 'ንኹሉ ይርአ' },
+        sw: { translate: 'Tafsiri', translating: 'Inatafsiriwa...', hideTranslation: 'Ficha tafsiri', translatedTo: 'Imetafsiriwa kwa', sourceChecked: 'Chanzo kimethibitishwa', officialSource: 'Chanzo rasmi', call: 'Piga simu moja kwa moja', directions: 'Maelekezo', usefulPhrase: 'Maneno muhimu ya kusema', requiredDocs: 'Nyaraka zinazohitajika', replies: 'Majibu', visible: 'Inaonekana kwa wote' },
+        ha: { translate: 'Fassara', translating: 'Ana fassara...', hideTranslation: 'Ɓoye fassara', translatedTo: 'An fassara zuwa', sourceChecked: 'An tabbatar da tushe', officialSource: 'Tushen hukuma', call: 'Kira kai tsaye', directions: 'Hanyoyi', usefulPhrase: 'Jimla mai amfani', requiredDocs: 'Takardun da ake bukata', replies: 'Amsoshi', visible: 'Kowa zai gani' },
+        om: { translate: 'Hiiki', translating: 'Hiikamaa jira...', hideTranslation: 'Hiika dhoksi', translatedTo: 'Gara afaan kanaatti hiikame', sourceChecked: 'Maddi mirkanaa’e', officialSource: 'Maddi mootummaa', call: 'Kallattiin bilbili', directions: 'Kallattii', usefulPhrase: 'Jechoota faayidaa qaban', requiredDocs: 'Sanadoota barbaachisan', replies: 'Deebiiwwan', visible: 'Hundaaf mul’ata' }
     });
 
     function getAppActionText(key, lang = getSelectedLanguage()) {
@@ -1006,10 +1007,6 @@ document.addEventListener('DOMContentLoaded', () => {
             else el.setAttribute('data-translation-missing', 'true');
         });
 
-        const sourceLangSelect = document.getElementById('source-lang');
-        if (sourceLangSelect) sourceLangSelect.value = normalized === 'ar' ? 'ar_eg' : normalized;
-        const targetLangSelect = document.getElementById('target-lang');
-        if (targetLangSelect) targetLangSelect.value = normalized === 'ar' ? 'en' : 'ar_eg';
         if (uiLangSwitcher) uiLangSwitcher.value = normalized;
 
         try {
@@ -1290,12 +1287,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (uiLangSwitcher) uiLangSwitcher.value = selectedLanguage;
         setUiLanguage(selectedLanguage, { syncRemote: false });
 
-        // Auto-set Translator Source Language
-        const sourceLangSelect = document.getElementById('source-lang');
-        if (sourceLangSelect) {
-            sourceLangSelect.value = selectedLanguage;
-        }
-
         updateUserProfileUI(userName, nationality, userId);
     }
 
@@ -1336,6 +1327,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
             }
+            if (API.getToken() && typeof syncLearningProgressFromServer === 'function') {
+                syncLearningProgressFromServer();
+            }
         } catch (e) {
             console.warn('Cloud sync offline fallback active:', e.message);
         }
@@ -1347,6 +1341,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (API.getToken()) {
                 try {
                     await API.fetch('/auth/me');
+                    if (typeof syncLearningProgressFromServer === 'function') syncLearningProgressFromServer();
                     return;
                 } catch (error) {
                     if (![401, 403, 404].includes(error.status)) return;
@@ -1362,6 +1357,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     body: JSON.stringify({ email: `${userId.toLowerCase()}@saleem.local`, password }),
                 });
                 API.setToken(token);
+                if (typeof syncLearningProgressFromServer === 'function') syncLearningProgressFromServer();
             } else if (userId === localStorage.getItem('saleem_supabase_uid')) {
                 await syncProfileToCloudDB(userId, name, nationality, getSelectedLanguage());
             }
@@ -1766,6 +1762,82 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
 
+    const INLINE_TARGET_LABELS = Object.freeze({
+        ar_eg: 'Egyptian Arabic',
+        ar: 'Egyptian Arabic',
+        en: 'English',
+        fr: 'French',
+        am: 'Amharic',
+        so: 'Somali',
+        ti: 'Tigrinya',
+        sw: 'Kiswahili',
+        ha: 'Hausa',
+        om: 'Afaan Oromoo',
+    });
+
+    const inlineTranslationCache = new Map();
+
+    function renderInlineTranslationHtml(data, targetLang) {
+        const langName = INLINE_TARGET_LABELS[data.target_lang || targetLang] || (data.target_lang || targetLang);
+        const headerPrefix = getAppActionText('translatedTo') || 'Translated to';
+        const badgeLabel = data.source === 'library'
+            ? `${headerPrefix} ${langName} · Library`
+            : `${headerPrefix} ${langName}`;
+        return `
+            <div class="inline-translation-box" style="padding: 10px 12px; background: rgba(15, 118, 110, 0.1); border: 1px solid rgba(15, 118, 110, 0.35); border-radius: 10px; margin-top: 8px;">
+                <div style="font-size: 11px; color: var(--color-primary, #0f766e); font-weight: 700; margin-bottom: 4px;"><i class="fa-solid fa-language" aria-hidden="true"></i> ${escapeHtml(badgeLabel)}</div>
+                <p dir="auto" style="font-size: 13px; margin: 0; line-height: 1.5;">${formatTrustedText(data.translation)}</p>
+            </div>
+        `;
+    }
+
+    async function translateInlineContent({ cacheKey, text, container, triggerBtn, retryCall }) {
+        if (!container || !text || !text.trim()) return;
+
+        const currentLang = getSelectedLanguage();
+        const targetLang = currentLang === 'ar' ? 'ar_eg' : currentLang;
+        const fullKey = `${cacheKey}:${targetLang}`;
+        if (container.dataset.translatedKey === fullKey && container.innerHTML.trim()) {
+            container.innerHTML = '';
+            delete container.dataset.translatedKey;
+            inlineTranslationCache.delete(fullKey);
+            if (triggerBtn) triggerBtn.innerHTML = `<i class="fa-solid fa-language" aria-hidden="true"></i> ${escapeHtml(getAppActionText('translate'))}`;
+            return;
+        }
+
+        container.innerHTML = `<span style="font-size: 12px; color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> ${escapeHtml(getAppActionText('translating'))}</span>`;
+        if (triggerBtn) triggerBtn.disabled = true;
+
+        try {
+            const data = await API.fetch('/ai/translate', {
+                method: 'POST',
+                body: JSON.stringify({
+                    text: text.trim(),
+                    primary_language: currentLang,
+                    source_lang: 'auto',
+                    target_lang: targetLang,
+                    auto_pivot: true,
+                }),
+            });
+
+            if (!data || !data.translation) {
+                throw new Error('Empty translation');
+            }
+
+            const html = renderInlineTranslationHtml(data, targetLang);
+            inlineTranslationCache.set(fullKey, html);
+            container.dataset.translatedKey = fullKey;
+            container.innerHTML = html;
+            if (triggerBtn) triggerBtn.innerHTML = `<i class="fa-solid fa-language" aria-hidden="true"></i> ${escapeHtml(getAppActionText('hideTranslation') || getAppActionText('translate'))}`;
+        } catch (e) {
+            delete container.dataset.translatedKey;
+            container.innerHTML = `<span style="font-size: 12px; color: var(--coral, #ef4444);">${escapeHtml(getLanguageRuntimeText('translationUnavailable'))}</span> <button type="button" class="btn btn-outline inline-retry-btn" style="font-size:11px;padding:2px 8px;margin-left:6px;">${escapeHtml(learningControlText('retry'))}</button>`;
+            container.querySelector('.inline-retry-btn')?.addEventListener('click', retryCall);
+        } finally {
+            if (triggerBtn) triggerBtn.disabled = false;
+        }
+    }
+
     function renderCommunityPostsUI(posts) {
         if (!communityPostsList) return;
         const previousReplies = new Map([...communityPostsList.querySelectorAll('details[data-thread]')].map(thread => [
@@ -1787,11 +1859,19 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        const currentLang = getSelectedLanguage();
+        const targetLang = currentLang === 'ar' ? 'ar_eg' : currentLang;
+        const translateLabel = escapeHtml(getAppActionText('translate'));
+        const hideLabel = escapeHtml(getAppActionText('hideTranslation') || getAppActionText('translate'));
+
         for (const post of posts) {
             const card = document.createElement('article');
             card.className = 'community-post';
             const id = escapeHtml(post.id);
-            const body = post.desc !== post.title ? `<p dir="auto">${escapeHtml(post.desc)}</p>` : '';
+            const body = post.desc && post.desc !== post.title ? `<p dir="auto">${escapeHtml(post.desc)}</p>` : '';
+            const postCacheKey = `post:${post.id}:${targetLang}`;
+            const cachedPostHtml = inlineTranslationCache.get(postCacheKey) || '';
+
             card.innerHTML = `
                 <div class="community-post-meta">
                     <button type="button" class="community-topic">${escapeHtml(categoryLabel(post.category))}</button>
@@ -1801,25 +1881,38 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${body}
                 <details data-thread="${id}">
                     <summary><i class="fa-regular fa-comment" aria-hidden="true"></i> ${post.replies.length} ${escapeHtml(getAppActionText('replies'))}</summary>
-                    ${post.replies.map(reply => `<div class="community-reply">
-                        <strong>${escapeHtml(communityText('anonymous'))}</strong>
-                        <p dir="auto">${escapeHtml(reply.text)}</p>
-                    </div>`).join('')}
+                    ${post.replies.map((reply, idx) => {
+                        const rKey = `reply:${post.id}:${idx}:${targetLang}`;
+                        const cachedReplyHtml = inlineTranslationCache.get(rKey) || '';
+                        return `<div class="community-reply">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <strong>${escapeHtml(communityText('anonymous'))}</strong>
+                                <button type="button" class="btn btn-outline community-reply-translate" data-reply-index="${idx}" style="font-size:11px;padding:2px 8px;"><i class="fa-solid fa-language" aria-hidden="true"></i> ${cachedReplyHtml ? hideLabel : translateLabel}</button>
+                            </div>
+                            <p dir="auto">${escapeHtml(reply.text)}</p>
+                            <div class="community-translation" id="reply-translation-${id}-${idx}" role="status"${cachedReplyHtml ? ` data-translated-key="${escapeHtml(rKey)}"` : ''}>${cachedReplyHtml}</div>
+                        </div>`;
+                    }).join('')}
                     <form class="community-reply-form">
                         <input class="form-control" required maxlength="2000" id="reply-input-${id}" aria-label="${escapeHtml(communityText('reply'))}">
                         <button type="submit" class="btn btn-primary">${escapeHtml(communityText('reply'))}</button>
                         <span class="community-reply-status" role="status"></span>
                     </form>
                 </details>
-                <button type="button" class="community-translate">${escapeHtml(getLanguageRuntimeText('languagePair'))}</button>
-                <div class="community-translation" id="post-translation-${id}" role="status"></div>`;
+                <button type="button" class="community-translate"><i class="fa-solid fa-language" aria-hidden="true"></i> ${cachedPostHtml ? hideLabel : translateLabel}</button>
+                <div class="community-translation" id="post-translation-${id}" role="status"${cachedPostHtml ? ` data-translated-key="${escapeHtml(postCacheKey)}"` : ''}>${cachedPostHtml}</div>`;
             const thread = card.querySelector('details');
             const previous = previousReplies.get(post.id);
             if (previous) {
                 thread.open = previous.open;
                 thread.querySelector('input').value = previous.draft || '';
             }
-            card.querySelector('.community-translate').addEventListener('click', () => window.translatePost(post.id));
+            const postBtn = card.querySelector('.community-translate');
+            postBtn.addEventListener('click', () => window.translatePost(post.id, postBtn));
+            card.querySelectorAll('.community-reply-translate').forEach(btn => {
+                const idx = Number(btn.getAttribute('data-reply-index'));
+                btn.addEventListener('click', () => window.translateReply(post.id, idx, btn));
+            });
             card.querySelector('.community-topic').addEventListener('click', () => {
                 const category = communityCategories.find(value => value.toLowerCase() === post.category.toLowerCase());
                 if (!category) return;
@@ -1836,49 +1929,43 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    window.translatePost = async function(postId) {
+    window.translatePost = async function(postId, triggerBtn = null) {
         const targetContainer = document.getElementById(`post-translation-${postId}`);
         if (!targetContainer) return;
 
-        targetContainer.innerHTML = `<span style="font-size: 12px; color: var(--warm-sand);"><i class="fa-solid fa-spinner fa-spin"></i> ${escapeHtml(getAppActionText('translating'))}</span>`;
+        const savedPosts = communityPostsCache.length ? communityPostsCache : JSON.parse(localStorage.getItem('saleem_community_posts') || '[]');
+        const post = savedPosts.find(p => p.id === postId);
+        if (!post) return;
+
+        const sourcePayload = post.desc && post.desc !== post.title
+            ? `${post.title}\n${post.desc}`
+            : String(post.title || '');
+
+        await translateInlineContent({
+            cacheKey: `post:${postId}`,
+            text: sourcePayload,
+            container: targetContainer,
+            triggerBtn,
+            retryCall: () => window.translatePost(postId, triggerBtn),
+        });
+    };
+
+    window.translateReply = async function(postId, replyIndex, triggerBtn = null) {
+        const targetContainer = document.getElementById(`reply-translation-${postId}-${replyIndex}`);
+        if (!targetContainer) return;
 
         const savedPosts = communityPostsCache.length ? communityPostsCache : JSON.parse(localStorage.getItem('saleem_community_posts') || '[]');
         const post = savedPosts.find(p => p.id === postId);
+        const reply = post?.replies?.[replyIndex];
+        if (!reply?.text) return;
 
-        if (!post) return;
-
-        const currentLang = getSelectedLanguage();
-        const targetLang = currentLang === 'ar' ? 'ar_eg' : currentLang;
-        const sourcePayload = [post.title, post.desc].filter(Boolean).join('\n');
-
-        try {
-            const data = await API.fetch('/ai/translate', {
-                method: 'POST',
-                body: JSON.stringify({
-                    text: sourcePayload,
-                    primary_language: currentLang,
-                    source_lang: 'auto',
-                    target_lang: targetLang
-                })
-            });
-
-            if (!data || !data.translation) {
-                throw new Error('Empty translation');
-            }
-
-            const badgeLabel = data.source === 'library'
-                ? `${escapeHtml(getLanguageRuntimeText('languagePair'))} · Library`
-                : escapeHtml(getLanguageRuntimeText('languagePair'));
-
-            targetContainer.innerHTML = `
-                <div style="padding: 10px 12px; background: rgba(232, 171, 99, 0.15); border: 1px solid var(--warm-sand); border-radius: 10px; margin-top: 8px;">
-                    <div style="font-size: 11px; color: var(--warm-sand); font-weight: 600; margin-bottom: 4px;"><i class="fa-solid fa-language"></i> ${badgeLabel}</div>
-                    <p style="font-size: 13px; color: #fff; margin: 0; line-height: 1.4;">${formatTrustedText(data.translation)}</p>
-                </div>
-            `;
-        } catch (e) {
-            targetContainer.innerHTML = `<span style="font-size: 12px; color: var(--coral);">${escapeHtml(getLanguageRuntimeText('translationUnavailable'))}</span> <button type="button" class="btn btn-outline" style="font-size:11px;padding:2px 8px;margin-left:6px;" onclick="translatePost('${escapeHtml(postId)}')">${escapeHtml(learningControlText('retry'))}</button>`;
-        }
+        await translateInlineContent({
+            cacheKey: `reply:${postId}:${replyIndex}`,
+            text: reply.text,
+            container: targetContainer,
+            triggerBtn,
+            retryCall: () => window.translateReply(postId, replyIndex, triggerBtn),
+        });
     };
 
     window.submitReply = async function(postId, button) {
@@ -1953,6 +2040,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let currentSelectedRating = 0;
     let sendingReview = false;
+    let communityReviewsCache = [];
 
     // Interactive Star Rating Selector
     starBtns.forEach(btn => {
@@ -1999,6 +2087,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     timestamp: r.created_at ? new Date(r.created_at).toLocaleDateString() : getLanguageRuntimeText('serviceRecentlyVerified')
                 }));
                 reviewsToRender = mappedReviews;
+                communityReviewsCache = mappedReviews;
                 localStorage.setItem('saleem_user_reviews', JSON.stringify(reviewsToRender));
                 if (avgRatingScore) avgRatingScore.textContent = data.average_rating || '0.0';
                 if (totalReviewsCount) totalReviewsCount.textContent = data.total_count ? `${data.total_count} ${getUiTranslation('feedbackFeed')}` : getUiTranslation('noPublicReviews');
@@ -2032,9 +2121,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         let totalStars = 0;
+        const currentLang = getSelectedLanguage();
+        const targetLang = currentLang === 'ar' ? 'ar_eg' : currentLang;
+        const translateLabel = escapeHtml(getAppActionText('translate'));
+        const hideLabel = escapeHtml(getAppActionText('hideTranslation') || getAppActionText('translate'));
+
         reviews.forEach(r => {
             totalStars += (r.rating || 5);
             const starsString = '⭐'.repeat(r.rating || 5);
+            const rCacheKey = `review:${r.id}:${targetLang}`;
+            const cachedReviewHtml = inlineTranslationCache.get(rCacheKey) || '';
 
             const reviewCard = document.createElement('div');
             reviewCard.className = 'card action-card';
@@ -2052,8 +2148,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 6px;">
-                        <button class="btn btn-outline" onclick="translateReview('${r.id}')" style="padding: 4px 8px; font-size: 11px;">
-                            <i class="fa-solid fa-language"></i> ${escapeHtml(getLanguageRuntimeText('languagePair'))}
+                        <button type="button" class="btn btn-outline review-translate-btn" style="padding: 4px 8px; font-size: 11px;">
+                            <i class="fa-solid fa-language" aria-hidden="true"></i> ${cachedReviewHtml ? hideLabel : translateLabel}
                         </button>
                         <div style="text-align: right;">
                             <div style="font-size: 13px; color: #FBBF24;">${starsString}</div>
@@ -2064,19 +2160,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 <div style="margin-bottom: 8px;">
                     <strong style="font-size: 12px; color: var(--emerald); display: block; margin-bottom: 2px;"><i class="fa-solid fa-heart"></i> ${escapeHtml(getUiTranslation('reviewHeading'))}</strong>
-                    <p style="font-size: 13px; color: var(--text-light); line-height: 1.5; margin: 0;">${escapeHtml(r.helpText)}</p>
+                    <p dir="auto" style="font-size: 13px; color: var(--text-light); line-height: 1.5; margin: 0;">${escapeHtml(r.helpText)}</p>
                 </div>
 
                 ${r.improvementText ? `
                     <div style="padding: 8px 12px; background: var(--surface-dark); border-radius: 8px; border-left: 3px solid var(--warm-sand); margin-top: 8px;">
                         <strong style="font-size: 11px; color: var(--warm-sand); display: block; margin-bottom: 2px;"><i class="fa-solid fa-lightbulb"></i> ${escapeHtml(getUiTranslation('reviewImprovementPlaceholder').replace(/\s*\([^)]*\)/, ''))}</strong>
-                        <p style="font-size: 12px; color: var(--text-muted); margin: 0;">${escapeHtml(r.improvementText)}</p>
+                        <p dir="auto" style="font-size: 12px; color: var(--text-muted); margin: 0;">${escapeHtml(r.improvementText)}</p>
                     </div>
                 ` : ''}
 
-                <div id="review-translation-${r.id}"></div>
+                <div id="review-translation-${escapeHtml(r.id)}" role="status"${cachedReviewHtml ? ` data-translated-key="${escapeHtml(rCacheKey)}"` : ''}>${cachedReviewHtml}</div>
             `;
 
+            const revBtn = reviewCard.querySelector('.review-translate-btn');
+            revBtn?.addEventListener('click', () => window.translateReview(r.id, revBtn));
             reviewsFeedContainer.appendChild(reviewCard);
         });
 
@@ -2088,44 +2186,24 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    window.translateReview = async function(reviewId) {
+    window.translateReview = async function(reviewId, triggerBtn = null) {
         const targetContainer = document.getElementById(`review-translation-${reviewId}`);
         if (!targetContainer) return;
 
-        targetContainer.innerHTML = `<span style="font-size: 12px; color: var(--warm-sand);"><i class="fa-solid fa-spinner fa-spin"></i> ${escapeHtml(getAppActionText('translating'))}</span>`;
-
-        const savedReviews = JSON.parse(localStorage.getItem('saleem_user_reviews') || '[]');
+        const savedReviews = communityReviewsCache.length
+            ? communityReviewsCache
+            : JSON.parse(localStorage.getItem('saleem_user_reviews') || '[]');
         const review = savedReviews.find(r => r.id === reviewId);
-
         if (!review) return;
 
-        const currentLang = getSelectedLanguage();
-        const targetLang = currentLang === 'ar' ? 'ar_eg' : currentLang;
-
-        try {
-            const data = await API.fetch('/ai/translate', {
-                method: 'POST',
-                body: JSON.stringify({
-                    text: `${review.helpText || ''}${review.improvementText ? `\n${review.improvementText}` : ''}`.trim(),
-                    primary_language: currentLang,
-                    source_lang: 'auto',
-                    target_lang: targetLang
-                })
-            });
-
-            if (!data || !data.translation) {
-                throw new Error('Empty translation');
-            }
-
-            targetContainer.innerHTML = `
-                <div style="padding: 10px 12px; background: rgba(232, 171, 99, 0.15); border: 1px solid var(--warm-sand); border-radius: 10px; margin-top: 8px;">
-                    <div style="font-size: 11px; color: var(--warm-sand); font-weight: 600; margin-bottom: 4px;"><i class="fa-solid fa-language"></i> ${escapeHtml(getLanguageRuntimeText('languagePair'))}</div>
-                    <p style="font-size: 13px; color: #fff; margin: 0; line-height: 1.4;">${formatTrustedText(data.translation)}</p>
-                </div>
-            `;
-        } catch (e) {
-            targetContainer.innerHTML = `<span style="font-size: 12px; color: var(--coral);">${escapeHtml(getLanguageRuntimeText('translationUnavailable'))}</span>`;
-        }
+        const payload = `${review.helpText || ''}${review.improvementText ? `\n${review.improvementText}` : ''}`.trim();
+        await translateInlineContent({
+            cacheKey: `review:${reviewId}`,
+            text: payload,
+            container: targetContainer,
+            triggerBtn,
+            retryCall: () => window.translateReview(reviewId, triggerBtn),
+        });
     };
 
     const dailyPhrasesSets = [
@@ -2278,214 +2356,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // -------------------------------------------------------------
-    // 5. MULTILINGUAL SPEECH RECOGNITION & DIALECT TRANSLATOR
-    // -------------------------------------------------------------
-    const btnTranslate = document.getElementById('btn-translate');
-    const translateInput = document.getElementById('translate-input');
-    const translateOutput = document.getElementById('translate-output');
-    const btnMic = document.getElementById('btn-mic');
-    const waveform = document.getElementById('waveform');
-    const sourceLangSelect = document.getElementById('source-lang');
-    const targetLangSelect = document.getElementById('target-lang');
-
-    const speechLocales = {
-        ar: 'ar-EG',
-        am: 'am-ET',
-        so: 'so-SO',
-        fr: 'fr-FR',
-        ti: 'ti-ET',
-        sw: 'sw-KE',
-        ha: 'ha-NG',
-        om: 'om-ET',
-        en: 'en-US',
-        zu: 'zu-ZA'
-    };
-
-    const AfricanDictionary = {
-        "malish": { res: "معليش (Malish)", note: "Egyptian / Sudanese Arabic: Reassurance ('Don't worry / It's alright')." },
-        "khalaas": { res: "خلاص (Khalaas)", note: "Arabic: 'Finished / Done / Enough'." },
-        "yalla": { res: "يلا (Yalla)", note: "Arabic: 'Let's go / Come on'." },
-        "mabrouk": { res: "مبروك (Mabrouk)", note: "Arabic: 'Congratulations'." },
-        "selam": { res: "ሰላም (Selam)", note: "Amharic & Tigrinya: 'Peace / Hello / Greetings'." },
-        "ameseginalehu": { res: "አመሰግናለሁ (Ameseginalehu)", note: "Amharic: 'Thank you very much'." },
-        "nabad": { res: "Nabad (Soomaali)", note: "Somali: 'Peace / Hello'." },
-        "mahadsanid": { res: "Mahadsanid (Soomaali)", note: "Somali: 'Thank you'." },
-        "jambo": { res: "Jambo / Habari (Kiswahili)", note: "Swahili: 'Hello / How are you?'." },
-        "asante": { res: "Asante sana (Kiswahili)", note: "Swahili: 'Thank you very much'." },
-        "sannu": { res: "Sannu (Hausa)", note: "Hausa: 'Hello / Greetings'." },
-        "nagode": { res: "Nagode (Hausa)", note: "Hausa: 'Thank you'." }
-    };
-
-    let recognition = null;
-    let isRecording = false;
-
-    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        recognition = new SpeechRecognition();
-        recognition.continuous = false;
-        recognition.interimResults = true;
-
-        recognition.onstart = () => {
-            isRecording = true;
-            waveform.classList.add('active');
-            btnMic.classList.add('btn-danger');
-            btnMic.innerHTML = `<i class="fa-solid fa-square"></i> Listening...`;
-        };
-
-        recognition.onresult = (event) => {
-            const transcript = Array.from(event.results)
-                .map(result => result[0].transcript)
-                .join('');
-            translateInput.value = transcript;
-        };
-
-        recognition.onerror = (event) => {
-            console.warn('Speech recognition event:', event.error);
-            stopRecording();
-        };
-
-        recognition.onend = () => {
-            stopRecording();
-        };
-    }
-
-    function stopRecording() {
-        isRecording = false;
-        waveform.classList.remove('active');
-        btnMic.classList.remove('btn-danger');
-        btnMic.innerHTML = `<i class="fa-solid fa-microphone"></i> Voice Input`;
-    }
-
-    if (btnMic) {
-        btnMic.addEventListener('click', () => {
-            if (!recognition) {
-                alert('Web Speech Recognition API is not supported in this browser. Please type your text.');
-                return;
-            }
-            if (isRecording) {
-                recognition.stop();
-            } else {
-                const srcLang = sourceLangSelect ? sourceLangSelect.value : 'en';
-                recognition.lang = speechLocales[srcLang] || 'en-US';
-                recognition.start();
-            }
-        });
-    }
-
-    const btnSwapTranslate = document.getElementById('btn-swap-translate');
-    const btnCopyTranslation = document.getElementById('btn-copy-translation');
-    const translateNoteMode = document.getElementById('translate-note-mode');
-    let latestTranslatedText = '';
-
-    function normalizeComparableUi(str) {
-        return String(str || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-    }
-
-    if (btnSwapTranslate && sourceLangSelect && targetLangSelect) {
-        btnSwapTranslate.addEventListener('click', () => {
-            const prevSource = sourceLangSelect.value;
-            const prevTarget = targetLangSelect.value;
-            const appLang = getSelectedLanguage();
-            sourceLangSelect.value = prevTarget;
-            targetLangSelect.value = prevSource === 'auto'
-                ? (prevTarget === 'ar_eg' ? (appLang === 'ar' ? 'en' : appLang) : 'ar_eg')
-                : prevSource;
-        });
-    }
-
-    if (btnCopyTranslation) {
-        btnCopyTranslation.addEventListener('click', async () => {
-            if (!latestTranslatedText) return;
-            try {
-                await navigator.clipboard?.writeText(latestTranslatedText);
-                const labelEl = document.getElementById('copy-translate-text');
-                if (labelEl) {
-                    const prev = labelEl.textContent;
-                    labelEl.textContent = 'Copied!';
-                    window.setTimeout(() => { labelEl.textContent = prev; }, 1500);
-                }
-            } catch { /* clipboard unavailable */ }
-        });
-    }
-
-    async function runTranslationRequest() {
-        if (!translateInput || !translateOutput || !btnTranslate) return;
-        const rawText = translateInput.value;
-        const text = rawText.trim();
-        if (!text) {
-            translateInput.focus();
-            return;
-        }
-
-        const primaryLanguage = getSelectedLanguage();
-        const sourceLang = sourceLangSelect ? sourceLangSelect.value : primaryLanguage;
-        const targetLang = targetLangSelect ? targetLangSelect.value : (sourceLang === 'ar_eg' ? 'en' : 'ar_eg');
-        const noteMode = Boolean(translateNoteMode?.checked);
-
-        btnTranslate.disabled = true;
-        if (btnCopyTranslation) btnCopyTranslation.disabled = true;
-        latestTranslatedText = '';
-        translateOutput.textContent = getAppActionText('translating');
-
-        try {
-            const data = await API.fetch('/ai/translate', {
-                method: 'POST',
-                body: JSON.stringify({
-                    text,
-                    primary_language: primaryLanguage,
-                    source_lang: sourceLang,
-                    target_lang: targetLang,
-                    note_mode: noteMode,
-                }),
-            });
-
-            const candidate = typeof data?.translation === 'string' ? data.translation.trim() : '';
-            const hasLetters = /\p{L}/u.test(text);
-            // Never display the original text as though it were a successful translation
-            if (!candidate || (hasLetters && normalizeComparableUi(candidate) === normalizeComparableUi(text))) {
-                throw new Error('Translation unavailable');
-            }
-
-            latestTranslatedText = candidate;
-            if (btnCopyTranslation) btnCopyTranslation.disabled = false;
-
-            const isLibrary = data.source === 'library' || data.libraryMatch === true;
-            const libraryBadge = isLibrary
-                ? `<div class="translate-library-badge" style="font-size:12px;font-weight:600;color:var(--color-primary,#0f766e);margin-bottom:6px;"><i class="fa-solid fa-book-bookmark" aria-hidden="true"></i> ${escapeHtml(chatStatusText[primaryLanguage]?.[0] || 'From the Saleem library')} · Library result</div>`
-                : '';
-            const retryIfLibrary = isLibrary
-                ? `<div style="margin-top:8px;"><button type="button" class="btn btn-outline" id="btn-retry-translate" style="font-size:12px;padding:4px 10px;">${escapeHtml(learningControlText('retry'))}</button></div>`
-                : '';
-
-            translateOutput.innerHTML = `${libraryBadge}<div class="translated-result-text">${formatTrustedText(candidate)}</div>${retryIfLibrary}`;
-            document.getElementById('btn-retry-translate')?.addEventListener('click', runTranslationRequest);
-            saveTranslationHistory(text, candidate);
-        } catch (error) {
-            // Preserve the user's input text untouched & editable, and show a clear Retry state
-            latestTranslatedText = '';
-            if (btnCopyTranslation) btnCopyTranslation.disabled = true;
-            translateOutput.innerHTML = `
-                <div class="translate-error-state" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:var(--coral,#ef4444);">
-                    <span>${escapeHtml(getLanguageRuntimeText('translationUnavailable'))}</span>
-                    <button type="button" class="btn btn-outline" id="btn-retry-translate" style="font-size:12px;padding:4px 10px;">${escapeHtml(learningControlText('retry'))}</button>
-                </div>
-            `;
-            document.getElementById('btn-retry-translate')?.addEventListener('click', runTranslationRequest);
-        } finally {
-            btnTranslate.disabled = false;
-        }
-    }
-
-    if (btnTranslate) {
-        btnTranslate.addEventListener('click', runTranslationRequest);
-    }
-
-    function saveTranslationHistory(sourceText, targetText) {
-        const history = JSON.parse(localStorage.getItem('saleem_translation_history') || '[]');
-        history.unshift({ sourceText, targetText, timestamp: new Date().toLocaleString() });
-        localStorage.setItem('saleem_translation_history', JSON.stringify(history.slice(0, 20)));
-    }
+    // Standalone translator removed: translation is scoped inline to Community
+    // posts, comments/replies, and reviews via translateInlineContent().
 
     // -------------------------------------------------------------
     // 6. REAL MULTILINGUAL AI ASSISTANT CHAT (GEMINI AI + RAG)
@@ -3081,7 +2953,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateLearningDatasetUI() {
         const controls = {
             'btn-continue-learning': 'resume', 'btn-previous-unit': 'previous', 'btn-next-unit': 'next',
-            'phrase-library-title': 'phrases', 'phrase-library-search-label': 'search', 'translate-input-label': 'translate',
+            'phrase-library-title': 'phrases', 'phrase-library-search-label': 'search',
         };
         Object.entries(controls).forEach(([id, key]) => {
             const element = document.getElementById(id);
@@ -3277,6 +3149,141 @@ document.addEventListener('DOMContentLoaded', () => {
         localStorage.setItem('saleem_user_streak', String(getLearningStreak() + 1));
         localStorage.setItem('saleem_learning_day', today);
     }
+
+    function persistLocalProgressBackup() {
+        try {
+            if (typeof indexedDB === 'undefined') return;
+            const payload = {
+                id: 'learning_progress',
+                dialect: getCompletedDialectLessons(),
+                culture: getCompletedCultureLessons(),
+                xp: parseInt(localStorage.getItem('saleem_user_xp') || '0', 10) || 0,
+                streak: getLearningStreak(),
+                learningDay: localStorage.getItem('saleem_learning_day') || '',
+                lastLesson: localStorage.getItem('saleem_learning_last_lesson') || '',
+                updatedAt: new Date().toISOString(),
+            };
+            const dbReq = indexedDB.open('SaleemDB', 1);
+            dbReq.onupgradeneeded = (e) => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains('profiles')) {
+                    db.createObjectStore('profiles', { keyPath: 'id' });
+                }
+            };
+            dbReq.onsuccess = (e) => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains('profiles')) return;
+                const tx = db.transaction('profiles', 'readwrite');
+                tx.objectStore('profiles').put(payload);
+            };
+        } catch (err) {
+            console.warn('Progress IndexedDB backup notice:', err?.message || err);
+        }
+    }
+
+    function restoreLocalProgressFromIndexedDB() {
+        try {
+            if (typeof indexedDB === 'undefined') return;
+            const dbReq = indexedDB.open('SaleemDB', 1);
+            dbReq.onsuccess = (e) => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains('profiles')) return;
+                const tx = db.transaction('profiles', 'readonly');
+                const getReq = tx.objectStore('profiles').get('learning_progress');
+                getReq.onsuccess = () => {
+                    const backup = getReq.result;
+                    if (!backup) return;
+                    const mergedDialect = Array.from(new Set([...getCompletedDialectLessons(), ...(backup.dialect || [])])).sort((a, b) => a - b);
+                    const mergedCulture = Array.from(new Set([...getCompletedCultureLessons(), ...(backup.culture || [])])).sort((a, b) => a - b);
+                    localStorage.setItem('saleem_completed_dialect_lessons', JSON.stringify(mergedDialect));
+                    localStorage.setItem('saleem_completed_culture_lessons', JSON.stringify(mergedCulture));
+                    const localXP = parseInt(localStorage.getItem('saleem_user_xp') || '0', 10) || 0;
+                    if ((backup.xp || 0) > localXP) {
+                        localStorage.setItem('saleem_user_xp', String(backup.xp));
+                    }
+                    if (!localStorage.getItem('saleem_learning_day') && backup.learningDay) {
+                        localStorage.setItem('saleem_learning_day', backup.learningDay);
+                        localStorage.setItem('saleem_user_streak', String(backup.streak || 0));
+                    }
+                    updateLocalLearningStats();
+                    renderDuolingoSnakePath();
+                };
+            };
+        } catch (err) {
+            console.warn('Progress IndexedDB restore notice:', err?.message || err);
+        }
+    }
+
+    async function syncTrackLessonCompletionToServer(track, lessonId, score = 0, xpEarned = 0) {
+        persistLocalProgressBackup();
+        if (!API.getToken()) return;
+        try {
+            await API.fetch('/lessons/track-progress', {
+                method: 'POST',
+                body: JSON.stringify({
+                    track,
+                    lesson_id: Number(lessonId),
+                    score: Number(score) || 0,
+                    xp_earned: Number(xpEarned) || 0,
+                    learning_day: learningDay(),
+                }),
+            });
+        } catch (err) {
+            console.warn('Cloud lesson progress sync queued locally:', err?.message || err);
+        }
+    }
+
+    async function syncLearningProgressFromServer() {
+        if (!API.getToken()) return;
+        try {
+            const data = await API.fetch('/user/progress');
+            const serverDialect = Array.isArray(data?.track_progress?.dialect) ? data.track_progress.dialect.map(Number).filter(Number.isSafeInteger) : [];
+            const serverCulture = Array.isArray(data?.track_progress?.culture) ? data.track_progress.culture.map(Number).filter(Number.isSafeInteger) : [];
+            const localDialect = getCompletedDialectLessons().map(Number).filter(Number.isSafeInteger);
+            const localCulture = getCompletedCultureLessons().map(Number).filter(Number.isSafeInteger);
+
+            const mergedDialect = Array.from(new Set([...localDialect, ...serverDialect])).sort((a, b) => a - b);
+            const mergedCulture = Array.from(new Set([...localCulture, ...serverCulture])).sort((a, b) => a - b);
+
+            localStorage.setItem('saleem_completed_dialect_lessons', JSON.stringify(mergedDialect));
+            localStorage.setItem('saleem_completed_culture_lessons', JSON.stringify(mergedCulture));
+
+            const serverXP = Number(data?.streak?.xp_points || 0);
+            const localXP = parseInt(localStorage.getItem('saleem_user_xp') || '0', 10) || 0;
+            if (serverXP > localXP) {
+                localStorage.setItem('saleem_user_xp', String(serverXP));
+            }
+            const serverStreak = Number(data?.streak?.current_streak || 0);
+            if (serverStreak > getLearningStreak()) {
+                localStorage.setItem('saleem_user_streak', String(serverStreak));
+                if (data?.streak?.last_activity_date) {
+                    localStorage.setItem('saleem_learning_day', data.streak.last_activity_date);
+                }
+            }
+
+            persistLocalProgressBackup();
+            updateLocalLearningStats();
+            renderDuolingoSnakePath();
+
+            // Push any local-only completions up to the cloud DB
+            const serverDialectSet = new Set(serverDialect);
+            const serverCultureSet = new Set(serverCulture);
+            for (const id of localDialect) {
+                if (!serverDialectSet.has(id)) {
+                    syncTrackLessonCompletionToServer('dialect', id, 100, 200);
+                }
+            }
+            for (const id of localCulture) {
+                if (!serverCultureSet.has(id)) {
+                    syncTrackLessonCompletionToServer('culture', id, 100, 150);
+                }
+            }
+        } catch (err) {
+            console.warn('Learning progress cloud hydration offline:', err?.message || err);
+        }
+    }
+
+    restoreLocalProgressFromIndexedDB();
 
     function updateLocalLearningStats() {
         const dialectCompleted = getCompletedDialectLessons();
@@ -3912,11 +3919,12 @@ document.addEventListener('DOMContentLoaded', () => {
             recordLearningDay();
         }
 
-        // Update XP & Streak in localStorage
-        let userXP = parseInt(localStorage.getItem('saleem_user_xp') || '0');
+        // Update XP & Streak in localStorage + IndexedDB + Cloud DB
+        let userXP = parseInt(localStorage.getItem('saleem_user_xp') || '0', 10) || 0;
         userXP += totalXP;
         localStorage.setItem('saleem_user_xp', userXP);
         updateLocalLearningStats();
+        syncTrackLessonCompletionToServer('dialect', lessonId, score, totalXP);
 
         content.innerHTML = `
             <div style="text-align: center; padding: 20px;">
@@ -4067,10 +4075,13 @@ document.addEventListener('DOMContentLoaded', () => {
             localStorage.setItem('saleem_learning_last_lesson', `culture:${activeCultureLessonId}`);
             recordLearningDay();
         }
-        let currentXP = parseInt(localStorage.getItem('saleem_user_xp') || '0');
+        let currentXP = parseInt(localStorage.getItem('saleem_user_xp') || '0', 10) || 0;
         if (!alreadyCompleted) currentXP += xp;
         localStorage.setItem('saleem_user_xp', currentXP);
         updateLocalLearningStats();
+        if (activeCultureLessonId !== null) {
+            syncTrackLessonCompletionToServer('culture', activeCultureLessonId, 100, alreadyCompleted ? 0 : xp);
+        }
 
         closeLessonDialog(document.getElementById('culture-modal'), true);
     };
@@ -4164,9 +4175,11 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     window.claimDialectXP = function(xp) {
-        let currentXP = parseInt(localStorage.getItem('saleem_user_xp') || '1250');
+        let currentXP = parseInt(localStorage.getItem('saleem_user_xp') || '0', 10) || 0;
         currentXP += xp;
         localStorage.setItem('saleem_user_xp', currentXP);
+        persistLocalProgressBackup();
+        updateLocalLearningStats();
 
         document.getElementById('dialect-modal').style.display = 'none';
         renderDuolingoSnakePath();
@@ -4513,6 +4526,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function loadUserStats() {
         if (!API.getToken()) return;
+        await syncLearningProgressFromServer();
         try {
             const data = await API.fetch('/user/stats');
             if (data && data.streak) {
@@ -4523,12 +4537,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 const localWords = localCompleted.length * 10;
                 const localStreak = getLearningStreak();
 
-                if (streakEl) streakEl.textContent = `🔥 ${data.streak.current_streak || 0}`;
-                if (wordsEl) wordsEl.textContent = `${data.streak.total_words_learned || 0}+`;
-                if (phrasesEl) phrasesEl.textContent = `${data.streak.total_phrases_mastered || 0}`;
-                if (streakEl) streakEl.textContent = `Streak ${Math.max(data.streak.current_streak || 0, localStreak)}`;
-                if (wordsEl) wordsEl.textContent = `${Math.max(data.streak.total_words_learned || 0, localWords)}`;
-                if (phrasesEl) phrasesEl.textContent = `${Math.max(data.streak.total_phrases_mastered || 0, localWords)}`;
+                const bestStreak = Math.max(Number(data.streak.current_streak || 0), localStreak);
+                const bestWords = Math.max(Number(data.streak.total_words_learned || 0), localWords);
+                const bestPhrases = Math.max(Number(data.streak.total_phrases_mastered || 0), localWords);
+
+                if (streakEl) streakEl.textContent = `🔥 ${bestStreak} ${getLanguageRuntimeText('daysLabel')}`;
+                if (wordsEl) wordsEl.textContent = String(bestWords);
+                if (phrasesEl) phrasesEl.textContent = String(bestPhrases);
             }
         } catch (e) {
             console.warn('Stats sync offline:', e);

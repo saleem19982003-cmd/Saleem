@@ -5,13 +5,22 @@ const express = require('express');
 const router = express.Router();
 const { authenticateToken } = require('../middleware/auth');
 
-// GET /api/user/progress - Get all learning progress
+// GET /api/user/progress - Get all learning progress (legacy + 600 dialect & 100 culture track progress)
 router.get('/progress', authenticateToken, async (req, res) => {
     try {
         const db = req.app.locals.db;
         const durableDb = req.app.locals.userDb;
         if (durableDb) {
-            return res.json({ progress: await durableDb.getProgress(req.user.id), streak: await durableDb.getStreak(req.user.id) || {} });
+            const [progress, trackProg, streak] = await Promise.all([
+                durableDb.getProgress(req.user.id),
+                durableDb.getTrackLessonProgress(req.user.id),
+                durableDb.getStreak(req.user.id),
+            ]);
+            return res.json({
+                progress,
+                track_progress: { dialect: trackProg.dialect, culture: trackProg.culture },
+                streak: streak || {},
+            });
         }
         const progress = db.prepare(`
             SELECT up.*, l.title_en as lesson_title, l.difficulty, lc.name_en as category_name, lc.icon as category_icon
@@ -22,9 +31,19 @@ router.get('/progress', authenticateToken, async (req, res) => {
             ORDER BY up.started_at DESC
         `).all(req.user.id);
 
+        const trackRows = db.prepare(`
+            SELECT lesson_id, track FROM lesson_progress
+            WHERE user_id = ? AND (progress_percentage >= 100 OR completed_at IS NOT NULL)
+            ORDER BY lesson_id ASC
+        `).all(req.user.id);
+        const track_progress = {
+            dialect: trackRows.filter(r => r.track !== 'culture').map(r => Number(r.lesson_id)),
+            culture: trackRows.filter(r => r.track === 'culture').map(r => Number(r.lesson_id)),
+        };
+
         const streak = db.prepare('SELECT * FROM user_streaks WHERE user_id = ?').get(req.user.id);
 
-        res.json({ progress, streak: streak || {} });
+        res.json({ progress, track_progress, streak: streak || {} });
     } catch (err) {
         res.status(err.status || 500).json({ error: err.status === 503 ? 'Persistent database is temporarily unavailable.' : 'Failed to load progress.' });
     }
@@ -91,6 +110,7 @@ router.get('/stats', authenticateToken, async (req, res) => {
         if (durableDb) return res.json(await durableDb.getUserStats(req.user.id));
         const streak = db.prepare('SELECT * FROM user_streaks WHERE user_id = ?').get(req.user.id);
         const completedLessons = db.prepare("SELECT COUNT(*) as count FROM user_progress WHERE user_id = ? AND status = 'completed'").get(req.user.id);
+        const completedTrack = db.prepare("SELECT COUNT(*) as count FROM lesson_progress WHERE user_id = ? AND (progress_percentage >= 100 OR completed_at IS NOT NULL)").get(req.user.id);
         const savedResources = db.prepare('SELECT COUNT(*) as count FROM saved_resources WHERE user_id = ?').get(req.user.id);
         const registeredEvents = db.prepare('SELECT COUNT(*) as count FROM event_registrations WHERE user_id = ?').get(req.user.id);
         const chatMessages = db.prepare(`
@@ -101,7 +121,7 @@ router.get('/stats', authenticateToken, async (req, res) => {
 
         res.json({
             streak: streak || { current_streak: 0, total_lessons_completed: 0, total_words_learned: 0, xp_points: 0, level: 'beginner' },
-            completed_lessons: completedLessons.count,
+            completed_lessons: Math.max(completedLessons.count, completedTrack.count),
             saved_resources: savedResources.count,
             registered_events: registeredEvents.count,
             ai_messages_sent: chatMessages.count,

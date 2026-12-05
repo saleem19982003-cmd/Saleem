@@ -390,7 +390,7 @@ router.post('/chat', optionalAuth, async (req, res) => {
 // POST /api/ai/translate - Dedicated Saleem Translate Endpoint
 router.post('/translate', optionalAuth, async (req, res) => {
     try {
-        const { text, primary_language, source_lang, target_lang, note_mode } = req.body || {};
+        const { text, primary_language, source_lang, target_lang, note_mode, auto_pivot } = req.body || {};
 
         if (!text || String(text).trim().length === 0) {
             return res.status(400).json({ error: 'Text to translate is required.' });
@@ -425,6 +425,7 @@ router.post('/translate', optionalAuth, async (req, res) => {
             targetLang: effectiveTarget,
             preferredLanguage,
             noteMode: note_mode === true,
+            autoPivot: auto_pivot === true,
             fetchImpl: customFetch,
         });
 

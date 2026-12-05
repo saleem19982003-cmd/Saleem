@@ -28,7 +28,7 @@
 
             <nav class="nav-menu">
                 <button class="nav-item active" data-tab="tab-learn-translate" data-i18n="nav-learn-translate">
-                    <i class="fa-solid fa-graduation-cap"></i> <span>Learn & Translate</span>
+                    <i class="fa-solid fa-graduation-cap"></i> <span>Learning Hub</span>
                 </button>
                 <button class="nav-item" data-tab="tab-saleem-ai" data-i18n="nav-saleem-ai">
                     <i class="fa-solid fa-robot"></i> <span>Saleem AI (Tutor)</span>
@@ -139,52 +139,6 @@
                     </div>
 
                     <div class="learning-tools">
-                        <details class="card" open>
-                            <summary data-i18n="nav-translator">Translator</summary>
-                            <div class="translator-lang-bar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:10px 0 12px;">
-                                <div style="flex:1 1 150px;">
-                                    <label for="source-lang" id="source-lang-label" style="display:block;font-size:12px;margin-bottom:4px;">From</label>
-                                    <select id="source-lang" class="form-control">
-                                        <option value="auto">Auto-detect</option>
-                                        <option value="en">English</option>
-                                        <option value="ar_eg">Egyptian Arabic (عامية مصرية)</option>
-                                        <option value="fr">French (Français)</option>
-                                        <option value="am">Amharic (አማርኛ)</option>
-                                        <option value="so">Somali (Soomaali)</option>
-                                        <option value="ti">Tigrinya (ትግርኛ)</option>
-                                        <option value="sw">Kiswahili</option>
-                                        <option value="ha">Hausa</option>
-                                        <option value="om">Afaan Oromoo</option>
-                                    </select>
-                                </div>
-                                <button type="button" class="btn btn-outline" id="btn-swap-translate" aria-label="Swap languages" title="Swap languages" style="height:40px;">⇄ <span id="swap-lang-text">Swap</span></button>
-                                <div style="flex:1 1 150px;">
-                                    <label for="target-lang" id="target-lang-label" style="display:block;font-size:12px;margin-bottom:4px;">To</label>
-                                    <select id="target-lang" class="form-control">
-                                        <option value="ar_eg">Egyptian Arabic (عامية مصرية)</option>
-                                        <option value="en">English</option>
-                                        <option value="fr">French (Français)</option>
-                                        <option value="am">Amharic (አማርኛ)</option>
-                                        <option value="so">Somali (Soomaali)</option>
-                                        <option value="ti">Tigrinya (ትግርኛ)</option>
-                                        <option value="sw">Kiswahili</option>
-                                        <option value="ha">Hausa</option>
-                                        <option value="om">Afaan Oromoo</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <label for="translate-input" id="translate-input-label">Text to translate into Egyptian Arabic</label>
-                            <textarea class="form-control" id="translate-input" rows="3" maxlength="2000"></textarea>
-                            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;">
-                                <button type="button" class="btn btn-primary" id="btn-translate" data-i18n="btn-translate-now">Translate now</button>
-                                <button type="button" class="btn btn-outline" id="btn-copy-translation" disabled><i class="fa-regular fa-copy" aria-hidden="true"></i> <span id="copy-translate-text">Copy</span></button>
-                                <label for="translate-note-mode" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;margin-left:auto;">
-                                    <input type="checkbox" id="translate-note-mode">
-                                    <span id="translate-note-label">Include usage note</span>
-                                </label>
-                            </div>
-                            <div id="translate-output" role="status" style="margin-top:12px;"></div>
-                        </details>
                         <details class="card">
                             <summary id="phrase-library-title">Egyptian phrase library</summary>
                             <label for="phrase-library-search" id="phrase-library-search-label">Search phrases</label>
@@ -492,7 +446,7 @@
     <!-- Mobile Bottom Navigation (4 CORE SECTIONS ONLY) -->
     <nav class="bottom-nav" id="bottom-nav">
         <div class="bottom-nav-inner" style="display: grid; grid-template-columns: repeat(4, 1fr);">
-            <button class="bottom-nav-btn active" data-tab="tab-learn-translate" aria-label="Learn & Translate">
+            <button class="bottom-nav-btn active" data-tab="tab-learn-translate" aria-label="Learning Hub">
                 <i class="fa-solid fa-graduation-cap"></i>
                 <span data-i18n="nav-learn-translate">Learn</span>
             </button>
