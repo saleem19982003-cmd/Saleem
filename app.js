@@ -1727,19 +1727,16 @@ document.addEventListener('DOMContentLoaded', () => {
         return communityCategories.find(category => category.toLowerCase() === key || categoryLabel(category).toLowerCase() === key);
     }
 
-    function getFilteredCommunityGuides(category = 'all', searchText = '') {
-        const guides = Array.isArray(window.__SALEEM_COMMUNITY_GUIDES__) ? window.__SALEEM_COMMUNITY_GUIDES__ : [];
-        if (!guides.length) return [];
-        const cleanCat = String(category || 'all').trim().toLowerCase();
-        const needle = String(searchText || '').trim().toLowerCase();
-        return guides.filter(guide => {
-            if (cleanCat && cleanCat !== 'all' && String(guide.category || '').toLowerCase() !== cleanCat) return false;
-            if (needle) {
-                const hay = `${guide.title} ${guide.desc} ${(guide.replies || []).map(r => r.text).join(' ')}`.toLowerCase();
-                if (!hay.includes(needle)) return false;
-            }
-            return true;
-        });
+    function loadPostVotes() {
+        try { return JSON.parse(localStorage.getItem('saleem_post_votes') || '{}'); } catch { return {}; }
+    }
+
+    function togglePostVote(postId, direction) {
+        const votes = loadPostVotes();
+        const current = Number(votes[postId] || 0);
+        votes[postId] = current === direction ? 0 : direction;
+        try { localStorage.setItem('saleem_post_votes', JSON.stringify(votes)); } catch {}
+        return votes[postId];
     }
 
     async function loadCommunityThread() {
@@ -1751,13 +1748,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             communityPostsCache = [previewPost];
-            renderCommunityPostsUI(communityPostsCache);
-            feedStatus.textContent = '';
-            return;
-        }
-        const guidePost = (window.__SALEEM_COMMUNITY_GUIDES__ || []).find(g => g.id === communityPostId);
-        if (guidePost) {
-            communityPostsCache = [guidePost];
             renderCommunityPostsUI(communityPostsCache);
             feedStatus.textContent = '';
             return;
@@ -1831,27 +1821,15 @@ document.addEventListener('DOMContentLoaded', () => {
             renderCategoryOptions();
             communityPage = page;
             const incoming = data.posts.map(mapServerPost);
-            const matchingGuides = !data.hasMore
-                ? getFilteredCommunityGuides(categoryFilter.value, communitySearch.value.trim())
-                : [];
-            const combinedIncoming = [...incoming, ...matchingGuides];
             const seen = new Set(communityPostsCache.map(post => post.id));
             communityPostsCache = append
-                ? [...communityPostsCache, ...combinedIncoming.filter(post => !seen.has(post.id))]
-                : combinedIncoming;
+                ? [...communityPostsCache, ...incoming.filter(post => !seen.has(post.id))]
+                : incoming;
             renderCommunityPostsUI(communityPostsCache);
             morePosts.hidden = !data.hasMore;
             feedStatus.textContent = '';
         } catch {
             if (request !== communityRequest) return;
-            const fallbackGuides = getFilteredCommunityGuides(categoryFilter.value, communitySearch.value.trim());
-            if (!append && fallbackGuides.length > 0) {
-                communityPostsCache = fallbackGuides;
-                renderCommunityPostsUI(communityPostsCache);
-                morePosts.hidden = true;
-                feedStatus.textContent = '';
-                return;
-            }
             feedStatus.textContent = communityText('unavailable') + ' ';
             const retry = document.createElement('button');
             retry.className = 'btn btn-outline';
@@ -1988,12 +1966,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const targetLang = currentLang === 'ar' ? 'ar_eg' : currentLang;
         const translateLabel = escapeHtml(getAppActionText('translate'));
         const hideLabel = escapeHtml(getAppActionText('hideTranslation') || getAppActionText('translate'));
+        const shareLabel = currentLang === 'ar' ? 'مشاركة' : (currentLang === 'fr' ? 'Partager' : 'Share');
+        const copiedLabel = currentLang === 'ar' ? 'تم النسخ' : (currentLang === 'fr' ? 'Copié' : 'Copied');
+        const savedVotes = loadPostVotes();
 
         for (const post of posts) {
             const card = document.createElement('article');
-            card.className = 'community-post';
+            card.className = 'community-post reddit-post-card';
             const id = escapeHtml(post.id);
-            const body = post.desc && post.desc !== post.title ? `<p dir="auto">${escapeHtml(post.desc)}</p>` : '';
+            const body = post.desc && post.desc !== post.title ? `<p class="reddit-post-body" dir="auto">${escapeHtml(post.desc)}</p>` : '';
             const postCacheKey = `post:${post.id}:${targetLang}`;
             const cachedPostHtml = inlineTranslationCache.get(postCacheKey) || '';
             const isDemoPreview = Boolean(window.__SALEEM_DEMO_PREVIEW__?.active);
@@ -2002,70 +1983,116 @@ document.addEventListener('DOMContentLoaded', () => {
             const photo = post.hasPhoto
                 ? `<img class="community-post-photo" loading="lazy" alt="${escapeHtml(communityText('photoAlt'))}" src="/api/community/posts/${encodeURIComponent(post.id)}/image">`
                 : '';
-            const comments = `<i class="fa-regular fa-comment" aria-hidden="true"></i> ${post.replyCount ?? post.replies.length} ${escapeHtml(getAppActionText('replies'))}`;
-            const guideBadgeHtml = post.isGuide
-                ? `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:var(--color-primary-soft,#e2f3ef);color:var(--color-primary-dark,#09645f);font-size:11.5px;font-weight:700;"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Saleem Guide</span>`
-                : '';
-            const sourceLinkHtml = post.isGuide && post.sourceUrl && /^https?:\/\//i.test(post.sourceUrl)
-                ? `<a href="${escapeHtml(post.sourceUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--color-primary-dark,#09645f);text-decoration:none;"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> ${escapeHtml(post.sourceName || 'Official source')}</a>`
-                : '';
-            const displayAuthor = post.isGuide
-                ? ''
-                : (isDemoPreview && post.author
-                    ? `${post.author}${post.nationality ? ` (${post.nationality})` : ''}`
-                    : communityText('anonymous'));
+            const replyTotal = post.replyCount ?? (post.replies?.length || 0);
+            const comments = `<i class="fa-regular fa-comment" aria-hidden="true"></i> <span>${replyTotal} ${escapeHtml(getAppActionText('replies'))}</span>`;
+            const displayAuthor = isDemoPreview && post.author
+                ? `${post.author}${post.nationality ? ` (${post.nationality})` : ''}`
+                : communityText('anonymous');
+            const myVote = Number(savedVotes[post.id] || 0);
+            const voteScore = 1 + myVote;
 
             const renderRepliesListHtml = () => (post.replies || []).map((reply, idx) => {
                 const rKey = `reply:${post.id}:${idx}:${targetLang}`;
                 const cachedReplyHtml = inlineTranslationCache.get(rKey) || '';
-                const replyAuthor = post.isGuide
-                    ? 'Saleem Guide'
-                    : (isDemoPreview && reply.author ? reply.author : communityText('anonymous'));
-                return `<div class="community-reply">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                        <strong>${post.isGuide ? '<i class="fa-solid fa-shield-halved" style="color:var(--color-primary,#0f8f87);margin-inline-end:4px;" aria-hidden="true"></i>' : ''}${escapeHtml(replyAuthor)}</strong>
-                        <span class="community-reply-time">${escapeHtml(reply.timestamp)}</span>
-                        <button type="button" class="btn btn-outline community-reply-translate" data-reply-index="${idx}" style="font-size:11px;padding:2px 8px;"><i class="fa-solid fa-language" aria-hidden="true"></i> ${cachedReplyHtml ? hideLabel : translateLabel}</button>
+                const replyAuthor = isDemoPreview && reply.author ? reply.author : communityText('anonymous');
+                return `<div class="community-reply reddit-comment-item">
+                    <div class="reddit-comment-meta">
+                        <strong>u/${escapeHtml(replyAuthor)}</strong>
+                        <span class="community-reply-time">· ${escapeHtml(reply.timestamp)}</span>
+                        <button type="button" class="reddit-mini-action community-reply-translate" data-reply-index="${idx}"><i class="fa-solid fa-language" aria-hidden="true"></i> ${cachedReplyHtml ? hideLabel : translateLabel}</button>
                     </div>
                     <p dir="auto">${escapeHtml(reply.text)}</p>
                     <div class="community-translation" id="reply-translation-${id}-${idx}" role="status"${cachedReplyHtml ? ` data-translated-key="${escapeHtml(rKey)}"` : ''}>${cachedReplyHtml}</div>
                 </div>`;
             }).join('');
 
-            const inlineFeedRepliesHtml = !communityPostId && Array.isArray(post.replies) && post.replies.length > 0
-                ? `<details class="community-feed-replies" open style="margin:10px 0 8px;">
-                        <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--color-primary-dark,#09645f);">${comments}</summary>
-                        <div style="margin-top:6px;">${renderRepliesListHtml()}</div>
-                   </details>`
-                : (!communityPostId ? `<a class="community-comments-link" href="${url}">${comments}</a>` : '');
+            const replyFormHtml = `<form class="community-reply-form reddit-reply-form">
+                <input class="form-control" required maxlength="2000" id="reply-input-${id}" placeholder="${escapeHtml(communityText('reply'))}..." aria-label="${escapeHtml(communityText('reply'))}">
+                <button type="submit" class="btn btn-primary">${escapeHtml(communityText('reply'))}</button>
+                <span class="community-reply-status" role="status"></span>
+            </form>`;
+
+            const commentsSectionHtml = communityPostId
+                ? `<section class="community-thread-comments reddit-comment-tree">
+                        <h5>${comments}</h5>
+                        ${renderRepliesListHtml()}
+                        ${replyFormHtml}
+                   </section>`
+                : `<div class="reddit-inline-comments" ${(post.replies && post.replies.length > 0) ? '' : 'hidden'}>
+                        <div class="reddit-comment-tree">
+                            ${renderRepliesListHtml()}
+                        </div>
+                        ${replyFormHtml}
+                   </div>`;
 
             card.innerHTML = `
-                <div class="community-post-meta">
-                    <button type="button" class="community-topic">${escapeHtml(categoryLabel(post.category))}</button>
-                    ${guideBadgeHtml}
-                    <span>${displayAuthor ? `${escapeHtml(displayAuthor)} · ` : ''}${escapeHtml(post.timestamp)}</span>
-                    ${sourceLinkHtml}
+                <div class="reddit-vote-rail">
+                    <button type="button" class="reddit-vote-btn btn-upvote ${myVote === 1 ? 'active-up' : ''}" aria-label="Upvote" aria-pressed="${myVote === 1}"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+                    <span class="reddit-vote-score">${voteScore}</span>
+                    <button type="button" class="reddit-vote-btn btn-downvote ${myVote === -1 ? 'active-down' : ''}" aria-label="Downvote" aria-pressed="${myVote === -1}"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
                 </div>
-                ${communityPostId ? `<h2 dir="auto">${title}</h2>` : `<h4 dir="auto"><a href="${url}">${title}</a></h4>`}
-                ${body}
-                ${photo && !communityPostId ? `<a class="community-photo-link" href="${url}">${photo}</a>` : photo}
-                ${communityPostId ? `<section class="community-thread-comments">
-                    <h5>${comments}</h5>
-                    ${renderRepliesListHtml()}
-                    ${post.isGuide ? '' : `<form class="community-reply-form">
-                        <input class="form-control" required maxlength="2000" id="reply-input-${id}" aria-label="${escapeHtml(communityText('reply'))}">
-                        <button type="submit" class="btn btn-primary">${escapeHtml(communityText('reply'))}</button>
-                        <span class="community-reply-status" role="status"></span>
-                    </form>`}
-                </section>` : inlineFeedRepliesHtml}
-                <button type="button" class="community-translate"><i class="fa-solid fa-language" aria-hidden="true"></i> ${cachedPostHtml ? hideLabel : translateLabel}</button>
-                <div class="community-translation" id="post-translation-${id}" role="status"${cachedPostHtml ? ` data-translated-key="${escapeHtml(postCacheKey)}"` : ''}>${cachedPostHtml}</div>`;
+                <div class="reddit-post-main">
+                    <div class="community-post-meta reddit-post-meta">
+                        <button type="button" class="community-topic reddit-flair">r/${escapeHtml(categoryLabel(post.category))}</button>
+                        <span class="reddit-author-line">u/${escapeHtml(displayAuthor)} · ${escapeHtml(post.timestamp)}</span>
+                    </div>
+                    ${communityPostId ? `<h2 class="reddit-post-title" dir="auto">${title}</h2>` : `<h4 class="reddit-post-title" dir="auto"><a href="${url}">${title}</a></h4>`}
+                    ${body}
+                    ${photo && !communityPostId ? `<a class="community-photo-link" href="${url}">${photo}</a>` : photo}
+                    <div class="reddit-action-bar">
+                        <button type="button" class="reddit-action-pill btn-toggle-comments">${comments}</button>
+                        <button type="button" class="reddit-action-pill community-translate"><i class="fa-solid fa-language" aria-hidden="true"></i> ${cachedPostHtml ? hideLabel : translateLabel}</button>
+                        <button type="button" class="reddit-action-pill btn-share-post"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> <span>${escapeHtml(shareLabel)}</span></button>
+                    </div>
+                    <div class="community-translation" id="post-translation-${id}" role="status"${cachedPostHtml ? ` data-translated-key="${escapeHtml(postCacheKey)}"` : ''}>${cachedPostHtml}</div>
+                    ${commentsSectionHtml}
+                </div>`;
+
             const draftInput = card.querySelector('.community-reply-form input');
             if (draftInput && draft) draftInput.value = draft;
+
+            const scoreEl = card.querySelector('.reddit-vote-score');
+            const upBtn = card.querySelector('.btn-upvote');
+            const downBtn = card.querySelector('.btn-downvote');
+            const syncVoteUI = (v) => {
+                if (scoreEl) scoreEl.textContent = String(1 + v);
+                upBtn?.classList.toggle('active-up', v === 1);
+                upBtn?.setAttribute('aria-pressed', String(v === 1));
+                downBtn?.classList.toggle('active-down', v === -1);
+                downBtn?.setAttribute('aria-pressed', String(v === -1));
+            };
+            upBtn?.addEventListener('click', () => syncVoteUI(togglePostVote(post.id, 1)));
+            downBtn?.addEventListener('click', () => syncVoteUI(togglePostVote(post.id, -1)));
+
+            const toggleCommentsBtn = card.querySelector('.btn-toggle-comments');
+            const inlineCommentsBox = card.querySelector('.reddit-inline-comments');
+            toggleCommentsBtn?.addEventListener('click', () => {
+                if (inlineCommentsBox) {
+                    inlineCommentsBox.hidden = !inlineCommentsBox.hidden;
+                    if (!inlineCommentsBox.hidden) {
+                        inlineCommentsBox.querySelector('input')?.focus();
+                    }
+                } else {
+                    card.querySelector('.community-reply-form input')?.focus();
+                }
+            });
+
+            const shareBtn = card.querySelector('.btn-share-post');
+            shareBtn?.addEventListener('click', () => {
+                const absUrl = new URL(url, window.location.href).href;
+                navigator.clipboard?.writeText(absUrl).then(() => {
+                    const span = shareBtn.querySelector('span');
+                    if (span) {
+                        span.textContent = copiedLabel;
+                        setTimeout(() => { span.textContent = shareLabel; }, 1400);
+                    }
+                }).catch(() => {});
+            });
+
             if (!communityPostId) {
                 card.classList.add('community-post-preview');
                 card.addEventListener('click', event => {
-                    if (!event.target.closest('a, button, summary, details, .community-translation, .community-feed-replies') && !window.getSelection()?.toString()) {
+                    if (!event.target.closest('a, button, input, form, .reddit-vote-rail, .reddit-action-bar, .reddit-inline-comments, .community-translation') && !window.getSelection()?.toString()) {
                         location.assign(url);
                     }
                 });

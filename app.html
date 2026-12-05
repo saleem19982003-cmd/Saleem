@@ -36,6 +36,9 @@
                 <button class="nav-item" data-tab="tab-community-hub" data-i18n="nav-community-hub">
                     <i class="fa-solid fa-users"></i> <span>Community Hub</span>
                 </button>
+                <button class="nav-item" data-tab="tab-resources-guides">
+                    <i class="fa-solid fa-book-open"></i> <span>Resources &amp; Guides</span>
+                </button>
                 <button class="nav-item" data-tab="tab-profile-dashboard" data-i18n="nav-profile-dashboard">
                     <i class="fa-solid fa-user-gear"></i> <span>Profile & Map</span>
                 </button>
@@ -358,7 +361,20 @@
 
 
                 <!-- ============================================================
-                     SECTION D: PROFILE & LEGAL INSTITUTIONS ACCESS
+                     SECTION D: RESOURCES & GUIDES (READY TO FILL)
+                     ============================================================ -->
+                <section id="tab-resources-guides" class="tab-pane">
+                    <div class="card header-card" style="margin-bottom: 20px;">
+                        <h2><i class="fa-solid fa-book-open text-gold"></i> <span>Resources &amp; Guides</span></h2>
+                    </div>
+                    <div id="resources-guides-container" class="card" style="min-height: 260px;">
+                        <!-- Empty section ready for you to add and fill your resources & guides -->
+                    </div>
+                </section>
+
+
+                <!-- ============================================================
+                     SECTION E: PROFILE & LEGAL INSTITUTIONS ACCESS
                      ============================================================ -->
                 <section id="tab-profile-dashboard" class="tab-pane">
                     <div class="card header-card">
@@ -480,9 +496,9 @@
         </main>
     </div>
 
-    <!-- Mobile Bottom Navigation (4 CORE SECTIONS ONLY) -->
+    <!-- Mobile Bottom Navigation -->
     <nav class="bottom-nav" id="bottom-nav">
-        <div class="bottom-nav-inner" style="display: grid; grid-template-columns: repeat(4, 1fr);">
+        <div class="bottom-nav-inner" style="display: grid; grid-template-columns: repeat(5, 1fr);">
             <button class="bottom-nav-btn active" data-tab="tab-learn-translate" aria-label="Learning Hub">
                 <i class="fa-solid fa-graduation-cap"></i>
                 <span data-i18n="nav-learn-translate">Learn</span>
@@ -494,6 +510,10 @@
             <button class="bottom-nav-btn" data-tab="tab-community-hub" aria-label="Community">
                 <i class="fa-solid fa-users"></i>
                 <span data-i18n="nav-community-hub">Community</span>
+            </button>
+            <button class="bottom-nav-btn" data-tab="tab-resources-guides" aria-label="Resources & Guides">
+                <i class="fa-solid fa-book-open"></i>
+                <span>Resources</span>
             </button>
             <button class="bottom-nav-btn" data-tab="tab-profile-dashboard" aria-label="Profile & Map">
                 <i class="fa-solid fa-user-gear"></i>
@@ -524,7 +544,6 @@
 
     <!-- Supabase Anonymous Auth SDK (public client) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-    <script src="/community-guides.js"></script>
     <script src="/demo-preview.js"></script>
     <script src="/app.js"></script>
 </body>

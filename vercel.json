@@ -27,10 +27,6 @@
       "use": "@vercel/static"
     },
     {
-      "src": "community-guides.js",
-      "use": "@vercel/static"
-    },
-    {
       "src": "demo-preview.js",
       "use": "@vercel/static"
     },
