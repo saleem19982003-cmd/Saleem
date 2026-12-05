@@ -3,7 +3,7 @@
 // =============================================================
 const express = require('express');
 const router = express.Router();
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, optionalAuth } = require('../middleware/auth');
 
 // GET /api/user/progress - Get all learning progress (legacy + 600 dialect & 100 culture track progress)
 router.get('/progress', authenticateToken, async (req, res) => {
@@ -128,6 +128,51 @@ router.get('/stats', authenticateToken, async (req, res) => {
         });
     } catch (err) {
         res.status(err.status || 500).json({ error: err.status === 503 ? 'Persistent database is temporarily unavailable.' : 'Failed to load stats.' });
+    }
+});
+
+function formatPublicLearnerName(rawName) {
+    const clean = String(rawName || '').trim().replace(/\s+/g, ' ');
+    if (!clean) return 'Saleem Learner';
+    const parts = clean.split(' ');
+    if (parts.length === 1) return parts[0].slice(0, 24);
+    return `${parts[0].slice(0, 18)} ${parts[1][0].toUpperCase()}.`;
+}
+
+// GET /api/user/leaderboard - Public privacy-safe leaderboard of real Saleem learners
+router.get('/leaderboard', optionalAuth, async (req, res) => {
+    try {
+        const db = req.app.locals.db;
+        const durableDb = req.app.locals.userDb;
+        const limit = Math.min(30, Math.max(1, parseInt(req.query.limit, 10) || 15));
+
+        const rows = durableDb && typeof durableDb.getLeaderboard === 'function'
+            ? await durableDb.getLeaderboard(limit)
+            : db.prepare(`
+                SELECT u.id, u.name, u.nationality,
+                       COALESCE(s.xp_points, 0) AS xp_points,
+                       COALESCE(s.current_streak, 0) AS current_streak,
+                       COALESCE(s.total_lessons_completed, 0) AS total_lessons_completed
+                FROM users u
+                LEFT JOIN user_streaks s ON s.user_id = u.id
+                WHERE u.role = 'user' AND COALESCE(u.is_active, 1) = 1 AND COALESCE(s.xp_points, 0) > 0
+                ORDER BY xp_points DESC, current_streak DESC, u.created_at ASC
+                LIMIT ?
+            `).all(limit);
+
+        const leaderboard = rows.map((row, idx) => ({
+            rank: idx + 1,
+            name: formatPublicLearnerName(row.name),
+            nationality: row.nationality || 'Egypt',
+            xp_points: Number(row.xp_points) || 0,
+            current_streak: Number(row.current_streak) || 0,
+            lessons_completed: Number(row.total_lessons_completed) || 0,
+            is_me: Boolean(req.user && row.id === req.user.id),
+        }));
+
+        res.json({ leaderboard });
+    } catch (err) {
+        res.status(err.status || 500).json({ error: 'Failed to load leaderboard.' });
     }
 });
 

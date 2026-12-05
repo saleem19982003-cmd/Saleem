@@ -1729,6 +1729,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function loadCommunityThread() {
         feedStatus.textContent = communityText('loading');
+        if (window.__SALEEM_DEMO_PREVIEW__?.active) {
+            const previewPost = window.__SALEEM_DEMO_PREVIEW__.getPostById(communityPostId);
+            if (!previewPost) {
+                feedStatus.textContent = communityText('missingPost');
+                return;
+            }
+            communityPostsCache = [previewPost];
+            renderCommunityPostsUI(communityPostsCache);
+            feedStatus.textContent = '';
+            return;
+        }
         try {
             const { post } = await API.fetch('/community/posts/' + encodeURIComponent(communityPostId));
             communityPostsCache = [mapServerPost(post)];
@@ -1753,6 +1764,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const request = ++communityRequest;
         const page = append ? communityPage + 1 : 1;
+
+        if (window.__SALEEM_DEMO_PREVIEW__?.active) {
+            const data = window.__SALEEM_DEMO_PREVIEW__.queryPosts({
+                category: categoryFilter.value,
+                q: communitySearch.value.trim(),
+                page,
+                limit: 15,
+            });
+            const categories = new Map(coreCategories.map(value => [value, value]));
+            for (const value of data.categories || []) {
+                const key = value.toLowerCase();
+                if (!categories.has(key)) categories.set(key, value);
+            }
+            communityCategories = [...categories.values()];
+            renderCategoryOptions();
+            communityPage = page;
+            const seen = new Set(communityPostsCache.map(post => post.id));
+            communityPostsCache = append ? [...communityPostsCache, ...data.posts.filter(post => !seen.has(post.id))] : data.posts;
+            renderCommunityPostsUI(communityPostsCache);
+            window.__SALEEM_DEMO_PREVIEW__.renderLiveEventsStrip('community-live-events-strip', '#community-posts-list');
+            morePosts.hidden = !data.hasMore;
+            feedStatus.textContent = '';
+            return;
+        }
+
         const query = new URLSearchParams({
             category: categoryFilter.value, q: communitySearch.value.trim(), page: String(page), view: 'feed',
         });
@@ -1924,17 +1960,21 @@ document.addEventListener('DOMContentLoaded', () => {
             const body = post.desc && post.desc !== post.title ? `<p dir="auto">${escapeHtml(post.desc)}</p>` : '';
             const postCacheKey = `post:${post.id}:${targetLang}`;
             const cachedPostHtml = inlineTranslationCache.get(postCacheKey) || '';
-            const url = '?communityPost=' + encodeURIComponent(post.id) + '#tab-community-hub';
+            const isDemoPreview = Boolean(window.__SALEEM_DEMO_PREVIEW__?.active);
+            const url = (isDemoPreview ? '?demo=1&communityPost=' : '?communityPost=') + encodeURIComponent(post.id) + '#tab-community-hub';
             const title = escapeHtml(post.title);
             const photo = post.hasPhoto
                 ? `<img class="community-post-photo" loading="lazy" alt="${escapeHtml(communityText('photoAlt'))}" src="/api/community/posts/${encodeURIComponent(post.id)}/image">`
                 : '';
             const comments = `<i class="fa-regular fa-comment" aria-hidden="true"></i> ${post.replyCount ?? post.replies.length} ${escapeHtml(getAppActionText('replies'))}`;
+            const displayAuthor = isDemoPreview && post.author
+                ? `${post.author}${post.nationality ? ` (${post.nationality})` : ''}`
+                : communityText('anonymous');
 
             card.innerHTML = `
                 <div class="community-post-meta">
                     <button type="button" class="community-topic">${escapeHtml(categoryLabel(post.category))}</button>
-                    <span>${escapeHtml(communityText('anonymous'))} · ${escapeHtml(post.timestamp)}</span>
+                    <span>${escapeHtml(displayAuthor)} · ${escapeHtml(post.timestamp)}</span>
                 </div>
                 ${communityPostId ? `<h2 dir="auto">${title}</h2>` : `<h4 dir="auto"><a href="${url}">${title}</a></h4>`}
                 ${body}
@@ -1944,9 +1984,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${post.replies.map((reply, idx) => {
                         const rKey = `reply:${post.id}:${idx}:${targetLang}`;
                         const cachedReplyHtml = inlineTranslationCache.get(rKey) || '';
+                        const replyAuthor = isDemoPreview && reply.author ? reply.author : communityText('anonymous');
                         return `<div class="community-reply">
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                                <strong>${escapeHtml(communityText('anonymous'))}</strong>
+                                <strong>${escapeHtml(replyAuthor)}</strong>
                                 <span class="community-reply-time">${escapeHtml(reply.timestamp)}</span>
                                 <button type="button" class="btn btn-outline community-reply-translate" data-reply-index="${idx}" style="font-size:11px;padding:2px 8px;"><i class="fa-solid fa-language" aria-hidden="true"></i> ${cachedReplyHtml ? hideLabel : translateLabel}</button>
                             </div>
@@ -2051,6 +2092,15 @@ document.addEventListener('DOMContentLoaded', () => {
         status.textContent = '';
         button.disabled = true;
         try {
+            if (window.__SALEEM_DEMO_PREVIEW__?.active) {
+                const reply = window.__SALEEM_DEMO_PREVIEW__.addReply(postId, body);
+                if (reply) {
+                    input.value = '';
+                    renderCommunityPostsUI(communityPostsCache);
+                    document.getElementById(input.id)?.focus();
+                }
+                return;
+            }
             const { reply } = await API.fetch(`/community/posts/${encodeURIComponent(postId)}/reply`, {
                 method: 'POST',
                 body: JSON.stringify({ body })
@@ -2103,6 +2153,14 @@ document.addEventListener('DOMContentLoaded', () => {
         postStatus.textContent = '';
         btnPostQa.disabled = true;
         try {
+            if (window.__SALEEM_DEMO_PREVIEW__?.active) {
+                window.__SALEEM_DEMO_PREVIEW__.addPost({ title, desc: body, category });
+                qaTitleInput.value = '';
+                qaDescInput.value = '';
+                setComposerOpen(false);
+                loadGlobalCommunityPosts(false);
+                return;
+            }
             const image = await prepareCommunityPhoto(communityPhoto.files[0]);
             const { post } = await API.fetch('/community/posts', {
                 method: 'POST',
@@ -2719,8 +2777,8 @@ document.addEventListener('DOMContentLoaded', () => {
         return {
             name: isGeneric ? '' : rawName.slice(0, 48),
             country: String(localStorage.getItem('saleem_user_nationality') || localStorage.getItem('saleem_user_nat') || '').trim().slice(0, 48),
-            xp: parseInt(localStorage.getItem('saleem_xp') || '0', 10) || 0,
-            streak: parseInt(localStorage.getItem('saleem_streak') || '0', 10) || 0,
+            xp: parseInt(localStorage.getItem('saleem_user_xp') || localStorage.getItem('saleem_xp') || '0', 10) || 0,
+            streak: typeof getLearningStreak === 'function' ? getLearningStreak() : (parseInt(localStorage.getItem('saleem_streak') || '0', 10) || 0),
             dialect_completed: dialectCompleted,
             culture_completed: cultureCompleted,
             next_dialect_lesson: Math.min(600, dialectCompleted + 1),
@@ -4312,44 +4370,105 @@ document.addEventListener('DOMContentLoaded', () => {
         renderRealLeaderboard();
     }
 
-    // Render Real Dynamic Leaderboard (No Fake Users)
+    // Render Real Dynamic Leaderboard (Real DB Learners; or ?demo=1 UI Preview)
+    let leaderboardServerCache = { rows: null, fetchedAt: 0 };
+    let demoLeaderboardSubscribed = false;
+
+    function getLeaderboardBadge(xp) {
+        if (xp >= 1000) return 'Dialect Legend';
+        if (xp >= 500) return 'Cairo Explorer';
+        if (xp >= 200) return 'Street Wise';
+        return 'Dialect Learner';
+    }
+
     function renderRealLeaderboard() {
         const body = document.getElementById('leaderboard-body');
         if (!body) return;
 
-        const userXP = parseInt(localStorage.getItem('saleem_user_xp') || '0');
-        const userStreak = getLearningStreak();
-        const userName = localStorage.getItem('saleem_user_name') || 'Amina Hassan';
-        const userNat = localStorage.getItem('saleem_user_nationality') || 'Sudan';
+        const daysLabel = getLanguageRuntimeText('daysLabel') || 'days';
+        const youLabel = getSelectedLanguage() === 'ar' ? 'أنت' : (getSelectedLanguage() === 'fr' ? 'Vous' : 'You');
 
-        if (userXP === 0) {
-            body.innerHTML = `
-                <tr>
-                    <td colspan="6" style="text-align: center; padding: 24px; color: var(--text-muted);">
-                        <i class="fa-solid fa-trophy" style="font-size: 24px; color: var(--warm-sand); display: block; margin-bottom: 8px;"></i>
-                        ${escapeHtml(getLanguageRuntimeText('noLessons'))}
-                    </td>
-                </tr>
-            `;
+        if (window.__SALEEM_DEMO_PREVIEW__?.active) {
+            window.__SALEEM_DEMO_PREVIEW__.renderLeaderboard(body, {
+                userStreak: getLearningStreak(),
+                daysLabel,
+                youLabel,
+            });
+            if (!demoLeaderboardSubscribed) {
+                demoLeaderboardSubscribed = true;
+                window.__SALEEM_DEMO_PREVIEW__.onLiveTick(() => {
+                    const liveBody = document.getElementById('leaderboard-body');
+                    if (liveBody) {
+                        window.__SALEEM_DEMO_PREVIEW__.renderLeaderboard(liveBody, {
+                            userStreak: getLearningStreak(),
+                            daysLabel: getLanguageRuntimeText('daysLabel') || 'days',
+                            youLabel: getSelectedLanguage() === 'ar' ? 'أنت' : (getSelectedLanguage() === 'fr' ? 'Vous' : 'You'),
+                        });
+                    }
+                });
+            }
             return;
         }
 
-        let badge = 'Dialect Learner';
-        if (userXP >= 1000) badge = 'Dialect Legend';
-        else if (userXP >= 500) badge = 'Cairo Explorer';
-        else if (userXP >= 200) badge = 'Street Wise';
+        const userXP = parseInt(localStorage.getItem('saleem_user_xp') || '0', 10) || 0;
+        const userStreak = getLearningStreak();
+        const userName = localStorage.getItem('saleem_user_name') || 'Saleem Learner';
+        const userNat = localStorage.getItem('saleem_user_nationality') || 'Egypt';
 
-        body.innerHTML = `
-            <tr>
-                <td><span class="rank-badge rank-1">1</span></td>
-                <td><strong>${escapeHtml(userName)}</strong> (${getSelectedLanguage() === 'en' ? 'You' : 'أنت'})</td>
-                <td>${escapeHtml(userNat)}</td>
-                <td><strong style="color: var(--warm-sand);">${userXP.toLocaleString()} XP</strong></td>
-                <td>🔥 ${userStreak} ${escapeHtml(getLanguageRuntimeText('daysLabel'))}</td>
-                <td><span class="tag" style="border-color: var(--warm-sand); color: var(--warm-sand);">${badge}</span></td>
-            </tr>
-        `;
+        const paintRows = (serverRows) => {
+            const list = Array.isArray(serverRows) ? serverRows.map(r => ({
+                name: r.name,
+                nationality: r.nationality || 'Egypt',
+                xp: Number(r.xp_points) || 0,
+                streak: Number(r.current_streak) || 0,
+                isMe: Boolean(r.is_me),
+            })) : [];
+
+            const hasMe = list.some(r => r.isMe);
+            if (!hasMe) {
+                list.push({
+                    name: userName,
+                    nationality: userNat,
+                    xp: userXP,
+                    streak: userStreak,
+                    isMe: true,
+                });
+            }
+
+            list.sort((a, b) => b.xp - a.xp || b.streak - a.streak);
+
+            body.innerHTML = list.map((entry, idx) => {
+                const rank = idx + 1;
+                const badge = getLeaderboardBadge(entry.xp);
+                const highlight = entry.isMe ? ' style="background:rgba(15,143,135,0.1);"' : '';
+                return `
+                    <tr${highlight}>
+                        <td><span class="rank-badge ${rank <= 3 ? `rank-${rank}` : ''}">${rank}</span></td>
+                        <td><strong>${escapeHtml(entry.name)}</strong>${entry.isMe ? ` (${escapeHtml(youLabel)})` : ''}</td>
+                        <td>${escapeHtml(entry.nationality)}</td>
+                        <td><strong style="color: var(--warm-sand);">${entry.xp.toLocaleString()} XP</strong></td>
+                        <td>🔥 ${entry.streak} ${escapeHtml(daysLabel)}</td>
+                        <td><span class="tag" style="border-color: var(--warm-sand); color: var(--warm-sand);">${escapeHtml(badge)}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        };
+
+        paintRows(leaderboardServerCache.rows);
+
+        if (Date.now() - leaderboardServerCache.fetchedAt > 60000) {
+            leaderboardServerCache.fetchedAt = Date.now();
+            API.fetch('/user/leaderboard?limit=15')
+                .then(data => {
+                    if (Array.isArray(data?.leaderboard)) {
+                        leaderboardServerCache.rows = data.leaderboard;
+                        paintRows(data.leaderboard);
+                    }
+                })
+                .catch(() => {});
+        }
     }
+    renderRealLeaderboard();
 
     // Resolve only records from the checked-in dataset. Missing content stays missing.
     // INTERACTIVE 2-STEP DUOLINGO LESSON (10 WORDS + 20 QUIZ QUESTIONS)

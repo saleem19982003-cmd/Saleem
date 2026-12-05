@@ -725,6 +725,22 @@ class PostgresStore {
         return { streak: streak || { current_streak: 0, total_lessons_completed: 0, total_words_learned: 0, level: 'beginner' }, completed_lessons: completed.count, saved_resources: saved.count, registered_events: events.count, ai_messages_sent: ai.count };
     }
 
+    async getLeaderboard(limit = 15) {
+        const safeLimit = Math.min(30, Math.max(1, Number(limit) || 15));
+        return this.many(
+            `SELECT u.id, u.name, u.nationality,
+                    COALESCE(s.xp_points, 0)::int AS xp_points,
+                    COALESCE(s.current_streak, 0)::int AS current_streak,
+                    COALESCE(s.total_lessons_completed, 0)::int AS total_lessons_completed
+             FROM users u
+             LEFT JOIN user_streaks s ON s.user_id = u.id
+             WHERE u.role = 'user' AND COALESCE(u.is_active, 1) = 1 AND COALESCE(s.xp_points, 0) > 0
+             ORDER BY xp_points DESC, current_streak DESC, u.created_at ASC
+             LIMIT $1`,
+            [safeLimit]
+        );
+    }
+
     getSavedResources(userId) { return this.many('SELECT * FROM saved_resources WHERE user_id = $1 ORDER BY saved_at DESC', [userId]); }
     getRegisteredEvents(userId) { return this.many('SELECT * FROM event_registrations WHERE user_id = $1 ORDER BY registered_at DESC', [userId]); }
     async toggleSavedResource(userId, resourceId, id) {
