@@ -2057,7 +2057,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const hideLabel = escapeHtml(getAppActionText('hideTranslation') || getAppActionText('translate'));
         const shareLabel = currentLang === 'ar' ? 'مشاركة' : (currentLang === 'fr' ? 'Partager' : 'Share');
         const copiedLabel = currentLang === 'ar' ? 'تم النسخ' : (currentLang === 'fr' ? 'Copié' : 'Copied');
-        const savedVotes = loadPostVotes();
 
         for (const post of posts) {
             const card = document.createElement('article');
@@ -2077,8 +2076,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const displayAuthor = isDemoPreview && post.author
                 ? `${post.author}${post.nationality ? ` (${post.nationality})` : ''}`
                 : communityText('anonymous');
-            const myVote = Number(savedVotes[post.id] || 0);
-            const voteScore = 1 + myVote;
 
             const renderRepliesListHtml = () => (post.replies || []).map((reply, idx) => {
                 const rKey = `reply:${post.id}:${idx}:${targetLang}`;
@@ -2115,11 +2112,6 @@ document.addEventListener('DOMContentLoaded', () => {
                    </div>`;
 
             card.innerHTML = `
-                <div class="reddit-vote-rail">
-                    <button type="button" class="reddit-vote-btn btn-upvote ${myVote === 1 ? 'active-up' : ''}" aria-label="Upvote" aria-pressed="${myVote === 1}"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
-                    <span class="reddit-vote-score">${voteScore}</span>
-                    <button type="button" class="reddit-vote-btn btn-downvote ${myVote === -1 ? 'active-down' : ''}" aria-label="Downvote" aria-pressed="${myVote === -1}"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
-                </div>
                 <div class="reddit-post-main">
                     <div class="community-post-meta reddit-post-meta">
                         <button type="button" class="community-topic reddit-flair">S/${escapeHtml(categoryLabel(post.category))}</button>
@@ -2139,19 +2131,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const draftInput = card.querySelector('.community-reply-form input');
             if (draftInput && draft) draftInput.value = draft;
-
-            const scoreEl = card.querySelector('.reddit-vote-score');
-            const upBtn = card.querySelector('.btn-upvote');
-            const downBtn = card.querySelector('.btn-downvote');
-            const syncVoteUI = (v) => {
-                if (scoreEl) scoreEl.textContent = String(1 + v);
-                upBtn?.classList.toggle('active-up', v === 1);
-                upBtn?.setAttribute('aria-pressed', String(v === 1));
-                downBtn?.classList.toggle('active-down', v === -1);
-                downBtn?.setAttribute('aria-pressed', String(v === -1));
-            };
-            upBtn?.addEventListener('click', () => syncVoteUI(togglePostVote(post.id, 1)));
-            downBtn?.addEventListener('click', () => syncVoteUI(togglePostVote(post.id, -1)));
 
             const toggleCommentsBtn = card.querySelector('.btn-toggle-comments');
             const inlineCommentsBox = card.querySelector('.reddit-inline-comments');
@@ -2181,7 +2160,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!communityPostId) {
                 card.classList.add('community-post-preview');
                 card.addEventListener('click', event => {
-                    if (!event.target.closest('a, button, input, form, .reddit-vote-rail, .reddit-action-bar, .reddit-inline-comments, .community-translation') && !window.getSelection()?.toString()) {
+                    if (!event.target.closest('a, button, input, form, .reddit-action-bar, .reddit-inline-comments, .community-translation') && !window.getSelection()?.toString()) {
                         location.assign(url);
                     }
                 });

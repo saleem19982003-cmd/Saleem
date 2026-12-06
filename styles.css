@@ -3893,9 +3893,8 @@ textarea::placeholder {
    REDDIT-STYLE COMMUNITY HUB POSTS & THREADED REPLIES
    ============================================================ */
 .community-post.reddit-post-card {
-    display: flex;
-    gap: 14px;
-    padding: 14px 16px;
+    display: block;
+    padding: 16px 18px;
     border-radius: 16px;
     border: 1px solid var(--border-soft, #dce8e6);
     background: var(--color-surface, #ffffff);
@@ -3908,56 +3907,8 @@ textarea::placeholder {
     box-shadow: 0 6px 20px rgba(18, 51, 66, 0.08);
 }
 
-.reddit-vote-rail {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 6px 4px;
-    border-radius: 12px;
-    background: var(--color-background, #f4f7f5);
-    border: 1px solid var(--border-soft, #dce8e6);
-    align-self: flex-start;
-    min-width: 40px;
-}
-
-.reddit-vote-btn {
-    width: 30px;
-    height: 30px;
-    border: none;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--text-secondary, #48606a);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: background 0.14s ease, color 0.14s ease;
-}
-
-.reddit-vote-btn:hover {
-    background: var(--color-primary-soft, #e2f3ef);
-    color: var(--color-primary-dark, #09645f);
-}
-
-.reddit-vote-btn.active-up {
-    background: var(--color-primary-soft, #e2f3ef);
-    color: var(--color-primary, #0f8f87);
-}
-
-.reddit-vote-btn.active-down {
-    background: #fee2e2;
-    color: var(--color-danger, #c45751);
-}
-
-.reddit-vote-score {
-    font-size: 12.5px;
-    font-weight: 800;
-    color: var(--color-secondary, #123342);
-}
-
 .reddit-post-main {
-    flex: 1;
+    width: 100%;
     min-width: 0;
 }
 
@@ -4109,12 +4060,6 @@ textarea::placeholder {
 
 @media (max-width: 640px) {
     .community-post.reddit-post-card {
-        flex-direction: column;
-        gap: 10px;
-    }
-
-    .reddit-vote-rail {
-        flex-direction: row;
-        padding: 3px 8px;
+        padding: 14px;
     }
 }

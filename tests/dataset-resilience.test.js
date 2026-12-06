@@ -521,5 +521,6 @@ describe('Full-DOM app.js Startup & Zero-TDZ Regression Suite', () => {
         });
         assert.deepEqual(errors, []);
         assert.equal(elementsById.get('reviews-feed-container').innerHTML, '');
+        assert.doesNotMatch(appSrc, /class="reddit-vote-rail"|btn-upvote|btn-downvote/);
     });
 });
