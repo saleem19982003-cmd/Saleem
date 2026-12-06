@@ -1047,6 +1047,85 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const uiLangSwitcher = document.getElementById('ui-lang-switcher');
+    const languagePicker = document.getElementById('language-picker');
+    const languagePickerTrigger = document.getElementById('language-picker-trigger');
+    const languagePickerCurrent = document.getElementById('language-picker-current');
+    const languagePickerMenu = document.getElementById('language-picker-menu');
+
+    function getLanguageOptionLabel(option) {
+        return option.textContent.replace(/^\s*[^\p{L}\p{N}]+\s*/u, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+    }
+
+    function refreshLanguagePicker(lang) {
+        if (!uiLangSwitcher || !languagePickerMenu) return;
+        const selectedLang = normalizeLanguage(lang);
+        const selectedOption = Array.from(uiLangSwitcher.options).find(option => option.value === selectedLang);
+        if (selectedOption && languagePickerCurrent) languagePickerCurrent.textContent = getLanguageOptionLabel(selectedOption);
+        languagePickerMenu.querySelectorAll('[data-language]').forEach(option => {
+            const selected = option.dataset.language === selectedLang;
+            option.setAttribute('aria-selected', String(selected));
+            option.classList.toggle('is-selected', selected);
+        });
+    }
+
+    function closeLanguagePicker(returnFocus = false) {
+        if (!languagePicker || !languagePickerTrigger || !languagePickerMenu) return;
+        languagePicker.classList.remove('is-open');
+        languagePickerTrigger.setAttribute('aria-expanded', 'false');
+        languagePickerMenu.hidden = true;
+        if (returnFocus) languagePickerTrigger.focus();
+    }
+
+    function openLanguagePicker() {
+        if (!languagePicker || !languagePickerTrigger || !languagePickerMenu) return;
+        languagePicker.classList.add('is-open');
+        languagePickerTrigger.setAttribute('aria-expanded', 'true');
+        languagePickerMenu.hidden = false;
+        const selected = languagePickerMenu.querySelector('[aria-selected="true"]');
+        (selected || languagePickerMenu.querySelector('[data-language]'))?.focus();
+    }
+
+    if (uiLangSwitcher && languagePickerMenu && languagePickerTrigger) {
+        Array.from(uiLangSwitcher.options).forEach(option => {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'language-picker-option';
+            item.setAttribute('role', 'option');
+            item.dataset.language = option.value;
+            item.textContent = getLanguageOptionLabel(option);
+            item.addEventListener('click', () => {
+                uiLangSwitcher.value = option.value;
+                uiLangSwitcher.dispatchEvent(new Event('change', { bubbles: true }));
+                closeLanguagePicker(true);
+            });
+            languagePickerMenu.appendChild(item);
+        });
+
+        languagePickerTrigger.addEventListener('click', () => {
+            if (languagePickerTrigger.getAttribute('aria-expanded') === 'true') closeLanguagePicker();
+            else openLanguagePicker();
+        });
+        languagePickerMenu.addEventListener('keydown', event => {
+            const items = Array.from(languagePickerMenu.querySelectorAll('[data-language]'));
+            const index = items.indexOf(document.activeElement);
+            let nextIndex = index;
+            if (event.key === 'ArrowDown') nextIndex = (index + 1) % items.length;
+            else if (event.key === 'ArrowUp') nextIndex = (index - 1 + items.length) % items.length;
+            else if (event.key === 'Home') nextIndex = 0;
+            else if (event.key === 'End') nextIndex = items.length - 1;
+            else if (event.key === 'Escape') { event.preventDefault(); closeLanguagePicker(true); return; }
+            else if (event.key === 'Tab') { closeLanguagePicker(); return; }
+            else return;
+            event.preventDefault();
+            items[nextIndex]?.focus();
+        });
+        document.addEventListener('pointerdown', event => {
+            if (!languagePicker.contains(event.target)) closeLanguagePicker();
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && languagePickerTrigger.getAttribute('aria-expanded') === 'true') closeLanguagePicker(true);
+        });
+    }
 
     function persistPreferredLanguage(lang, syncRemote = true) {
         const normalized = normalizeLanguage(lang);
@@ -1106,6 +1185,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         if (uiLangSwitcher) uiLangSwitcher.value = normalized;
+        refreshLanguagePicker(normalized);
 
         // Legacy optional module guard (only invoke after dailyPhrasesSets is initialized)
         try {

@@ -60,9 +60,14 @@
             <header class="top-header">
                 <div class="header-actions">
                     <!-- Global Language Selector -->
-                    <div style="display:flex; align-items:center; gap:6px; background:var(--surface-dark); padding:6px 12px; border-radius:12px; border:1px solid var(--glass-border);">
-                        <i class="fa-solid fa-earth-africa text-gold"></i>
-                        <select id="ui-lang-switcher" style="background:transparent; border:none; color:#fff; outline:none; font-size:13px; font-weight:600; cursor:pointer;">
+                    <div class="language-picker" id="language-picker">
+                        <button class="language-picker-trigger" id="language-picker-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose language">
+                            <i class="fa-solid fa-earth-africa" aria-hidden="true"></i>
+                            <span id="language-picker-current">English</span>
+                            <i class="fa-solid fa-chevron-down language-picker-chevron" aria-hidden="true"></i>
+                        </button>
+                        <div class="language-picker-menu" id="language-picker-menu" role="listbox" aria-label="Choose language" hidden></div>
+                        <select id="ui-lang-switcher" class="language-picker-native" aria-hidden="true" tabindex="-1">
                             <option value="en">🌐 English</option>
                             <option value="ar">🇪🇬 العربية (Egyptian/Sudanese)</option>
                             <option value="am">🇪🇹 አማርኛ (Amharic)</option>
