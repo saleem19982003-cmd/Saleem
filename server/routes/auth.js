@@ -287,6 +287,7 @@ router.post('/login', async (req, res) => {
 
 // GET /api/auth/me - Get current user profile
 router.get('/me', authenticateToken, async (req, res) => {
+    res.set('Cache-Control', 'no-store');
     try {
         const db = req.app.locals.db;
         const durableDb = req.app.locals.userDb;
@@ -295,7 +296,7 @@ router.get('/me', authenticateToken, async (req, res) => {
             if (!profile.user) return res.status(404).json({ error: 'User not found.' });
             return res.json(profile);
         }
-        const user = db.prepare('SELECT id, email, name, nationality, preferred_language, role, onboarding_completed, onboarding_preferences, service_area, created_at, last_login_at FROM users WHERE id = ?').get(req.user.id);
+        const user = db.prepare('SELECT id, email, name, nationality, preferred_language, role, onboarding_completed, onboarding_preferences, service_area, service_location, contact_email, created_at, last_login_at FROM users WHERE id = ?').get(req.user.id);
         if (!user) {
             return res.status(404).json({ error: 'User not found.' });
         }
@@ -312,10 +313,11 @@ router.get('/me', authenticateToken, async (req, res) => {
 
 // PUT /api/auth/profile - Update profile
 router.put('/profile', authenticateToken, async (req, res) => {
+    res.set('Cache-Control', 'no-store');
     try {
         const db = req.app.locals.db;
         const durableDb = req.app.locals.userDb;
-        const { name, nationality, preferred_language, onboarding_completed, onboarding_preferences, service_area } = req.body;
+        const { name, nationality, preferred_language, onboarding_completed, onboarding_preferences, service_area, service_location, contact_email } = req.body;
 
         const updates = [];
         const params = [];
@@ -363,6 +365,31 @@ router.put('/profile', authenticateToken, async (req, res) => {
             params.push(savedServiceArea);
         }
 
+        let savedLocation;
+        if (service_location !== undefined) {
+            const { latitude, longitude } = service_location || {};
+            if (service_location !== null && (
+                !Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
+                !Number.isFinite(longitude) || Math.abs(longitude) > 180
+            )) {
+                return res.status(400).json({ error: 'Invalid saved location.' });
+            }
+            savedLocation = service_location === null ? null : JSON.stringify({ latitude, longitude });
+            updates.push('service_location = ?');
+            params.push(savedLocation);
+        }
+
+        let contactEmail;
+        if (contact_email !== undefined) {
+            if (typeof contact_email !== 'string' || contact_email.length > 254 ||
+                (contact_email.trim() && !isValidEmail(contact_email.trim()))) {
+                return res.status(400).json({ error: 'Invalid contact email.' });
+            }
+            contactEmail = contact_email.trim() || null;
+            updates.push('contact_email = ?');
+            params.push(contactEmail);
+        }
+
         if (updates.length === 0) {
             return res.status(400).json({ error: 'No valid fields to update.' });
         }
@@ -375,6 +402,8 @@ router.put('/profile', authenticateToken, async (req, res) => {
             if (onboarding_completed !== undefined) durableFields.onboarding_completed = onboarding_completed ? 1 : 0;
             if (onboarding_preferences) durableFields.onboarding_preferences = JSON.stringify(onboarding_preferences);
             if (savedServiceArea !== undefined) durableFields.service_area = savedServiceArea;
+            if (savedLocation !== undefined) durableFields.service_location = savedLocation;
+            if (contactEmail !== undefined) durableFields.contact_email = contactEmail;
             const user = await durableDb.updateProfile(req.user.id, durableFields);
             return res.json({ user });
         }
@@ -384,7 +413,7 @@ router.put('/profile', authenticateToken, async (req, res) => {
 
         db.prepare(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`).run(...params);
 
-        const user = db.prepare('SELECT id, email, name, nationality, preferred_language, role, onboarding_completed, onboarding_preferences, service_area FROM users WHERE id = ?').get(req.user.id);
+        const user = db.prepare('SELECT id, email, name, nationality, preferred_language, role, onboarding_completed, onboarding_preferences, service_area, service_location, contact_email FROM users WHERE id = ?').get(req.user.id);
 
         if (onboarding_completed) {
             db.prepare(`

@@ -66,6 +66,21 @@ it('saves a listed service area on the signed-in account and rejects GPS data', 
     const profile = await request('GET', '/api/auth/me', null, headers);
     assert.equal(profile.status, 200);
     assert.deepEqual(JSON.parse(profile.data.user.service_area), area);
+
+    const gps = { latitude: 30.0444, longitude: 31.2357 };
+    const settings = await request('PUT', '/api/auth/profile', {
+        service_location: gps, contact_email: 'learner@example.com',
+    }, headers);
+    assert.equal(settings.status, 200);
+    const saved = await request('GET', '/api/auth/me', null, headers);
+    assert.deepEqual(JSON.parse(saved.data.user.service_location), gps);
+    assert.deepEqual(JSON.parse(saved.data.user.service_area), area);
+    assert.equal(saved.data.user.contact_email, 'learner@example.com');
+    assert.notEqual(saved.data.user.email, saved.data.user.contact_email);
+    const clear = await request('PUT', '/api/auth/profile', { service_location: null, contact_email: '' }, headers);
+    assert.equal(clear.status, 200);
+    assert.equal(clear.data.user.service_location, null);
+    assert.equal(clear.data.user.contact_email, null);
 });
 
 describe('Anonymous Auth: POST /api/auth/register-anon', () => {

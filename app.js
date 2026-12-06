@@ -1107,6 +1107,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (document.getElementById('institutions-directory-grid')) {
                 updateServiceLocationCopy();
                 refreshServiceResults();
+                renderPrivateProfile();
             }
             if (typeof window.refreshSaleemAgentHeader === 'function') window.refreshSaleemAgentHeader();
         }, 0);
@@ -1527,6 +1528,7 @@ document.addEventListener('DOMContentLoaded', () => {
         else window.setTimeout(() => {
             if (!document.getElementById('tab-resources-guides')?.classList.contains('active')) stopServiceLocation();
         }, 0);
+        if (targetTab === 'tab-profile-dashboard') window.setTimeout(restoreServiceArea, 0);
         SaleemAnalytics.trackEvent('page_view', { page: targetTab, category: 'navigation' });
     }
 
@@ -5542,6 +5544,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const institutionMap = document.getElementById('institution-map');
     let serviceMap, institutionMarkers, institutionMapKey;
     let serviceCoordinates = null;
+    let savedServiceLocation = null;
+    let serviceAreaSave = Promise.resolve();
+    let gpsProfileSave = Promise.resolve();
+    const contactInput = document.getElementById('profile-contact-email');
+    const removeGps = document.getElementById('profile-remove-gps');
     let serviceLocationWatch = null;
     let serviceArea = null;
     let serviceAreaAccount;
@@ -5557,7 +5564,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderServiceMap(results) {
         if (!institutionMap) return;
         const points = results.filter(item => item.lat !== null && item.lng !== null);
-        const userPoint = serviceCoordinates && [serviceCoordinates.latitude, serviceCoordinates.longitude];
+        const location = serviceCoordinates || (!serviceArea && savedServiceLocation);
+        const userPoint = location && [location.latitude, location.longitude];
         institutionMap.hidden = (!points.length && !userPoint) || !window.L;
         if (institutionMap.hidden || !institutionMap.clientWidth) {
             institutionMapKey = undefined;
@@ -5574,7 +5582,7 @@ document.addEventListener('DOMContentLoaded', () => {
             institutionMarkers = L.featureGroup().addTo(serviceMap);
         }
         const language = getSelectedLanguage();
-        const key = JSON.stringify([language, userPoint, points.map(item => [item.id, item.distanceKm])]);
+        const key = JSON.stringify([language, Boolean(serviceCoordinates), userPoint, points.map(item => [item.id, item.distanceKm])]);
         serviceMap.invalidateSize();
         if (key === institutionMapKey) return;
         institutionMapKey = key;
@@ -5586,7 +5594,7 @@ document.addEventListener('DOMContentLoaded', () => {
             };
             const label = document.createElement('span');
             label.dir = 'auto';
-            label.textContent = labels[language] || labels.en;
+            label.textContent = serviceCoordinates ? (labels[language] || labels.en) : privateProfileText('gps');
             const icon = L.divIcon({ html: '🧭', className: 'service-user-pin', iconSize: [38, 38], iconAnchor: [19, 19] });
             L.marker(userPoint, { icon, title: label.textContent, alt: label.textContent, zIndexOffset: 1000 })
                 .bindTooltip(label, { permanent: true, direction: 'top', offset: [0, -12] })
@@ -5628,11 +5636,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function serviceDistance(item) {
-        if (!serviceCoordinates || item.lat === null || item.lng === null) return null;
+        const location = serviceCoordinates || (!serviceArea && savedServiceLocation);
+        if (!location || item.lat === null || item.lng === null) return null;
         const radians = Math.PI / 180;
-        const lat = serviceCoordinates.latitude * radians;
+        const lat = location.latitude * radians;
         const destinationLat = item.lat * radians;
-        const deltaLng = (item.lng - serviceCoordinates.longitude) * radians;
+        const deltaLng = (item.lng - location.longitude) * radians;
         const a = Math.sin((destinationLat - lat) / 2) ** 2 +
             Math.cos(lat) * Math.cos(destinationLat) * Math.sin(deltaLng / 2) ** 2;
         return 12742 * Math.asin(Math.sqrt(Math.min(1, a)));
@@ -5665,7 +5674,7 @@ document.addEventListener('DOMContentLoaded', () => {
         filtered = filtered.map(item => ({ ...item, distanceKm: serviceDistance(item) }));
         if (serviceSort?.value === 'recently-verified') {
             filtered.sort((a, b) => (b.sourceCheckedAt || '').localeCompare(a.sourceCheckedAt || ''));
-        } else if (serviceCoordinates) {
+        } else if (serviceCoordinates || (!serviceArea && savedServiceLocation)) {
             filtered.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
         }
         renderServiceMap(filtered);
@@ -5809,7 +5818,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const [liveDescription, stopLabel] = liveLabels[language];
         const text = key => getLanguageRuntimeText(key, getSelectedLanguage());
         const labels = {
-            'find-help-label': serviceLocationWatch === null ? text('serviceFindHelp') : stopLabel,
+            'find-help-label': serviceLocationWatch !== null ? stopLabel
+                : API.getToken() ? `${text('serviceFindHelp')} · ${privateProfileText('saveGps')}` : text('serviceFindHelp'),
             'choose-area-label': text('serviceChooseArea'),
             'search-area-label': text('serviceSearchArea'),
             'service-governorate-label': text('serviceGovernorate'),
@@ -5817,6 +5827,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'service-sort-label': text('serviceSort')
         };
         Object.entries(labels).forEach(([id, value]) => { const element = document.getElementById(id); if (element) element.textContent = value; });
+        if (findHelpButton) findHelpButton.dataset.savesGps = String(Boolean(API.getToken()) && serviceLocationWatch === null);
         if (serviceStatus) {
             const areaLabel = [serviceArea?.governorate, serviceArea?.city]
                 .filter((value, index, values) => value && values.indexOf(value) === index).join(' · ');
@@ -5850,6 +5861,53 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function privateProfileText(key) {
+        const en = {
+            locations: 'Saved locations', area: 'Manual area', gps: 'Saved GPS location',
+            remove: 'Remove saved GPS', contact: 'Contact information', email: 'Contact email',
+            save: 'Save', saveGps: 'Save GPS to my profile', saved: 'Saved to your profile.',
+            failed: 'Could not save to your profile. Try again.',
+        };
+        const ar = {
+            locations: 'المواقع المحفوظة', area: 'المنطقة المختارة يدويًا', gps: 'موقع GPS المحفوظ',
+            remove: 'احذف موقع GPS المحفوظ', contact: 'بيانات التواصل', email: 'البريد الإلكتروني للتواصل',
+            save: 'حفظ', saveGps: 'احفظ موقعي في ملفي الشخصي', saved: 'تم الحفظ في ملفك الشخصي.',
+            failed: 'تعذّر الحفظ في ملفك الشخصي. جرّب مرة تانية.',
+        };
+        return (getSelectedLanguage() === 'ar' ? ar : en)[key];
+    }
+
+    function renderPrivateProfile() {
+        document.querySelectorAll('[data-profile-setting]').forEach(element => {
+            element.textContent = privateProfileText(element.dataset.profileSetting);
+        });
+        const area = document.getElementById('profile-saved-area');
+        const gps = document.getElementById('profile-saved-gps');
+        if (area) area.textContent = serviceArea
+            ? [...new Set([serviceArea.city, serviceArea.governorate].filter(Boolean))].join(' · ') : '—';
+        if (gps) gps.textContent = savedServiceLocation
+            ? `${savedServiceLocation.latitude}, ${savedServiceLocation.longitude}` : '—';
+        if (removeGps) removeGps.hidden = !savedServiceLocation || !API.getToken();
+    }
+
+    function savePrivateGps(location, token = API.getToken()) {
+        if (!token) return;
+        const status = document.getElementById('profile-location-status');
+        gpsProfileSave = gpsProfileSave.then(async () => {
+            if (API.getToken() !== token) return;
+            try {
+                await API.fetch('/auth/profile', { method: 'PUT', body: JSON.stringify({ service_location: location }) });
+                if (API.getToken() !== token) return;
+                savedServiceLocation = location;
+                if (status) status.textContent = privateProfileText('saved');
+                renderPrivateProfile();
+                refreshServiceResults();
+            } catch {
+                if (status && API.getToken() === token) status.textContent = privateProfileText('failed');
+            }
+        });
+    }
+
     async function restoreServiceArea() {
         if (!instGrid) return;
         const token = API.getToken();
@@ -5859,6 +5917,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const revision = ++serviceAreaRevision;
         const key = `saleem_service_area:${account}`;
         serviceArea = readServiceArea(localStorage.getItem(key));
+        savedServiceLocation = null;
+        if (contactInput) contactInput.value = '';
+        renderPrivateProfile();
         if (serviceArea && !serviceCoordinates) serviceStatusKey = 'serviceChooseArea';
         populateAreaSelectors();
         updateServiceLocationCopy();
@@ -5868,9 +5929,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await API.fetch('/auth/me');
             if (API.getToken() !== token || revision !== serviceAreaRevision) return;
             serviceArea = readServiceArea(data.user?.service_area) || serviceArea;
-            if (!serviceArea) return;
-            localStorage.setItem(key, JSON.stringify(serviceArea));
-            if (!serviceCoordinates) serviceStatusKey = 'serviceChooseArea';
+            savedServiceLocation = JSON.parse(data.user?.service_location || 'null');
+            if (contactInput && document.activeElement !== contactInput) contactInput.value = data.user?.contact_email || '';
+            if (serviceArea) localStorage.setItem(key, JSON.stringify(serviceArea));
+            if (serviceArea && !serviceCoordinates) serviceStatusKey = 'serviceChooseArea';
+            renderPrivateProfile();
             populateAreaSelectors();
             updateServiceLocationCopy();
             refreshServiceResults();
@@ -5906,6 +5969,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         const request = ++serviceLocationRequest;
+        const token = findHelpButton?.dataset.savesGps === 'true' ? API.getToken() : null;
         const fallback = key => {
             if (request !== serviceLocationRequest) return;
             stopServiceLocation(key);
@@ -5924,6 +5988,7 @@ document.addEventListener('DOMContentLoaded', () => {
             serviceCoordinates = position.coords;
             serviceStatusKey = 'serviceNearest';
             if (firstFix) {
+                savePrivateGps({ latitude: position.coords.latitude, longitude: position.coords.longitude }, token);
                 if (serviceSort) serviceSort.value = 'nearest';
                 if (manualAreaPanel) manualAreaPanel.hidden = true;
                 updateServiceLocationCopy();
@@ -5988,8 +6053,13 @@ document.addEventListener('DOMContentLoaded', () => {
     chooseAreaButton?.addEventListener('click', () => {
         if (manualAreaPanel) manualAreaPanel.hidden = !manualAreaPanel.hidden;
     });
-    governorateSelect?.addEventListener('change', populateServiceCities);
-    searchAreaButton?.addEventListener('click', async () => {
+    governorateSelect?.addEventListener('change', () => {
+        populateServiceCities();
+        saveManualServiceArea();
+    });
+    citySelect?.addEventListener('change', saveManualServiceArea);
+    searchAreaButton?.addEventListener('click', saveManualServiceArea);
+    function saveManualServiceArea() {
         if (!governorateSelect?.value) return;
         const area = { governorate: governorateSelect.value, city: citySelect?.value || '' };
         stopServiceLocation();
@@ -6002,21 +6072,43 @@ document.addEventListener('DOMContentLoaded', () => {
         serviceStatusKey = 'serviceChooseArea';
         if (serviceSort) serviceSort.value = 'best-match';
         updateServiceLocationCopy();
+        renderPrivateProfile();
         refreshServiceResults();
         if (!token) return;
-        searchAreaButton.disabled = true;
+        serviceAreaSave = serviceAreaSave.then(async () => {
+            if (API.getToken() !== token) return;
+            try {
+                await API.fetch('/auth/profile', { method: 'PUT', body: JSON.stringify({ service_area: area }) });
+            } catch {
+                // The manual selection remains available on this device.
+            }
+        });
+    }
+    removeGps?.addEventListener('click', () => {
+        stopServiceLocation();
+        savePrivateGps(null);
+    });
+    document.getElementById('profile-contact-form')?.addEventListener('submit', async event => {
+        event.preventDefault();
+        const status = document.getElementById('profile-contact-status');
+        const token = API.getToken();
+        const button = event.submitter;
+        if (button) button.disabled = true;
         try {
-            await API.fetch('/auth/profile', { method: 'PUT', body: JSON.stringify({ service_area: area }) });
+            if (!token) throw new Error('Sign-in required');
+            await API.fetch('/auth/profile', { method: 'PUT', body: JSON.stringify({ contact_email: contactInput.value }) });
+            if (API.getToken() === token) status.textContent = privateProfileText('saved');
         } catch {
-            // Keep the selection on this device if the account update is unavailable.
+            if (API.getToken() === token) status.textContent = privateProfileText('failed');
         } finally {
-            searchAreaButton.disabled = false;
+            if (button) button.disabled = false;
         }
     });
     serviceSort?.addEventListener('change', refreshServiceResults);
 
     safeInitSection('verified-services', () => {
         updateServiceLocationCopy();
+        renderPrivateProfile();
         refreshServiceResults();
         restoreServiceArea();
         loadServerResources();

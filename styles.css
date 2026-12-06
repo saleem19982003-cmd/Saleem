@@ -2047,6 +2047,26 @@ textarea:focus-visible {
     isolation: isolate;
 }
 
+.profile-settings {
+    display: grid;
+    gap: .65rem;
+    margin-block-start: 1rem;
+}
+
+.profile-settings > .btn {
+    justify-self: start;
+}
+
+.profile-settings dl,
+.profile-settings [role="status"] {
+    margin: 0;
+}
+
+.profile-settings dd {
+    margin: 0 0 .5rem;
+    overflow-wrap: anywhere;
+}
+
 .service-user-pin {
     display: grid;
     place-items: center;

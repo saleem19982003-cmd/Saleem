@@ -458,6 +458,24 @@
                         </div>
                     </div>
 
+                    <section class="card profile-settings" aria-labelledby="profile-locations-heading">
+                        <h3 id="profile-locations-heading" data-profile-setting="locations">Saved locations</h3>
+                        <dl>
+                            <dt data-profile-setting="area">Manual area</dt>
+                            <dd id="profile-saved-area" dir="auto">—</dd>
+                            <dt data-profile-setting="gps">Saved GPS location</dt>
+                            <dd id="profile-saved-gps" dir="ltr">—</dd>
+                        </dl>
+                        <button type="button" id="profile-remove-gps" class="btn btn-outline" data-profile-setting="remove" hidden>Remove saved GPS</button>
+                        <p id="profile-location-status" role="status"></p>
+                    </section>
+                    <form id="profile-contact-form" class="card profile-settings">
+                        <h3 data-profile-setting="contact">Contact information</h3>
+                        <label for="profile-contact-email" data-profile-setting="email">Contact email</label>
+                        <input id="profile-contact-email" class="form-control" type="email" autocomplete="email" maxlength="254">
+                        <button type="submit" class="btn btn-primary" data-profile-setting="save">Save</button>
+                        <p id="profile-contact-status" role="status"></p>
+                    </form>
                 </section>
 
             </div>

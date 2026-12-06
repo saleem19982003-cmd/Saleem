@@ -397,6 +397,8 @@ function initializeDatabase(dbPath) {
     `);
 
     ensureColumn(db, 'users', 'service_area', 'TEXT');
+    ensureColumn(db, 'users', 'service_location', 'TEXT');
+    ensureColumn(db, 'users', 'contact_email', 'TEXT');
     ensureColumn(db, 'resources', 'source_name', 'TEXT');
     ensureColumn(db, 'resources', 'source_url', 'TEXT');
     ensureColumn(db, 'resources', 'source_checked_at', 'TEXT');

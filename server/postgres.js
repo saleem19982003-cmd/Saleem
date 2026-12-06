@@ -101,6 +101,8 @@ const schema = [
         updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     )`,
     'ALTER TABLE users ADD COLUMN IF NOT EXISTS service_area TEXT',
+    'ALTER TABLE users ADD COLUMN IF NOT EXISTS service_location TEXT',
+    'ALTER TABLE users ADD COLUMN IF NOT EXISTS contact_email TEXT',
     'ALTER TABLE community_posts ADD COLUMN IF NOT EXISTS image_jpeg TEXT',
     'CREATE INDEX IF NOT EXISTS idx_pg_posts_created ON community_posts(created_at DESC)',
     `CREATE TABLE IF NOT EXISTS post_replies (
@@ -658,13 +660,13 @@ class PostgresStore {
 
     async getProfile(userId) {
         const user = await this.one(`SELECT id, email, name, nationality, preferred_language, role, onboarding_completed,
-            onboarding_preferences, service_area, created_at, last_login_at FROM users WHERE id = $1`, [userId]);
+            onboarding_preferences, service_area, service_location, contact_email, created_at, last_login_at FROM users WHERE id = $1`, [userId]);
         const streak = await this.getStreak(userId);
         return { user, streak: streak || {} };
     }
 
     async updateProfile(userId, fields) {
-        const allowed = ['name', 'nationality', 'preferred_language', 'onboarding_completed', 'onboarding_preferences', 'service_area'];
+        const allowed = ['name', 'nationality', 'preferred_language', 'onboarding_completed', 'onboarding_preferences', 'service_area', 'service_location', 'contact_email'];
         const updates = [];
         const values = [];
         for (const key of allowed) {
@@ -676,7 +678,7 @@ class PostgresStore {
         if (!updates.length) return null;
         values.push(userId);
         const user = await this.one(`UPDATE users SET ${updates.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = $${values.length}
-            RETURNING id, email, name, nationality, preferred_language, role, onboarding_completed, onboarding_preferences, service_area`, values);
+            RETURNING id, email, name, nationality, preferred_language, role, onboarding_completed, onboarding_preferences, service_area, service_location, contact_email`, values);
         if (fields.onboarding_completed) await this.recordAnalytics(userId, 'onboarding_completed');
         return user;
     }
