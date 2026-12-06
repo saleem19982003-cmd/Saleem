@@ -36,7 +36,7 @@ test('premium shell keeps localized controls wired to the existing runtime', () 
         'learningMetrics', 'wordsLearned', 'phrasesMastered', 'daysStreak', 'level',
         'beginner', 'verifiedServices', 'verifiedServicesSub',
         'searchInstitution', 'allInstitutions', 'catUnhcr', 'catImmigration', 'catHealth',
-        'catLegal', 'catPolice', 'mapFallbackTitle', 'mapFallbackText'
+        'catLegal', 'catPolice', 'guidanceResources', 'serviceCoverage', 'servicePartners'
     ]) {
         assert.match(html, new RegExp(`(?:data-i18n|data-i18n-ph)="${key}"`), `missing shell key ${key}`);
     }

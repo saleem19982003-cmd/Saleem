@@ -93,9 +93,6 @@ document.addEventListener('DOMContentLoaded', () => {
     let activeCultureLessonId = null;
     const lessonDialogTriggers = new WeakMap();
 
-    let serviceLocationMode = 'all';
-    let googleMapInstance = null;
-    let mapMarkers = [];
 
     // -------------------------------------------------------------
     // SUPABASE ANONYMOUS AUTH CLIENT (PERSISTENT SINGLETON)
@@ -982,13 +979,33 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function getLanguageRuntimeText(key, lang = getSelectedLanguage()) {
+        if (lang === 'am') {
+            const amharic = { serviceFindHelp: 'አቅራቢያዬ እርዳታ ፈልግ', serviceChooseArea: 'አካባቢ ይምረጡ', serviceSearchArea: 'በዚህ አካባቢ ይፈልጉ', servicePermission: 'ሳሊም አካባቢዎን አንድ ጊዜ ተጠቅሞ አገልግሎቶችን ይደረድራል። አካባቢዎ አይመዘገብም።', serviceLocationDenied: 'አካባቢዎ አልተጋራም። አካባቢ ይምረጡ።', serviceGpsUnavailable: 'አካባቢዎ አልተገኘም። አካባቢ ይምረጡ።', serviceNoResults: 'የተረጋገጡ አገልግሎቶች አልተገኙም።', serviceGovernorate: 'ክልል', serviceCity: 'ከተማ ወይም አካባቢ', serviceSort: 'ደርድር', serviceNearest: 'ቅርብ', serviceBestMatch: 'ተዛማጅ', serviceRecentlyVerified: 'በቅርብ የተረጋገጠ' };
+            if (amharic[key]) return amharic[key];
+        }
         const serviceKeys = { serviceFindHelp: 'find', serviceChooseArea: 'area', serviceSearchArea: 'search', servicePermission: 'permission', serviceLocationDenied: 'denied', serviceGpsUnavailable: 'unavailable', serviceNoResults: 'empty', serviceGovernorate: 'governorate', serviceCity: 'city', serviceSort: 'sort', serviceNearest: 'nearest', serviceBestMatch: 'best', serviceRecentlyVerified: 'recent' };
         if (serviceKeys[key]) return SERVICE_RUNTIME_TEXT[lang]?.[serviceKeys[key]] || SERVICE_RUNTIME_TEXT.ar[serviceKeys[key]];
         if (LEARNING_UI_TEXT[lang]?.[key]) return LEARNING_UI_TEXT[lang][key];
         return APP_SHELL_TEXT[lang]?.[key] || CHAT_UI_TEXT[lang]?.[key] || PREMIUM_UI_OVERRIDES[lang]?.[key] || PREMIUM_UI_TEXT[lang]?.[key] || LANGUAGE_RUNTIME_TEXT[lang]?.[key] || APP_SHELL_TEXT.ar[key] || CHAT_UI_TEXT.ar[key] || PREMIUM_UI_TEXT.ar[key] || LANGUAGE_RUNTIME_TEXT.ar[key] || '';
     }
 
+    const serviceSectionCopy = {
+        en: ['Guidance & Resources', 'Verified listings currently cover Cairo and Giza.', 'UNHCR partner organizations'],
+        ar: ['الإرشاد والموارد', 'تغطي القائمة الموثقة حاليًا القاهرة والجيزة.', 'المنظمات الشريكة للمفوضية'],
+        fr: ['Orientation et ressources', 'Les services vérifiés couvrent actuellement Le Caire et Gizeh.', 'Organisations partenaires du HCR'],
+        so: ['Hagitaan iyo khayraad', 'Liiska la xaqiijiyay hadda wuxuu daboolaa Qaahira iyo Giza.', 'Ururrada la shaqeeya UNHCR'],
+        am: ['መመሪያ እና ግብዓቶች', 'የተረጋገጡ ዝርዝሮች በአሁኑ ጊዜ ካይሮን እና ጊዛን ይሸፍናሉ።', 'የUNHCR አጋር ድርጅቶች'],
+        ti: ['መምርሕን ጸጋታትን', 'ዝተረጋገጹ ዝርዝራት ኣብዚ እዋን ካይሮን ጊዛን ይሽፍኑ።', 'መሻርኽቲ ውድባት UNHCR'],
+        sw: ['Mwongozo na rasilimali', 'Orodha zilizothibitishwa kwa sasa zinahusu Cairo na Giza.', 'Mashirika washirika wa UNHCR'],
+        ha: ['Jagora da albarkatu', 'Jerin da aka tabbatar a yanzu ya shafi Alkahira da Giza.', 'Ƙungiyoyin haɗin gwiwar UNHCR'],
+        om: ['Qajeelfamaa fi qabeenya', 'Tarreewwan mirkanaa’an yeroo ammaa Kaayiroo fi Giizaa hammatu.', 'Dhaabbilee michuu UNHCR'],
+    };
+
     function getUiTranslation(key, lang = getSelectedLanguage()) {
+        const serviceLabel = ['guidanceResources', 'serviceCoverage', 'servicePartners'].indexOf(key);
+        if (serviceLabel !== -1) return (serviceSectionCopy[lang] || serviceSectionCopy.en)[serviceLabel];
+        if (key === 'sectionProfile') return i18n[lang]?.['nav-profile'] || i18n.en['nav-profile'];
+        if (key === 'profileIntro') return getUiTranslation('learningMetrics', lang);
         if (key === 'hdr-translator-sub') {
             return APP_SHELL_TEXT[lang]?.translatorPair || LANGUAGE_RUNTIME_TEXT[lang]?.translatorPair || (lang === 'en' ? LANGUAGE_RUNTIME_TEXT.en.translatorPair : getLanguageRuntimeText('egyptianArabicOnly', lang));
         }
@@ -1088,7 +1105,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (typeof updateLocalLearningStats === 'function') updateLocalLearningStats();
             renderPhrasesLibraryUI('all', document.getElementById('phrase-library-search')?.value || '');
             if (document.getElementById('institutions-directory-grid')) {
-                if (typeof renderInstitutionsDirectoryUI === 'function') renderInstitutionsDirectoryUI('all', '');
+                updateServiceLocationCopy();
+                refreshServiceResults();
             }
             if (typeof window.refreshSaleemAgentHeader === 'function') window.refreshSaleemAgentHeader();
         }, 0);
@@ -1502,6 +1520,7 @@ document.addEventListener('DOMContentLoaded', () => {
             button.classList.toggle('active', selected);
             button.setAttribute('aria-pressed', String(selected));
         });
+        if (targetTab === 'tab-resources-guides') window.setTimeout(refreshServiceResults, 0);
         SaleemAnalytics.trackEvent('page_view', { page: targetTab, category: 'navigation' });
     }
 
@@ -1518,7 +1537,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function openLinkedTab() {
         const target = window.location.hash.slice(1);
         if (target === 'verified-services') {
-            switchToTab('tab-profile-dashboard');
+            switchToTab('tab-resources-guides');
             document.getElementById(target)?.scrollIntoView();
         } else if (target) {
             switchToTab(target);
@@ -5502,145 +5521,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------
     // 7. GOOGLE MAPS API LEGAL INSTITUTIONS ACCESS SYSTEM
     // -------------------------------------------------------------
-    const legalInstitutionsData = [
-        {
-            id: "inst-1",
-            name: "UNHCR Main Refugee Registration Center",
-            cat: "unhcr",
-            type: "UN Agency",
-            address: "17 Mecca El-Mokarrama Street, 7th District, 6th of October City",
-            phone: "+20 2 2728 4300",
-            hours: "Sun-Thu: 8:00 AM - 3:00 PM",
-            wait: "45-90 mins",
-            services: "Yellow Card Registration, Protection, Asylum Processing",
-            languages: "Arabic, English, Oromo, Somali, Tigrinya, French",
-            docs: ["Valid Passport/Travel ID", "4 Passport Photos", "Egyptian Phone Number", "Original Lease Agreement"],
-            beforeGuide: "Verify appointment rules through UNHCR Egypt before travelling. Keep original documents in a safe waterproof folder.",
-            phrase: "عندي معاد في المفوضية تجديد كارت أصفر (Aandi ma'ad fe el-mofawadiya)",
-            lat: 29.9744,
-            lng: 30.9575
-        },
-        {
-            id: "inst-2",
-            name: "Passports & Immigration Authority (Abbasiya)",
-            cat: "immigration",
-            type: "Government Ministry",
-            address: "El-Abbasiya Square, Cairo Governorate",
-            phone: "+20 2 2684 0404",
-            hours: "Sun-Thu: 8:30 AM - 2:00 PM",
-            wait: "60-120 mins",
-            services: "Residency Permits, Visa Extensions, Stamped Passports",
-            languages: "Arabic, English",
-            docs: ["UNHCR Yellow Card", "Passport Copy", "4 Photos", "Stamped Rental Lease"],
-            beforeGuide: "Buy official residency application forms from the window inside building.",
-            phrase: "عايز أجدد الإقامة كارت أصفر (Ayiz agadded el-eqama kart asfar)",
-            lat: 30.0715,
-            lng: 31.2825
-        },
-        {
-            id: "inst-3",
-            name: "Egyptian Red Crescent Health Center",
-            cat: "health",
-            type: "Medical NGO",
-            address: "Zahraa El Maadi, Cairo Governorate",
-            phone: "19963 / +20 2 2519 2831",
-            hours: "Daily 24/7 Emergency Clinic",
-            wait: "15-30 mins",
-            services: "Free Primary Care, Maternal Health, Pediatrics, Emergency Triage",
-            languages: "Arabic, English, French",
-            docs: ["UNHCR Yellow Card or Passport ID"],
-            beforeGuide: "Emergency triage is available 24/7 for acute illness or injury.",
-            phrase: "محتاج تكشف على طفلي طوارئ (Mehtaaj tikshef ala tefly taware'a)",
-            lat: 29.9792,
-            lng: 31.2875
-        },
-        {
-            id: "inst-4",
-            name: "St. Andrew's Refugee Services (StARS) Legal Aid",
-            cat: "legal",
-            type: "Legal Aid NGO",
-            address: "38 26th of July Street, Downtown Cairo",
-            phone: "+20 2 2575 9451",
-            hours: "Sun-Thu: 9:00 AM - 4:00 PM",
-            wait: "30-60 mins",
-            services: "Free Legal Aid, Refugee Status Appeal, Unaccompanied Minors",
-            languages: "Arabic, English, Amharic, Oromo, Somali, Tigrinya",
-            docs: ["UNHCR File Number", "Identity Card"],
-            beforeGuide: "Call helpline to schedule legal consultation slot.",
-            phrase: "عايز استشارة قانونية من مجاني StARS (Ayiz istishara qanooneya StARS)",
-            lat: 30.0535,
-            lng: 31.2415
-        },
-        {
-            id: "inst-5",
-            name: "Egyptian Council for Refugee Rights (ECRR)",
-            cat: "legal",
-            type: "Human Rights NGO",
-            address: "Dokki Street, Dokki, Giza",
-            phone: "+20 2 3762 1980",
-            hours: "Sun-Thu: 9:30 AM - 3:30 PM",
-            wait: "30 mins",
-            services: "Legal Defense, Detention Intervention, Labor Protection",
-            languages: "Arabic, English",
-            docs: ["Detention Case Number or UNHCR Card"],
-            beforeGuide: "Free emergency legal representation for administrative detention.",
-            phrase: "محتاج محامي محتجز (Mehtaaj mohamy mohtagas)",
-            lat: 30.0385,
-            lng: 31.2115
-        },
-        {
-            id: "inst-6",
-            name: "Ministry of Health Refugee Primary Health Clinic",
-            cat: "health",
-            type: "Public Health Clinic",
-            address: "Faisal Main Street, Giza Governorate",
-            phone: "+20 2 3584 1012",
-            hours: "Sun-Thu: 8:00 AM - 2:00 PM",
-            wait: "20-45 mins",
-            services: "Vaccinations, Essential Medicine, General Medicine",
-            languages: "Arabic, English",
-            docs: ["UNHCR Yellow Card"],
-            beforeGuide: "Vaccinations for refugee infants are provided completely free.",
-            phrase: "عايز تطعيمات الأطفال المجانية (Ayiz tat'eemat el-atfal el-magganeya)",
-            lat: 29.9985,
-            lng: 31.1715
-        },
-        {
-            id: "inst-7",
-            name: "Cairo Central Police Refugee Affairs Unit",
-            cat: "police",
-            type: "Public Security",
-            address: "Bab El-Khalq Square, Central Cairo",
-            phone: "122 / +20 2 2391 0000",
-            hours: "24/7 Operations",
-            wait: "Variable",
-            services: "Incident Reports, Lost Document Filing, Emergency Protection",
-            languages: "Arabic, English",
-            docs: ["Valid ID or Copy of Yellow Card"],
-            beforeGuide: "File an official police report ('Mahdar') immediately if passport is lost.",
-            phrase: "عايز أعمل محضر فقدان باسبور (Ayiz a'amel mahdar foqdan passport)",
-            lat: 30.0444,
-            lng: 31.2455
-        },
-        {
-            id: "inst-8",
-            name: "Caritas Egypt Medical & Social Center",
-            cat: "health",
-            type: "Refugee Support Center",
-            address: "Road 9, Maadi, Cairo Governorate",
-            phone: "+20 2 2358 2901",
-            hours: "Sun-Thu: 8:30 AM - 3:00 PM",
-            wait: "30 mins",
-            services: "Medical Subsidies, Social Assistance, Vulnerability Grants",
-            languages: "Arabic, English, French",
-            docs: ["UNHCR Card & Doctor Referral"],
-            beforeGuide: "Brings medical reports for health subsidy assistance approval.",
-            phrase: "عندي تحويل طبي كاريتاس (Aandi tahweel tebby Caritas)",
-            lat: 29.9615,
-            lng: 31.2575
-        }
-    ];
-
+    const legalInstitutionsData = [];
     const instGrid = document.getElementById('institutions-directory-grid');
     const instCatChips = document.getElementById('institution-category-chips');
     const instSearchInput = document.getElementById('institution-search-input');
@@ -5652,7 +5533,85 @@ document.addEventListener('DOMContentLoaded', () => {
     const governorateSelect = document.getElementById('service-governorate');
     const citySelect = document.getElementById('service-city');
     const serviceSort = document.getElementById('service-sort');
-    legalInstitutionsData.length = 0;
+    const institutionMap = document.getElementById('institution-map');
+    let serviceMap, institutionMarkers, institutionMapKey;
+    let serviceCoordinates = null;
+    let serviceArea = null;
+    let serviceStatusKey = 'servicePermission';
+    let serviceLocationRequest = 0;
+
+    function refreshServiceResults() {
+        const category = instCatChips?.querySelector('.chip-btn.active')?.dataset.instCat || 'all';
+        renderInstitutionsDirectoryUI(category, instSearchInput?.value || '');
+    }
+
+    function renderServiceMap(results) {
+        if (!institutionMap) return;
+        const points = results.filter(item => item.lat !== null && item.lng !== null);
+        institutionMap.hidden = !points.length || !window.L;
+        if (institutionMap.hidden || !institutionMap.clientWidth) {
+            institutionMapKey = undefined;
+            return;
+        }
+        const L = window.L;
+        if (!serviceMap) {
+            serviceMap = L.map(institutionMap, { scrollWheelZoom: false, maxZoom: 19, zoomControl: true });
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                referrerPolicy: 'strict-origin-when-cross-origin',
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+            }).addTo(serviceMap);
+            institutionMarkers = L.featureGroup().addTo(serviceMap);
+        }
+        const key = JSON.stringify([getSelectedLanguage(), points.map(item => [item.id, item.distanceKm])]);
+        serviceMap.invalidateSize();
+        if (key === institutionMapKey) return;
+        institutionMapKey = key;
+        institutionMarkers.clearLayers();
+        const directions = getAppActionText('directions');
+        for (const item of points) {
+            const popup = document.createElement('div');
+            popup.dir = 'auto';
+            const title = document.createElement('strong');
+            title.textContent = item.name;
+            const address = document.createElement('p');
+            address.textContent = item.address;
+            const link = document.createElement('a');
+            link.href = serviceDirections(item);
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = directions;
+            popup.append(title, address, link);
+            L.marker([item.lat, item.lng], { title: item.name, alt: item.name }).bindPopup(popup).addTo(institutionMarkers);
+        }
+        const focus = serviceCoordinates
+            ? [...points].sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 5)
+            : points;
+        serviceMap.fitBounds(focus.map(item => [item.lat, item.lng]), { padding: [24, 24], maxZoom: 14, animate: false });
+    }
+
+    function serviceDirections(item) {
+        const destination = `${item.lat},${item.lng}`;
+        return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}&hl=${encodeURIComponent(getSelectedLanguage())}`;
+    }
+
+    function serviceCoordinate(value, bound) {
+        if (value == null || String(value).trim() === '') return null;
+        const number = Number(value);
+        return Number.isFinite(number) && Math.abs(number) <= bound ? number : null;
+    }
+
+    function serviceDistance(item) {
+        if (!serviceCoordinates || item.lat === null || item.lng === null) return null;
+        const radians = Math.PI / 180;
+        const lat = serviceCoordinates.latitude * radians;
+        const destinationLat = item.lat * radians;
+        const deltaLng = (item.lng - serviceCoordinates.longitude) * radians;
+        const a = Math.sin((destinationLat - lat) / 2) ** 2 +
+            Math.cos(lat) * Math.cos(destinationLat) * Math.sin(deltaLng / 2) ** 2;
+        return 12742 * Math.asin(Math.sqrt(Math.min(1, a)));
+    }
+
 
     function normalizeInstitutionCategory(category) {
         const key = String(category || '').toLowerCase();
@@ -5667,14 +5626,23 @@ document.addEventListener('DOMContentLoaded', () => {
         const selectedLanguage = getSelectedLanguage();
         const isArabic = selectedLanguage === 'ar';
 
-        let filtered = legalInstitutionsData;
+        let filtered = legalInstitutionsData.filter(item => !serviceArea ||
+            (item.governorate === serviceArea.governorate && (!serviceArea.city || item.city === serviceArea.city)));
         if (selectedCat !== 'all') {
             filtered = filtered.filter(i => i.cat === selectedCat);
         }
         if (searchQuery.trim().length > 0) {
             const q = searchQuery.toLowerCase().trim();
-            filtered = filtered.filter(i => i.name.toLowerCase().includes(q) || i.address.toLowerCase().includes(q) || i.phrase.toLowerCase().includes(q) || (selectedLanguage === 'en' && i.services.toLowerCase().includes(q)));
+            filtered = filtered.filter(i => i.name.toLowerCase().includes(q) || i.address.toLowerCase().includes(q) || i.phrase.toLowerCase().includes(q) || i.services.toLowerCase().includes(q));
         }
+
+        filtered = filtered.map(item => ({ ...item, distanceKm: serviceDistance(item) }));
+        if (serviceSort?.value === 'recently-verified') {
+            filtered.sort((a, b) => (b.sourceCheckedAt || '').localeCompare(a.sourceCheckedAt || ''));
+        } else if (serviceCoordinates) {
+            filtered.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
+        }
+        renderServiceMap(filtered);
 
         if (filtered.length === 0) {
             instGrid.innerHTML = `
@@ -5697,6 +5665,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const docsListHTML = inst.docs.map(d => `<li style="font-size: 11px; color: var(--text-light); margin-bottom: 2px;">- ${escapeHtml(d)}</li>`).join('');
             const showSourceLanguageDetails = selectedLanguage === 'en' || isArabic;
+            const phone = inst.phone.split('/')[0].replace(/[^+\d]/g, '');
             const sourceHTML = inst.sourceUrl ? `
                 <div style="padding: 8px 10px; background: rgba(232, 171, 99, 0.1); border-left: 3px solid var(--warm-sand); border-radius: 6px; margin-bottom: 12px;">
                     <strong style="font-size: 10px; color: var(--warm-sand); display: block;">${escapeHtml(getAppActionText('sourceChecked'))}${inst.sourceCheckedAt ? ` ${escapeHtml(inst.sourceCheckedAt)}` : ''}</strong>
@@ -5711,7 +5680,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${showSourceLanguageDetails && inst.wait ? `<span style="font-size: 10px; color: var(--emerald); font-weight: 600;"><i class="fa-solid fa-clock"></i> ${escapeHtml(inst.wait)}</span>` : ''}
                 </div>
                 <h3 style="font-size: 16px; color: #fff; margin-bottom: 6px;">${escapeHtml(inst.name)}</h3>
-                <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;"><i class="fa-solid fa-location-dot text-gold"></i> ${escapeHtml(inst.address || '')}${inst.distanceKm !== null && inst.distanceKm !== undefined ? ` · ${escapeHtml(String(inst.distanceKm))} km` : ''}</p>
+                <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;"><i class="fa-solid fa-location-dot text-gold"></i> ${escapeHtml(inst.address || '')}${inst.distanceKm !== null && inst.distanceKm !== undefined ? ` · ${escapeHtml(new Intl.NumberFormat(selectedLanguage, { maximumFractionDigits: 1 }).format(inst.distanceKm))} km` : ''}</p>
+                ${inst.services ? `<p dir="auto">${escapeHtml(inst.services)}</p>` : ''}
+                ${inst.languages ? `<p dir="auto">${escapeHtml(inst.languages)}</p>` : ''}
                 ${showSourceLanguageDetails && inst.hours ? `<p style="font-size: 11px; color: var(--warm-sand); margin-bottom: 10px;">${escapeHtml(inst.hours)}</p>` : ''}
 
                 ${showSourceLanguageDetails && inst.docs.length ? `<div style="padding: 8px 10px; background: var(--surface-dark); border-radius: 8px; margin-bottom: 10px;">
@@ -5723,26 +5694,49 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${sourceHTML}
 
                 <div style="display: flex; gap: 8px; align-items: center; margin-top: auto;">
-                    ${inst.phone ? `<a href="tel:${escapeHtml(inst.phone)}" class="btn btn-primary" style="padding: 6px 12px; font-size: 11px; text-decoration: none; flex: 1; justify-content: center;"><i class="fa-solid fa-phone"></i> ${escapeHtml(getAppActionText('call'))}</a>` : ''}
-                    <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(inst.name + ' ' + (inst.address || ''))}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="padding: 6px 12px; font-size: 11px; text-decoration: none; flex: 1; justify-content: center;">
+                    ${phone ? `<a href="tel:${escapeHtml(phone)}" class="btn btn-primary" style="padding: 6px 12px; font-size: 11px; text-decoration: none; flex: 1; justify-content: center;"><i class="fa-solid fa-phone"></i> ${escapeHtml(getAppActionText('call'))}</a>` : ''}
+                    ${inst.lat !== null && inst.lng !== null ? `<a href="${escapeHtml(serviceDirections(inst))}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="padding: 6px 12px; font-size: 11px; text-decoration: none; flex: 1; justify-content: center;">
                         <i class="fa-solid fa-diamond-turn-right"></i> ${escapeHtml(getAppActionText('directions'))}
-                    </a>
+                    </a>` : ''}
                 </div>
             `;
+            if (inst.services && selectedLanguage !== 'en') {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'btn btn-outline';
+                button.textContent = getAppActionText('translate');
+                const translation = document.createElement('div');
+                translation.setAttribute('role', 'status');
+                const translate = () => translateInlineContent({
+                    cacheKey: `service:${inst.id}`,
+                    text: [inst.services, inst.hours, inst.languages, ...inst.docs].filter(Boolean).join('\n'),
+                    container: translation,
+                    triggerBtn: button,
+                    retryCall: translate,
+                });
+                button.addEventListener('click', translate);
+                card.append(button, translation);
+            }
             instGrid.appendChild(card);
         });
     }
 
     async function loadServerResources() {
         try {
-            const data = await API.fetch('/resources');
-            if (data && Array.isArray(data.resources) && data.resources.length > 0) {
-                const mapped = data.resources.map(r => ({
+            const resources = [];
+            for (let page = 1; page <= 1000; page++) {
+                const data = await API.fetch(`/resources?limit=100&page=${page}&status=verified`);
+                const batch = data?.resources || [];
+                resources.push(...batch);
+                if (batch.length < 100) break;
+            }
+            if (resources.length) {
+                const mapped = resources.filter(r => r.verification_status === 'verified' && !r.is_demo_data).map(r => ({
                     id: r.id,
                     name: r.name,
-                    cat: normalizeInstitutionCategory(r.category),
-                    type: r.category.toUpperCase(),
-                    address: r.address || r.location,
+                    cat: r.id === 'res-1' ? 'unhcr' : normalizeInstitutionCategory(r.category),
+                    type: String(r.category || '').toUpperCase(),
+                    address: r.address || r.location || '',
                     phone: r.phone || '',
                     hours: r.hours || '',
                     wait: r.wait_time || '',
@@ -5750,9 +5744,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     languages: r.languages || '',
                     docs: Array.isArray(r.required_documents) ? r.required_documents : [],
                     phrase: r.useful_phrase || 'محتاج مساعدة من فضلكم',
-                    lat: Number.isFinite(Number(r.latitude)) ? Number(r.latitude) : null,
-                    lng: Number.isFinite(Number(r.longitude)) ? Number(r.longitude) : null,
-                    distanceKm: r.distance_km,
+                    lat: serviceCoordinate(r.latitude, 90),
+                    lng: serviceCoordinate(r.longitude, 180),
                     governorate: r.governorate || '',
                     city: r.city || '',
                     sourceName: r.source_name,
@@ -5767,7 +5760,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
                 populateAreaSelectors();
                 updateServiceLocationCopy();
-                renderInstitutionsDirectoryUI('all', '');
+                refreshServiceResults();
             }
         } catch (e) {
             console.warn('Resources server sync offline fallback:', e);
@@ -5785,7 +5778,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'service-sort-label': text('serviceSort')
         };
         Object.entries(labels).forEach(([id, value]) => { const element = document.getElementById(id); if (element) element.textContent = value; });
-        if (serviceStatus && serviceLocationMode === 'all') serviceStatus.textContent = text('servicePermission');
+        if (serviceStatus) serviceStatus.textContent = text(serviceStatusKey);
         if (serviceSort) {
             const selected = serviceSort.value || 'best-match';
             serviceSort.innerHTML = `<option value="nearest">${escapeHtml(text('serviceNearest'))}</option><option value="best-match">${escapeHtml(text('serviceBestMatch'))}</option><option value="recently-verified">${escapeHtml(text('serviceRecentlyVerified'))}</option>`;
@@ -5796,40 +5789,42 @@ document.addEventListener('DOMContentLoaded', () => {
     function populateAreaSelectors() {
         if (!governorateSelect || !citySelect) return;
         const governorates = [...new Set(legalInstitutionsData.map(item => item.governorate).filter(Boolean))].sort();
-        const cities = [...new Set(legalInstitutionsData.map(item => item.city).filter(Boolean))].sort();
         governorateSelect.innerHTML = governorates.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');
-        citySelect.innerHTML = cities.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');
+        populateServiceCities();
     }
 
-    async function loadNearbyResources(query) {
-        try {
-            const params = new URLSearchParams({ ...query, category: document.querySelector('.chip-btn.active')?.getAttribute('data-inst-cat') || '', sort: serviceSort?.value || 'best-match' });
-            if (!params.get('category') || params.get('category') === 'all') params.delete('category');
-            const data = await API.fetch(`/resources/nearby?${params.toString()}`);
-            const mapped = (data.resources || []).map(r => ({ id: r.id, name: r.name, cat: normalizeInstitutionCategory(r.category), type: String(r.category || '').toUpperCase(), address: r.address || r.location || '', phone: r.phone || '', hours: r.hours || '', wait: r.wait_time || '', services: r.services || r.description || '', languages: r.languages || '', docs: Array.isArray(r.required_documents) ? r.required_documents : [], phrase: r.useful_phrase || '', lat: Number.isFinite(Number(r.latitude)) ? Number(r.latitude) : null, lng: Number.isFinite(Number(r.longitude)) ? Number(r.longitude) : null, distanceKm: r.distance_km, governorate: r.governorate || '', city: r.city || '', sourceName: r.source_name, sourceUrl: r.source_url, sourceCheckedAt: r.source_checked_at, trustNote: r.trust_note }));
-            legalInstitutionsData.splice(0, legalInstitutionsData.length, ...mapped);
-            serviceLocationMode = data.location_mode || 'manual';
-            if (serviceStatus) serviceStatus.textContent = mapped.length ? `${mapped.length} · ${getLanguageRuntimeText('serviceBestMatch')}` : getLanguageRuntimeText('serviceNoResults');
-            renderInstitutionsDirectoryUI('all', instSearchInput?.value || '');
-        } catch (error) {
-            if (serviceStatus) serviceStatus.textContent = getLanguageRuntimeText('serviceNoResults');
-            console.warn('Nearby resources unavailable:', error);
-        }
+    function populateServiceCities() {
+        if (!governorateSelect || !citySelect) return;
+        const cities = [...new Set(legalInstitutionsData
+            .filter(item => item.governorate === governorateSelect.value)
+            .map(item => item.city).filter(Boolean))].sort();
+        citySelect.innerHTML = `<option value="">${escapeHtml(getUiTranslation('allInstitutions'))}</option>` +
+            cities.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');
     }
 
     function requestOneShotLocation() {
-        if (!navigator.geolocation) {
-            serviceLocationMode = 'manual';
-            if (serviceStatus) serviceStatus.textContent = getLanguageRuntimeText('serviceGpsUnavailable');
+        const request = ++serviceLocationRequest;
+        const fallback = key => {
+            if (request !== serviceLocationRequest) return;
+            serviceStatusKey = key;
             if (manualAreaPanel) manualAreaPanel.hidden = false;
+            updateServiceLocationCopy();
+        };
+        if (!navigator.geolocation) {
+            fallback('serviceGpsUnavailable');
             return;
         }
-        if (serviceStatus) serviceStatus.textContent = getLanguageRuntimeText('servicePermission');
-        navigator.geolocation.getCurrentPosition(
-            position => loadNearbyResources({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
-            () => { serviceLocationMode = 'manual'; if (serviceStatus) serviceStatus.textContent = getLanguageRuntimeText('serviceLocationDenied'); if (manualAreaPanel) manualAreaPanel.hidden = false; },
-            { enableHighAccuracy: false, maximumAge: 0, timeout: 10000 }
-        );
+        navigator.geolocation.getCurrentPosition(position => {
+            if (request !== serviceLocationRequest) return;
+            serviceCoordinates = position.coords;
+            serviceArea = null;
+            serviceStatusKey = 'serviceNearest';
+            if (serviceSort) serviceSort.value = 'nearest';
+            if (manualAreaPanel) manualAreaPanel.hidden = true;
+            updateServiceLocationCopy();
+            refreshServiceResults();
+        }, error => fallback(error.code === 1 ? 'serviceLocationDenied' : 'serviceGpsUnavailable'),
+        { enableHighAccuracy: false, maximumAge: 0, timeout: 10000 });
     }
 
     async function loadUserStats() {
@@ -5858,56 +5853,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function initGoogleMapsAndDirectory() {
-        renderInstitutionsDirectoryUI('all', '');
-        loadServerResources();
-        loadUserStats();
-
-        const mapElement = document.getElementById('institution-map');
-        if (!mapElement) return;
-
-        // Try initializing Google Map if API is loaded
-        if (window.google && window.google.maps) {
-            try {
-                const cairoPos = { lat: 30.0444, lng: 31.2357 };
-                googleMapInstance = new google.maps.Map(mapElement, {
-                    center: cairoPos,
-                    zoom: 11,
-                    styles: [
-                        { elementType: "geometry", stylers: [{ color: "#1f2937" }] },
-                        { elementType: "labels.text.stroke", stylers: [{ color: "#1f2937" }] },
-                        { elementType: "labels.text.fill", stylers: [{ color: "#9ca3af" }] },
-                        { featureType: "road", elementType: "geometry", stylers: [{ color: "#374151" }] },
-                        { featureType: "water", elementType: "geometry", stylers: [{ color: "#0f4c81" }] }
-                    ]
-                });
-
-                legalInstitutionsData.filter(inst => Number.isFinite(inst.lat) && Number.isFinite(inst.lng)).forEach(inst => {
-                    const marker = new google.maps.Marker({
-                        position: { lat: inst.lat, lng: inst.lng },
-                        map: googleMapInstance,
-                        title: inst.name
-                    });
-
-                    const infoWindow = new google.maps.InfoWindow({
-                        content: `<div style="color:#000; padding:4px;"><strong>${inst.name}</strong><br><small>${inst.address}</small><br><a href="tel:${inst.phone}">📞 Call ${inst.phone}</a></div>`
-                    });
-
-                    marker.addListener('click', () => {
-                        infoWindow.open(googleMapInstance, marker);
-                    });
-
-                    mapMarkers.push(marker);
-                });
-
-                const fallbackNotice = document.getElementById('map-fallback-notice');
-                if (fallbackNotice) fallbackNotice.style.display = 'none';
-            } catch (e) {
-                console.warn('Google Maps initialization fallback notice:', e);
-            }
-        }
-    }
-
     if (instCatChips) {
         instCatChips.querySelectorAll('.chip-btn').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -5928,32 +5873,27 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    if (findHelpButton) findHelpButton.addEventListener('click', requestOneShotLocation);
-    if (chooseAreaButton) chooseAreaButton.addEventListener('click', () => {
+    findHelpButton?.addEventListener('click', requestOneShotLocation);
+    chooseAreaButton?.addEventListener('click', () => {
         if (manualAreaPanel) manualAreaPanel.hidden = !manualAreaPanel.hidden;
-        serviceLocationMode = 'manual';
-        if (serviceStatus) serviceStatus.textContent = getLanguageRuntimeText('serviceChooseArea');
     });
-    if (searchAreaButton) searchAreaButton.addEventListener('click', () => {
-        const governorate = governorateSelect?.value || '';
-        const city = citySelect?.value || '';
-        localStorage.setItem('saleem_service_area', JSON.stringify({ governorate, city }));
-        loadNearbyResources({ governorate, city });
+    governorateSelect?.addEventListener('change', populateServiceCities);
+    searchAreaButton?.addEventListener('click', () => {
+        if (!governorateSelect?.value) return;
+        serviceLocationRequest++;
+        serviceCoordinates = null;
+        serviceArea = { governorate: governorateSelect.value, city: citySelect?.value };
+        serviceStatusKey = 'serviceChooseArea';
+        if (serviceSort) serviceSort.value = 'best-match';
+        updateServiceLocationCopy();
+        refreshServiceResults();
     });
-    if (serviceSort) serviceSort.addEventListener('change', () => {
-        if (serviceLocationMode === 'all') return;
-        let savedArea = {};
-        try {
-            savedArea = JSON.parse(localStorage.getItem('saleem_service_area') || '{}') || {};
-        } catch {
-            savedArea = {};
-        }
-        loadNearbyResources(savedArea);
-    });
+    serviceSort?.addEventListener('change', refreshServiceResults);
 
     safeInitSection('verified-services', () => {
         updateServiceLocationCopy();
-        if (uiLangSwitcher) uiLangSwitcher.addEventListener('change', () => updateServiceLocationCopy());
-        initGoogleMapsAndDirectory();
+        refreshServiceResults();
+        loadServerResources();
+        loadUserStats();
     });
 });

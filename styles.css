@@ -2038,19 +2038,13 @@ textarea:focus-visible {
     background: #f1f8f6;
 }
 
-#institution-map {
-    min-height: 260px;
-    background: #dceee9 !important;
-    border-color: #c6dfda !important;
-}
-
-#map-fallback-notice {
-    background: #dceee9 !important;
-    color: var(--color-secondary) !important;
-}
-
-#map-fallback-notice p {
-    color: var(--text-secondary) !important;
+.institution-map {
+    height: clamp(18rem, 45vh, 30rem);
+    margin-block-end: 1.25rem;
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    background: var(--color-primary-soft);
+    isolation: isolate;
 }
 
 .service-card,

@@ -8,6 +8,7 @@
     <link rel="shortcut icon" href="/favicon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
     <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -37,10 +38,10 @@
                     <i class="fa-solid fa-users"></i> <span>Community Hub</span>
                 </button>
                 <button class="nav-item" data-tab="tab-resources-guides">
-                    <i class="fa-solid fa-book-open"></i> <span>Resources &amp; Guides</span>
+                    <i class="fa-solid fa-book-open"></i> <span data-i18n="guidanceResources">Guidance &amp; Resources</span>
                 </button>
                 <button class="nav-item" data-tab="tab-profile-dashboard" data-i18n="nav-profile-dashboard">
-                    <i class="fa-solid fa-user-gear"></i> <span>Profile & Map</span>
+                    <i class="fa-solid fa-user-gear"></i> <span>Profile</span>
                 </button>
             </nav>
 
@@ -340,10 +341,53 @@
                      ============================================================ -->
                 <section id="tab-resources-guides" class="tab-pane">
                     <div class="card header-card" style="margin-bottom: 20px;">
-                        <h2><i class="fa-solid fa-book-open text-gold"></i> <span>Resources &amp; Guides</span></h2>
+                        <h2><i class="fa-solid fa-book-open text-gold"></i> <span data-i18n="guidanceResources">Guidance &amp; Resources</span></h2>
                     </div>
-                    <div id="resources-guides-container" class="card" style="min-height: 260px;">
-                        <!-- Empty section ready for you to add and fill your resources & guides -->
+                    <div class="card" style="margin-top: 24px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+                            <div>
+                                <h3 id="verified-services" data-i18n="verifiedServices"><i class="fa-solid fa-map-location-dot text-gold"></i> Verified Services & Refugee Access Finder</h3>
+                                <p data-i18n="verifiedServicesSub" style="font-size: 13px; color: var(--text-muted); margin: 0;">Source-backed directory for UNHCR, legal aid, healthcare, and emergency contacts. Always verify hours before visiting.</p>
+                            </div>
+                            <input type="text" id="institution-search-input" data-i18n-ph="searchInstitution" placeholder="Search institution by name or location..." class="form-control" style="max-width: 280px; font-size: 12px;">
+                        </div>
+
+                        <p data-i18n="serviceCoverage">Verified listings currently cover Cairo and Giza.</p>
+                        <p><a href="https://help.unhcr.org/egypt/en/partners/" target="_blank" rel="noopener noreferrer" data-i18n="servicePartners">UNHCR partner organizations</a></p>
+
+                        <div class="service-location-tools" aria-live="polite">
+                            <div class="service-location-actions">
+                                <button type="button" class="btn btn-primary" id="find-help-btn"><i class="fa-solid fa-location-crosshairs"></i><span id="find-help-label"></span></button>
+                                <button type="button" class="btn btn-outline" id="choose-area-btn"><i class="fa-solid fa-list-check"></i><span id="choose-area-label"></span></button>
+                            </div>
+                            <p id="service-location-status" class="service-location-status"></p>
+                            <div id="manual-area-panel" class="manual-area-panel" hidden>
+                                <label for="service-governorate" id="service-governorate-label"></label>
+                                <select id="service-governorate" class="form-control"></select>
+                                <label for="service-city" id="service-city-label"></label>
+                                <select id="service-city" class="form-control"></select>
+                                <button type="button" class="btn btn-primary" id="search-area-btn"><i class="fa-solid fa-magnifying-glass"></i><span id="search-area-label"></span></button>
+                            </div>
+                            <label class="service-sort-control" for="service-sort" id="service-sort-label"></label>
+                            <select id="service-sort" class="form-control service-sort-select"></select>
+                        </div>
+
+                        <!-- Category Filter Chips -->
+                        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;" id="institution-category-chips">
+                            <button class="chip-btn active" data-inst-cat="all" data-i18n="allInstitutions">All Institutions</button>
+                            <button class="chip-btn" data-inst-cat="unhcr" data-i18n="catUnhcr">🏛️ UNHCR &amp; UN</button>
+                            <button class="chip-btn" data-inst-cat="immigration" data-i18n="catImmigration">🛂 Immigration &amp; Passports</button>
+                            <button class="chip-btn" data-inst-cat="health" data-i18n="catHealth">🏥 Health &amp; Emergency Clinics</button>
+                            <button class="chip-btn" data-inst-cat="legal" data-i18n="catLegal">⚖️ Legal Aid NGOs</button>
+                            <button class="chip-btn" data-inst-cat="police" data-i18n="catPolice">👮 Police Stations</button>
+                        </div>
+
+                        <div id="institution-map" class="institution-map" role="region" aria-labelledby="verified-services" hidden></div>
+
+                        <!-- Institutions Directory Cards Grid -->
+                        <div id="institutions-directory-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px;">
+                            <!-- Institution cards render dynamically -->
+                        </div>
                     </div>
                 </section>
 
@@ -353,8 +397,8 @@
                      ============================================================ -->
                 <section id="tab-profile-dashboard" class="tab-pane">
                     <div class="card header-card">
-                        <h2 data-i18n="sectionProfile"><i class="fa-solid fa-user-gear text-gold"></i> <span>Section D: Profile & Legal Institutions Access</span></h2>
-                        <p data-i18n="profileIntro">Personal learning dashboard, local Saleem profile, and verified-service access finder.</p>
+                        <h2 data-i18n="sectionProfile"><i class="fa-solid fa-user-gear text-gold"></i> <span>Profile & Settings</span></h2>
+                        <p data-i18n="profileIntro">Personal learning metrics</p>
                     </div>
 
                     <!-- 1. Learning Dashboard & Refugee Digital Pass -->
@@ -414,57 +458,6 @@
                         </div>
                     </div>
 
-                    <!-- 2. Google Maps API Legal Institution Access System -->
-                    <div class="card" style="margin-top: 24px;">
-                        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
-                            <div>
-                                <h3 id="verified-services" data-i18n="verifiedServices"><i class="fa-solid fa-map-location-dot text-gold"></i> Verified Services & Refugee Access Finder</h3>
-                                <p data-i18n="verifiedServicesSub" style="font-size: 13px; color: var(--text-muted); margin: 0;">Source-backed directory for UNHCR, legal aid, healthcare, and emergency contacts. Always verify hours before visiting.</p>
-                            </div>
-                            <input type="text" id="institution-search-input" data-i18n-ph="searchInstitution" placeholder="Search institution by name or location..." class="form-control" style="max-width: 280px; font-size: 12px;">
-                        </div>
-
-                        <div class="service-location-tools" aria-live="polite">
-                            <div class="service-location-actions">
-                                <button type="button" class="btn btn-primary" id="find-help-btn"><i class="fa-solid fa-location-crosshairs"></i><span id="find-help-label"></span></button>
-                                <button type="button" class="btn btn-outline" id="choose-area-btn"><i class="fa-solid fa-list-check"></i><span id="choose-area-label"></span></button>
-                            </div>
-                            <p id="service-location-status" class="service-location-status"></p>
-                            <div id="manual-area-panel" class="manual-area-panel" hidden>
-                                <label for="service-governorate" id="service-governorate-label"></label>
-                                <select id="service-governorate" class="form-control"></select>
-                                <label for="service-city" id="service-city-label"></label>
-                                <select id="service-city" class="form-control"></select>
-                                <button type="button" class="btn btn-primary" id="search-area-btn"><i class="fa-solid fa-magnifying-glass"></i><span id="search-area-label"></span></button>
-                            </div>
-                            <label class="service-sort-control" for="service-sort" id="service-sort-label"></label>
-                            <select id="service-sort" class="form-control service-sort-select"></select>
-                        </div>
-
-                        <!-- Category Filter Chips -->
-                        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;" id="institution-category-chips">
-                            <button class="chip-btn active" data-inst-cat="all" data-i18n="allInstitutions">All Institutions</button>
-                            <button class="chip-btn" data-inst-cat="unhcr" data-i18n="catUnhcr">🏛️ UNHCR &amp; UN</button>
-                            <button class="chip-btn" data-inst-cat="immigration" data-i18n="catImmigration">🛂 Immigration &amp; Passports</button>
-                            <button class="chip-btn" data-inst-cat="health" data-i18n="catHealth">🏥 Health &amp; Emergency Clinics</button>
-                            <button class="chip-btn" data-inst-cat="legal" data-i18n="catLegal">⚖️ Legal Aid NGOs</button>
-                            <button class="chip-btn" data-inst-cat="police" data-i18n="catPolice">👮 Police Stations</button>
-                        </div>
-
-                        <!-- Google Maps Interactive Container -->
-                        <div id="institution-map" style="width: 100%; height: 320px; border-radius: 14px; background: var(--surface-dark); border: 1px solid var(--glass-border); margin-bottom: 20px; overflow: hidden; position: relative;">
-                            <div id="map-fallback-notice" style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; background: linear-gradient(135deg, rgba(15, 76, 129, 0.7), rgba(31, 41, 59, 0.95)); color: #fff;">
-                                <i class="fa-solid fa-map-location-dot" style="font-size: 40px; color: var(--warm-sand); margin-bottom: 10px;"></i>
-                                <h4 data-i18n="mapFallbackTitle" style="font-size: 18px; margin-bottom: 4px;">Cairo &amp; Giza Verified-Service Directory</h4>
-                                <p data-i18n="mapFallbackText" style="font-size: 13px; color: var(--text-muted); max-width: 480px;">Use the cards below for source links, direct calls, and map directions. Embedded maps stay disabled until a real Maps key is configured outside source control.</p>
-                            </div>
-                        </div>
-
-                        <!-- Institutions Directory Cards Grid -->
-                        <div id="institutions-directory-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px;">
-                            <!-- Institution cards render dynamically -->
-                        </div>
-                    </div>
                 </section>
 
             </div>
@@ -486,13 +479,13 @@
                 <i class="fa-solid fa-users"></i>
                 <span data-i18n="nav-community-hub">Community</span>
             </button>
-            <button class="bottom-nav-btn" data-tab="tab-resources-guides" aria-label="Resources & Guides">
+            <button class="bottom-nav-btn" data-tab="tab-resources-guides">
                 <i class="fa-solid fa-book-open"></i>
-                <span>Resources</span>
+                <span data-i18n="guidanceResources">Guidance &amp; Resources</span>
             </button>
-            <button class="bottom-nav-btn" data-tab="tab-profile-dashboard" aria-label="Profile & Map">
+            <button class="bottom-nav-btn" data-tab="tab-profile-dashboard" aria-label="Profile">
                 <i class="fa-solid fa-user-gear"></i>
-                <span data-i18n="nav-profile-dashboard">Profile & Map</span>
+                <span data-i18n="nav-profile-dashboard">Profile</span>
             </button>
         </div>
     </nav>
@@ -520,6 +513,7 @@
     <!-- Supabase Anonymous Auth SDK (public client) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <script src="/demo-preview.js"></script>
+    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
     <script src="/app.js"></script>
 </body>
 </html>
