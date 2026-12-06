@@ -2048,11 +2048,15 @@ textarea:focus-visible {
 }
 
 .service-user-pin {
+    display: grid;
+    place-items: center;
     box-sizing: border-box;
     border: 3px solid #fff;
     border-radius: 50%;
-    background: #1769c2;
-    box-shadow: 0 0 0 2px #1769c2, 0 2px 8px #12334266;
+    background: #173b74;
+    box-shadow: 0 0 0 2px #eab95e, 0 3px 8px #12334266;
+    font-size: 23px;
+    line-height: 1;
 }
 
 .service-card,

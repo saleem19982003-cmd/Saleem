@@ -1521,6 +1521,9 @@ document.addEventListener('DOMContentLoaded', () => {
             button.setAttribute('aria-pressed', String(selected));
         });
         if (targetTab === 'tab-resources-guides') window.setTimeout(refreshServiceResults, 0);
+        else window.setTimeout(() => {
+            if (!document.getElementById('tab-resources-guides')?.classList.contains('active')) stopServiceLocation();
+        }, 0);
         SaleemAnalytics.trackEvent('page_view', { page: targetTab, category: 'navigation' });
     }
 
@@ -5536,6 +5539,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const institutionMap = document.getElementById('institution-map');
     let serviceMap, institutionMarkers, institutionMapKey;
     let serviceCoordinates = null;
+    let serviceLocationWatch = null;
     let serviceArea = null;
     let serviceStatusKey = 'servicePermission';
     let serviceLocationRequest = 0;
@@ -5578,7 +5582,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const label = document.createElement('span');
             label.dir = 'auto';
             label.textContent = labels[language] || labels.en;
-            const icon = L.divIcon({ className: 'service-user-pin', iconSize: [20, 20], iconAnchor: [10, 10] });
+            const icon = L.divIcon({ html: '🧭', className: 'service-user-pin', iconSize: [38, 38], iconAnchor: [19, 19] });
             L.marker(userPoint, { icon, title: label.textContent, alt: label.textContent, zIndexOffset: 1000 })
                 .bindTooltip(label, { permanent: true, direction: 'top', offset: [0, -12] })
                 .addTo(institutionMarkers);
@@ -5609,7 +5613,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function serviceDirections(item) {
         const destination = `${item.lat},${item.lng}`;
-        return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}&hl=${encodeURIComponent(getSelectedLanguage())}`;
+        return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}&dir_action=navigate&hl=${encodeURIComponent(getSelectedLanguage())}`;
     }
 
     function serviceCoordinate(value, bound) {
@@ -5785,9 +5789,22 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateServiceLocationCopy() {
+        const language = getSelectedLanguage();
+        const liveLabels = {
+            en: ['Live location follows you while this map is open.', 'Stop live location'],
+            ar: ['يتحدّث موقعك مباشرةً ما دامت هذه الخريطة مفتوحة.', 'إيقاف الموقع المباشر'],
+            fr: ['Votre position est actualisée tant que cette carte est ouverte.', 'Arrêter la localisation en direct'],
+            so: ['Goobtaada way cusboonaataa inta khariidaddu furan tahay.', 'Jooji goobta tooska ah'],
+            am: ['ይህ ካርታ ክፍት ሲሆን አካባቢዎ ይዘምናል።', 'ቀጥታ አካባቢን አቁም'],
+            ti: ['እዚ ካርታ ክፉት ከሎ ቦታኻ ይሕደስ።', 'ቀጥታዊ ቦታ ደው ኣብል'],
+            sw: ['Eneo lako husasishwa ramani hii ikiwa wazi.', 'Zima eneo la moja kwa moja'],
+            ha: ['Ana sabunta wurinka yayin da wannan taswira take buɗe.', 'Dakatar da wurin kai tsaye'],
+            om: ['Kaartaan kun banaa yeroo ta’u bakki kee ni haaromfama.', 'Bakka kallattii dhaabi'],
+        };
+        const [liveDescription, stopLabel] = liveLabels[language];
         const text = key => getLanguageRuntimeText(key, getSelectedLanguage());
         const labels = {
-            'find-help-label': text('serviceFindHelp'),
+            'find-help-label': serviceLocationWatch === null ? text('serviceFindHelp') : stopLabel,
             'choose-area-label': text('serviceChooseArea'),
             'search-area-label': text('serviceSearchArea'),
             'service-governorate-label': text('serviceGovernorate'),
@@ -5795,7 +5812,8 @@ document.addEventListener('DOMContentLoaded', () => {
             'service-sort-label': text('serviceSort')
         };
         Object.entries(labels).forEach(([id, value]) => { const element = document.getElementById(id); if (element) element.textContent = value; });
-        if (serviceStatus) serviceStatus.textContent = text(serviceStatusKey);
+        if (serviceStatus) serviceStatus.textContent = serviceStatusKey === 'servicePermission'
+            ? liveDescription : text(serviceStatusKey);
         if (serviceSort) {
             const selected = serviceSort.value || 'best-match';
             serviceSort.innerHTML = `<option value="nearest">${escapeHtml(text('serviceNearest'))}</option><option value="best-match">${escapeHtml(text('serviceBestMatch'))}</option><option value="recently-verified">${escapeHtml(text('serviceRecentlyVerified'))}</option>`;
@@ -5819,10 +5837,27 @@ document.addEventListener('DOMContentLoaded', () => {
             cities.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');
     }
 
-    function requestOneShotLocation() {
+    function stopServiceLocation(status = 'servicePermission') {
+        if (serviceLocationWatch === null) return;
+        serviceLocationRequest++;
+        navigator.geolocation.clearWatch(serviceLocationWatch);
+        serviceLocationWatch = null;
+        serviceCoordinates = null;
+        serviceStatusKey = status;
+        if (serviceSort?.value === 'nearest') serviceSort.value = 'best-match';
+        updateServiceLocationCopy();
+        refreshServiceResults();
+    }
+
+    function toggleServiceLocation() {
+        if (serviceLocationWatch !== null) {
+            stopServiceLocation();
+            return;
+        }
         const request = ++serviceLocationRequest;
         const fallback = key => {
             if (request !== serviceLocationRequest) return;
+            stopServiceLocation(key);
             serviceStatusKey = key;
             if (manualAreaPanel) manualAreaPanel.hidden = false;
             updateServiceLocationCopy();
@@ -5831,17 +5866,22 @@ document.addEventListener('DOMContentLoaded', () => {
             fallback('serviceGpsUnavailable');
             return;
         }
-        navigator.geolocation.getCurrentPosition(position => {
+        serviceLocationWatch = navigator.geolocation.watchPosition(position => {
             if (request !== serviceLocationRequest) return;
+            const firstFix = serviceCoordinates === null;
+            if (!firstFix && serviceDistance({ lat: position.coords.latitude, lng: position.coords.longitude }) < 0.02) return;
             serviceCoordinates = position.coords;
             serviceArea = null;
             serviceStatusKey = 'serviceNearest';
-            if (serviceSort) serviceSort.value = 'nearest';
-            if (manualAreaPanel) manualAreaPanel.hidden = true;
-            updateServiceLocationCopy();
+            if (firstFix) {
+                if (serviceSort) serviceSort.value = 'nearest';
+                if (manualAreaPanel) manualAreaPanel.hidden = true;
+                updateServiceLocationCopy();
+            }
             refreshServiceResults();
         }, error => fallback(error.code === 1 ? 'serviceLocationDenied' : 'serviceGpsUnavailable'),
         { enableHighAccuracy: false, maximumAge: 0, timeout: 10000 });
+        updateServiceLocationCopy();
     }
 
     async function loadUserStats() {
@@ -5890,15 +5930,18 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    findHelpButton?.addEventListener('click', requestOneShotLocation);
+    findHelpButton?.addEventListener('click', toggleServiceLocation);
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stopServiceLocation();
+    });
+    window.addEventListener('pagehide', () => stopServiceLocation());
     chooseAreaButton?.addEventListener('click', () => {
         if (manualAreaPanel) manualAreaPanel.hidden = !manualAreaPanel.hidden;
     });
     governorateSelect?.addEventListener('change', populateServiceCities);
     searchAreaButton?.addEventListener('click', () => {
         if (!governorateSelect?.value) return;
-        serviceLocationRequest++;
-        serviceCoordinates = null;
+        stopServiceLocation();
         serviceArea = { governorate: governorateSelect.value, city: citySelect?.value };
         serviceStatusKey = 'serviceChooseArea';
         if (serviceSort) serviceSort.value = 'best-match';
