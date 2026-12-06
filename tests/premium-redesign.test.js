@@ -85,6 +85,10 @@ test('editorial landing theme preserves APK and web demo entry points', () => {
     assert.match(landingHtml, /href="landing\.css"/);
     assert.match(landingHtml, /src="assets\/saleem-app-first-open\.png"/);
     assert.match(landingHtml, /https:\/\/www\.linkedin\.com\/company\/saleem-ai/);
+    assert.match(landingHtml, /id="team"/);
+    assert.match(landingHtml, /Sadat STEM School/);
+    assert.match(landingHtml, /roommates/i);
+    assert.match(landingHtml, /make the world a better/i);
     assert.match(landingCss, /\.app-screen-shot\s*\{/);
     assert.match(landingCss, /aspect-ratio:\s*390\s*\/\s*844/);
     assert.match(landingCss, /object-fit:\s*contain/);

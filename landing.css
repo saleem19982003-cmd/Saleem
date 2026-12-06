@@ -91,7 +91,7 @@ a { color: inherit; }
 .journey-strip span { padding-left: 24px; border-left: 1px solid var(--landing-line); font-size: 13px; font-weight: 800; }
 .journey-strip b { margin-right: 14px; color: var(--landing-coral); font-size: 10px; }
 
-.tools-section, .download-section { padding: 130px max(48px, calc((100vw - 1480px) / 2)); }
+.tools-section, .team-section, .download-section { padding: 130px max(48px, calc((100vw - 1480px) / 2)); }
 .section-intro { display: grid; grid-template-columns: .65fr 1.65fr .8fr; align-items: end; gap: 56px; }
 .section-kicker { color: var(--landing-coral); line-height: 1.5; }
 .section-intro h2, .download-copy h2, .tool-story h3 { margin: 0; color: var(--landing-ink); font: 400 clamp(48px, 5vw, 76px)/1.05 var(--landing-serif); }
@@ -116,6 +116,24 @@ a { color: inherit; }
 .tool-story p { margin-top: 24px; }
 .tool-story a { display: inline-flex; gap: 12px; margin-top: 28px; font-size: 13px; font-weight: 800; text-decoration: none; }
 .tool-story a i { color: var(--landing-coral); }
+
+.team-section { background: var(--landing-cream); border-top: 1px solid var(--landing-line); }
+.team-grid { display: grid; grid-template-columns: .95fr 1.05fr; align-items: center; gap: 72px; }
+.team-copy h2 { margin: 0; color: var(--landing-ink); font: 400 clamp(42px, 4.4vw, 68px)/1.06 var(--landing-serif); }
+.team-lead { margin: 26px 0 0; color: var(--landing-ink-soft); font-size: clamp(16px, 1.25vw, 19px); line-height: 1.75; max-width: 580px; }
+.team-card { padding: 44px 42px; background: var(--landing-paper); border: 1px solid var(--landing-line); box-shadow: 0 22px 54px rgba(11, 53, 47, 0.07); }
+.team-card-badges { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+.team-badge { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; font-size: 11px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; border: 1px solid var(--landing-line); }
+.team-badge-school { background: var(--landing-ink); color: white; border-color: var(--landing-ink); }
+.team-badge-school i { color: var(--landing-mustard); }
+.team-badge-impact { background: #edf6f2; color: var(--landing-ink); }
+.team-badge-impact i { color: var(--landing-coral); }
+.team-quote { margin: 0; padding: 0 0 28px; border-bottom: 1px solid var(--landing-line); color: var(--landing-ink); font: 400 clamp(23px, 2.2vw, 31px)/1.32 var(--landing-serif); }
+.team-pillars { margin-top: 26px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.team-pillar { display: grid; align-content: start; gap: 6px; }
+.team-pillar span { color: var(--landing-coral); font-size: 11px; font-weight: 800; letter-spacing: 1.2px; }
+.team-pillar strong { color: var(--landing-ink); font-size: 15px; font-weight: 800; }
+.team-pillar p { margin: 0; color: var(--landing-ink-soft); font-size: 13px; line-height: 1.6; }
 
 .download-section { display: grid; grid-template-columns: .8fr 1.2fr; gap: 100px; color: white; background: var(--landing-ink); }
 .download-section .section-kicker { color: var(--landing-mustard); }
@@ -149,6 +167,7 @@ a { color: inherit; }
     .section-intro > p:last-child { grid-column: 2; }
     .tools-showcase { grid-template-columns: .65fr 1fr; }
     .service-visual { display: none; }
+    .team-grid { grid-template-columns: 1fr; gap: 40px; }
     .download-section { gap: 60px; }
 }
 
@@ -183,7 +202,9 @@ a { color: inherit; }
     .note-somali { right: -3%; bottom: 17%; }
     .journey-strip { padding: 0 20px; grid-template-columns: repeat(2,1fr); }
     .journey-strip span { min-height: 52px; padding: 17px 8px; border: 0; border-bottom: 1px solid var(--landing-line); }
-    .tools-section, .download-section { padding: 82px 20px; }
+    .tools-section, .team-section, .download-section { padding: 82px 20px; }
+    .team-card { padding: 28px 22px; }
+    .team-pillars { grid-template-columns: 1fr; gap: 18px; }
     .section-intro { grid-template-columns: 1fr; gap: 22px; }
     .section-intro > p:last-child { grid-column: auto; }
     .section-intro h2, .download-copy h2 { font-size: 48px; }
