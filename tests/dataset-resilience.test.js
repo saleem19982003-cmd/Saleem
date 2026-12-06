@@ -477,7 +477,15 @@ describe('Full-DOM app.js Startup & Zero-TDZ Regression Suite', () => {
             ]),
         }, async ({ windowObj, elementsById: els }) => {
             windowObj.openDialectLessonModal(1);
+            assert.equal(els.get('lesson-page').hidden, false);
+            assert.match(els.get('lesson-activity').innerHTML, /Awesome, great, perfectly fine/);
             windowObj.nextLessonWord();
+            assert.match(els.get('lesson-activity').innerHTML, /deal, agreed/i);
+            els.get('lesson-exit').click();
+            assert.equal(els.get('lesson-page').hidden, true);
+            windowObj.openDialectLessonModal(1);
+            assert.match(els.get('lesson-activity').innerHTML, /deal, agreed/i);
+            els.get('lesson-exit').click();
             els.get('btn-track-culture').click();
         });
 

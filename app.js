@@ -107,15 +107,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnTrackDialect = document.getElementById('btn-track-dialect');
     const btnTrackCulture = document.getElementById('btn-track-culture');
 
-    let activeLessonState = {
-        lessonId: 1,
-        words: [],
-        questions: [],
-        wordIdx: 0,
-        quizIdx: 0,
-        score: 0
-    };
-    let activeCultureLessonId = null;
     const lessonDialogTriggers = new WeakMap();
 
 
@@ -4254,7 +4245,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateLearningDatasetUI() {
         const controls = {
-            'btn-continue-learning': 'resume', 'btn-previous-unit': 'previous', 'btn-next-unit': 'next',
+            'btn-previous-unit': 'previous', 'btn-next-unit': 'next',
             'phrase-library-title': 'phrases', 'phrase-library-search-label': 'search',
         };
         Object.entries(controls).forEach(([id, key]) => {
@@ -4376,7 +4367,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     continueLearning?.addEventListener('click', async () => {
         const track = currentTrack;
-        const lesson = nextLesson(track);
+        const lesson = resumableLesson(track) || nextLesson(track);
         if (!lesson) return;
         await showLessonUnit(track, lesson);
         if (currentTrack === track && currentLessonOffset === lesson && learningDataState[track] === 'ready') {
@@ -4664,7 +4655,8 @@ document.addEventListener('DOMContentLoaded', () => {
             ? dialectUnits.get(unit)
             : cultureLessonsData.slice(start, start + lessonUnitSize);
         const state = learningDataState[currentTrack];
-        if (continueLearning) continueLearning.disabled = state !== 'ready' || !nextLesson(currentTrack);
+        if (continueLearning) continueLearning.disabled = state !== 'ready' || !(resumableLesson(currentTrack) || nextLesson(currentTrack));
+        updateLessonStartLabel();
         refreshLearningReminder();
         if (btnJump) btnJump.disabled = !getTrackTotal();
         if (previousUnit) previousUnit.disabled = unit <= 1;
@@ -4735,35 +4727,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // Resolve only records from the checked-in dataset. Missing content stays missing.
     // INTERACTIVE 2-STEP DUOLINGO LESSON (10 WORDS + 20 QUIZ QUESTIONS)
     // -------------------------------------------------------------
-    window.openDialectLessonModal = function(lessonId) {
-        const modal = document.getElementById('dialect-modal');
-        const content = document.getElementById('dialect-modal-content');
-        if (!modal || !content) return;
-
-        const lesson = getDialectLessonMap(getSelectedLanguage()).get(Number(lessonId))
-            || dialectLessons600.find(item => Number(item.id) === Number(lessonId));
-        if (!lesson || !Array.isArray(lesson.words) || !Array.isArray(lesson.questions) || lesson.words.length === 0 || lesson.questions.length === 0) {
-            content.innerHTML = '<div style="text-align:center; padding:32px; color:var(--text-muted);">This lesson has no complete dataset record yet. No replacement content was generated.</div>';
-            openLessonDialog(modal);
-            return;
-        }
-
-        activeLessonState = {
-            lessonId: lesson.id,
-            words: lesson.words || [],
-            questions: lesson.questions || [],
-            wordIdx: 0,
-            quizIdx: 0,
-            score: 0
-        };
-
-        renderLessonWordStep();
-        openLessonDialog(modal);
-    };
-
     // Multilingual Adaptation Engine for Lessons & Quizzes
     function getMultilingualLessonText(key, params = {}) {
-        const lang = localStorage.getItem('saleem_app_language') || localStorage.getItem('saleem_user_language') || 'en';
+        const lang = getSelectedLanguage();
 
         const translations = {
             en: {
@@ -5041,346 +5007,438 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
     }
 
-    // Step 1: Render Word Flashcard (10 Words Step-by-Step) Multilingual
-    function renderLessonWordStep() {
-        const content = document.getElementById('dialect-modal-content');
-        if (!content) return;
+    const lessonPage = document.getElementById('lesson-page');
+    const lessonActivity = document.getElementById('lesson-activity');
+    const lessonCompanion = document.getElementById('lesson-companion-copy');
+    const lessonMascot = lessonPage?.querySelector('.lesson-mascot');
+    const lessonExit = document.getElementById('lesson-exit');
+    let everydayLesson;
+    let lessonReturnFocus;
+    let lessonIdleTimer;
 
-        const { lessonId, words, wordIdx } = activeLessonState;
-        const currentWord = words[wordIdx];
+    const lessonExtraCopy = {
+        en: ['Exit lesson', 'Listen', 'Say it aloud', 'Build the sentence', 'Match words and meanings', 'Fill in the blank', 'Check answer', 'Hint', 'Accuracy', 'Review mistakes', 'Vocabulary', 'Reset words', 'Try again'],
+        ar: ['اخرج من الدرس', 'اسمع', 'قلها بصوت عالٍ', 'رتّب الجملة', 'وصّل الكلمات بمعانيها', 'اكمل الفراغ', 'تحقّق من الإجابة', 'تلميح', 'الدقة', 'راجع الأخطاء', 'المفردات', 'أعد ترتيب الكلمات', 'حاول مرة تانية'],
+        fr: ['Quitter la leçon', 'Écouter', 'Dire à voix haute', 'Construire la phrase', 'Associer mots et sens', 'Compléter le blanc', 'Vérifier', 'Indice', 'Précision', 'Revoir les erreurs', 'Vocabulaire', 'Réinitialiser les mots', 'Réessayer'],
+        so: ['Ka bax casharka', 'Dhageyso', 'Kor u sheeg', 'Dhis jumladda', 'Isku aaddi erayada iyo macnahooda', 'Buuxi meesha bannaan', 'Hubi jawaabta', 'Tilmaan', 'Saxnaanta', 'Dib u eeg khaladaadka', 'Erayada', 'Dib u bilow erayada', 'Mar kale isku day'],
+        am: ['ከትምህርቱ ውጣ', 'ያዳምጡ', 'ጮክ ብለው ይናገሩ', 'ዓረፍተ ነገሩን ይገንቡ', 'ቃላትን ከፍቺዎቻቸው ጋር ያዛምዱ', 'ክፍት ቦታውን ይሙሉ', 'መልሱን ያረጋግጡ', 'ፍንጭ', 'ትክክለኛነት', 'ስህተቶችን ይከልሱ', 'ቃላት', 'ቃላትን ዳግም አስጀምር', 'ደግመው ይሞክሩ'],
+        ti: ['ካብ ትምህርቲ ውጻእ', 'ስማዕ', 'ዓው ኢልካ ተዛረብ', 'ሓረግ ስራሕ', 'ቃላትን ትርጉማትን ኣዛምድ', 'ባዶ ቦታ ምላእ', 'መልሲ ኣረጋግጽ', 'ፍንጪ', 'ልክዕነት', 'ጌጋታት ከልስ', 'ቃላት', 'ቃላት ዳግም ጀምር', 'ደጊምካ ፈትን'],
+        sw: ['Toka kwenye somo', 'Sikiliza', 'Sema kwa sauti', 'Unda sentensi', 'Linganisha maneno na maana', 'Jaza nafasi', 'Kagua jibu', 'Kidokezo', 'Usahihi', 'Kagua makosa', 'Msamiati', 'Anza maneno upya', 'Jaribu tena'],
+        ha: ['Fita daga darasi', 'Saurara', 'Faɗa da murya', 'Gina jimla', 'Haɗa kalmomi da ma’anoni', 'Cike gurbin', 'Duba amsa', 'Alama', 'Daidaito', 'Bita kurakurai', 'Kalmomi', 'Sake saita kalmomi', 'Sake gwadawa'],
+        om: ['Barnoota keessaa ba’i', 'Dhaggeeffadhu', 'Sagalee ol kaasii dubbadhu', 'Hima ijaari', 'Jechootaa fi hiika walitti firoomsi', 'Bakka duwwaa guuti', 'Deebii ilaali', 'Akeeka', 'Sirrummaa', 'Dogoggora irra deebi’i', 'Jechoota', 'Jechoota deebisi', 'Irra deebi’ii yaali'],
+    };
 
-        if (!currentWord) return;
-        const selectedLanguage = getSelectedLanguage();
-        const localizedWord = getLocalizedDialectWord(currentWord, selectedLanguage);
-        if (!localizedWord) {
-            renderTranslationUnavailable(content, getLanguageRuntimeText('coverageNotice', selectedLanguage));
-            return;
-        }
-
-        content.innerHTML = `
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
-                <span class="tag" style="border-color: var(--emerald); color: var(--emerald); font-weight: bold;">
-                    <i class="fa-solid fa-book-open"></i> ${getMultilingualLessonText('step1_header', { lessonId, wordIdx })}
-                </span>
-                <span style="font-size: 12px; color: var(--warm-sand); font-weight: bold;">${getMultilingualLessonText('word_count', { wordIdx })}</span>
-            </div>
-
-            <!-- Progress Bar -->
-            <div style="width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; margin-bottom: 18px; overflow: hidden;">
-                <div style="width: ${((wordIdx + 1) / 10) * 100}%; height: 100%; background: linear-gradient(90deg, var(--emerald), var(--warm-sand)); transition: width 0.3s ease;"></div>
-            </div>
-
-            <!-- Flashcard Card -->
-            <div style="background: rgba(15, 23, 42, 0.8); border: 2px solid var(--emerald); border-radius: 16px; padding: 24px; text-align: center; margin-bottom: 20px; box-shadow: 0 8px 24px rgba(16, 185, 129, 0.25);">
-                <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 10px;">
-                    <h2 style="font-size: 28px; color: var(--warm-sand); margin: 0;">${currentWord.word}</h2>
-                    <button class="btn btn-primary" style="padding: 8px 14px; border-radius: 50%; width: 44px; height: 44px; justify-content: center;" onclick="speakText('${currentWord.word.replace(/'/g, "\\'")}', 'ar-EG')">
-                        <i class="fa-solid fa-volume-high" style="font-size: 18px;"></i>
-                    </button>
-                </div>
-
-                <p style="font-size: 15px; color: var(--text-muted); margin-bottom: 14px;">${getMultilingualLessonText('spoken_pron')} <strong style="color: var(--text-light);">${currentWord.pronunciation}</strong></p>
-
-                <div style="padding: 12px 16px; background: var(--surface-dark); border-radius: 12px; border: 1px solid var(--glass-border); margin-bottom: 14px;">
-                    <span style="font-size: 11px; color: var(--emerald); display: block; text-transform: uppercase; font-weight: bold; margin-bottom: 4px;">${getMultilingualLessonText('meaning_label')}</span>
-                    <strong style="font-size: 18px; color: var(--text-light);">${escapeHtml(localizedWord.meaning)}</strong>
-                </div>
-
-                <div style="padding: 10px 14px; background: rgba(232, 171, 99, 0.1); border-radius: 10px; border-left: 3px solid var(--warm-sand); text-align: left;">
-                    <span style="font-size: 11px; color: var(--warm-sand); font-weight: bold; display: block;">${getMultilingualLessonText('usage_example')}</span>
-                    <p style="font-size: 14px; color: var(--text-light); margin: 2px 0 0 0;">"${escapeHtml(localizedWord.example)}"</p>
-                </div>
-            </div>
-
-            <!-- Action Controls -->
-            <div style="display: flex; gap: 12px;">
-                ${wordIdx > 0 ? `
-                    <button class="btn btn-outline" style="flex: 1; justify-content: center; padding: 12px;" onclick="prevLessonWord()">
-                        ${getMultilingualLessonText('prev_word')}
-                    </button>
-                ` : ''}
-                <button class="btn btn-primary" style="flex: 2; justify-content: center; padding: 12px;" onclick="nextLessonWord()">
-                    ${wordIdx < 9 ? getMultilingualLessonText('next_word') : getMultilingualLessonText('start_quiz')}
-                </button>
-            </div>
-        `;
+    function lessonControls() {
+        const language = getSelectedLanguage();
+        const [exit, listen, speak, build, match, fill, check, hint, accuracy, review, vocabulary, reset, retry] =
+            lessonExtraCopy[language] || lessonExtraCopy.en;
+        return { exit, listen, speak, build, match, fill, check, hint, accuracy, review, vocabulary, reset, retry,
+            next: getMultilingualLessonText('continue_btn') };
     }
 
-    window.nextLessonWord = function() {
-        if (activeLessonState.wordIdx < activeLessonState.words.length - 1) {
-            activeLessonState.wordIdx++;
-            renderLessonWordStep();
-            return;
+    function felfelReact(mood, fallback) {
+        if (!lessonCompanion || !lessonMascot) return;
+        const lines = {
+            en: {
+                ready: ['I’m Felfel. Let’s give those ears a workout!', 'I’m Felfel. I brought the ears, you bring the curiosity.'],
+                correct: ['My ears heard that loud and clear!', 'That answer put a spring in my tail.'],
+                incorrect: ['Oops, even big ears miss things. See the clue below.', 'A little detour. Let’s look at what fits.'],
+                streak: ['My tail can barely keep up with this streak!', 'Look at you go! That’s a streak.'],
+                thinking: ['Time to put on my thinking ears.', 'Take your time. My ears aren’t going anywhere.'],
+                complete: ['Victory hops! Those words are coming with us.', 'I practiced this celebration all morning. You earned it!'],
+            },
+            ar: {
+                ready: ['أنا فلفل. يلا نمرّن وداننا!', 'أنا فلفل. أنا جبت الودان وإنت هات الفضول.'],
+                correct: ['وداني سمعت الإجابة صح!', 'إجابة خلّت ديلي يرقص!'],
+                incorrect: ['حتى الودان الكبيرة بتفوّت حاجات. شوف التوضيح تحت.', 'لفة صغيرة. تعالى نشوف الإجابة المناسبة.'],
+                streak: ['ديلي مش ملاحق على الإجابات الصح!', 'بص عليك! كام إجابة صح ورا بعض.'],
+                thinking: ['وقت تشغيل ودان التفكير.', 'خد وقتك. وداني مستنياك.'],
+                complete: ['يلا نحتفل! الكلمات دي هتيجي معانا.', 'اتمرّنت على الرقصة دي الصبح. تستاهلها!'],
+            },
+        }[getSelectedLanguage()]?.[mood];
+        const choices = lines?.filter(line => line !== lessonCompanion.textContent);
+        const line = choices?.length ? choices[Math.floor(Math.random() * choices.length)] : fallback;
+        lessonMascot.removeAttribute('data-mood');
+        void lessonMascot.offsetWidth;
+        lessonMascot.dataset.mood = mood;
+        lessonCompanion.textContent = line || 'Felfel';
+    }
+
+    function lessonDraftKey(track, id = 'recent') {
+        const account = localStorage.getItem('saleem_user_id') || 'guest';
+        return `saleem_lesson_draft:v1:${account}:${getSelectedLanguage()}:${track}:${id}`;
+    }
+
+    function resumableLesson(track) {
+        const id = Number(localStorage.getItem(lessonDraftKey(track)));
+        return Number.isInteger(id) && id > 0 && id <= getTrackTotal(track) &&
+            localStorage.getItem(lessonDraftKey(track, id)) ? id : null;
+    }
+
+    function updateLessonStartLabel() {
+        if (!continueLearning) return;
+        const start = {
+            en: 'Start learning', ar: 'ابدأ التعلّم', fr: 'Commencer à apprendre', so: 'Bilow barashada',
+            am: 'መማር ይጀምሩ', ti: 'ምምሃር ጀምር', sw: 'Anza kujifunza', ha: 'Fara koyo', om: 'Barachuu jalqabi',
+        };
+        const hasProgress = resumableLesson(currentTrack) || (currentTrack === 'dialect'
+            ? getCompletedDialectLessons().length : getCompletedCultureLessons().length);
+        continueLearning.textContent = hasProgress ? learningControlText('resume') : start[getSelectedLanguage()];
+    }
+
+    function saveLessonDraft() {
+        const { track, id, index, answers, feedback } = everydayLesson;
+        localStorage.setItem(lessonDraftKey(track, id), JSON.stringify({ index, answers, feedback }));
+        localStorage.setItem(lessonDraftKey(track), String(id));
+    }
+
+    function buildDialectActivities(lesson, lang) {
+        const words = (lesson.words || []).map(word => ({ ...word, copy: getLocalizedDialectWord(word, lang) }));
+        const questions = (lesson.questions || []).map(question => getLocalizedDialectQuestion(question, lang));
+        if (!words.length || !questions.length || words.some(word => !word.copy) ||
+            questions.some(question => !question || !question.displayOptions[question.answer])) return [];
+
+        const cards = words.map(word => ({ type: 'study', word }));
+        const practice = [];
+        const distinct = words.filter((word, index) => words.findIndex(candidate =>
+            candidate.word === word.word || candidate.copy.meaning === word.copy.meaning) === index);
+        if (distinct.length >= 3) {
+            const [first, second, third] = distinct;
+            practice.push({ type: 'listen', audio: first.word, options: [second.copy.meaning, first.copy.meaning, third.copy.meaning],
+                answer: 1, explanation: `${first.word} — ${first.copy.meaning}` });
+            practice.push({ type: 'match', pairs: distinct.slice(0, 3),
+                explanation: distinct.slice(0, 3).map(word => `${word.word} — ${word.copy.meaning}`).join(' · ') });
         }
-
-        activeLessonState.quizIdx = 0;
-        renderLessonQuizStep();
-    };
-
-    window.prevLessonWord = function() {
-        if (activeLessonState.wordIdx > 0) {
-            activeLessonState.wordIdx--;
-            renderLessonWordStep();
+        const example = words.find(word => {
+            const tokens = word.example?.trim().split(/\s+/) || [];
+            return tokens.length >= 3 && tokens.length <= 10 && new Set(tokens).size > 1;
+        });
+        if (example) {
+            const tokens = example.example.trim().split(/\s+/);
+            practice.push({ type: 'build', word: example, tokens, explanation: example.example });
+            practice.push({ type: 'fill', word: example, tokens, explanation: example.example });
         }
-    };
-
-    // Step 2: Render 20-Question Practice Quiz Multilingual
-    function renderLessonQuizStep() {
-        const content = document.getElementById('dialect-modal-content');
-        if (!content) return;
-
-        const { lessonId, questions, quizIdx } = activeLessonState;
-        const q = questions[quizIdx];
-
-        if (!q || quizIdx >= 20) {
-            renderLessonCompleteSummary();
-            return;
-        }
-        const localizedQuestion = getLocalizedDialectQuestion(q, getSelectedLanguage());
-        if (!localizedQuestion) {
-            renderTranslationUnavailable(content, getLanguageRuntimeText('coverageNotice'));
-            return;
-        }
-
-        content.innerHTML = `
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-                <span class="tag" style="border-color: var(--warm-sand); color: var(--warm-sand); font-weight: bold;">
-                    <i class="fa-solid fa-gamepad"></i> ${getMultilingualLessonText('step2_header', { lessonId })}
-                </span>
-                <span style="font-size: 12px; color: var(--emerald); font-weight: bold;">${getMultilingualLessonText('question_count', { quizIdx })}</span>
-            </div>
-
-            <!-- Progress Bar -->
-            <div style="width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; margin-bottom: 18px; overflow: hidden;">
-                <div style="width: ${((quizIdx + 1) / 20) * 100}%; height: 100%; background: linear-gradient(90deg, var(--warm-sand), var(--emerald)); transition: width 0.3s ease;"></div>
-            </div>
-
-            <!-- Question Box -->
-            <div style="background: var(--surface-dark); border: 1px solid var(--glass-border-strong); border-radius: 16px; padding: 20px; margin-bottom: 18px;">
-                <h3 style="font-size: 18px; color: var(--text-light); margin-bottom: 16px; line-height: 1.5;">
-                    <i class="fa-solid fa-circle-question text-gold"></i> ${escapeHtml(localizedQuestion.prompt)}
-                </h3>
-
-                <div style="display: flex; flex-direction: column; gap: 10px;">
-                    ${localizedQuestion.displayOptions.map((opt, idx) => `
-                        <button class="btn btn-outline" style="justify-content: flex-start; text-align: left; padding: 12px 16px; font-size: 15px;" data-quiz-answer="${idx}">
-                            <span style="font-weight: bold; color: var(--warm-sand); margin-right: 8px;">${String.fromCharCode(65 + idx)}.</span> ${escapeHtml(opt)}
-                        </button>
-                    `).join('')}
-                </div>
-
-                <div id="quiz-question-feedback" aria-live="polite" style="margin-top: 14px;"></div>
-            </div>
-        `;
-        const buttons = content.querySelectorAll('[data-quiz-answer]');
-        buttons.forEach(button => button.addEventListener('click', () => {
-            if (activeLessonState.answered) return;
-            activeLessonState.answered = true;
-            const correct = Number(button.dataset.quizAnswer) === Number(q.answer);
-            if (correct) activeLessonState.score++;
-            buttons.forEach(option => { option.disabled = true; });
-            const feedback = content.querySelector('#quiz-question-feedback');
-            feedback.innerHTML = `
-                <p><strong>${escapeHtml(learningControlText(correct ? 'correct' : 'incorrect'))}</strong></p>
-                <p>${escapeHtml(localizedQuestion.displayExplanation)}</p>
-                <button type="button" class="btn btn-primary">${getMultilingualLessonText('next_q')}</button>`;
-            const next = feedback.querySelector('button');
-            next.addEventListener('click', () => {
-                activeLessonState.answered = false;
-                activeLessonState.quizIdx++;
-                renderLessonQuizStep();
-                content.querySelector('[data-quiz-answer], .btn-primary')?.focus();
-            }, { once: true });
-            next.focus();
+        practice.push({ type: 'pronunciation', word: words[0] });
+        const quiz = questions.map(question => ({
+            type: 'choice', core: true, prompt: question.prompt, options: question.displayOptions,
+            answer: Number(question.answer), explanation: question.displayExplanation,
         }));
+        return [...cards, ...practice, ...quiz];
     }
 
-    // Final Lesson Completion & Score Summary
-    function renderLessonCompleteSummary() {
-        const content = document.getElementById('dialect-modal-content');
-        if (!content) return;
-
-        const { lessonId, score } = activeLessonState;
-        const completedLessons = getCompletedDialectLessons();
-        const alreadyCompleted = completedLessons.includes(Number(lessonId));
-        const totalXP = alreadyCompleted ? 0 : 200 + (score * 10);
-
-        if (!alreadyCompleted) {
-            completedLessons.push(Number(lessonId));
-            completedLessons.sort((a, b) => a - b);
-            localStorage.setItem('saleem_completed_dialect_lessons', JSON.stringify(completedLessons));
-            localStorage.setItem('saleem_learning_last_lesson', `dialect:${lessonId}`);
-            recordLearningDay();
-        }
-
-        // Update XP & Streak in localStorage + IndexedDB + Cloud DB
-        let userXP = parseInt(localStorage.getItem('saleem_user_xp') || '0', 10) || 0;
-        userXP += totalXP;
-        localStorage.setItem('saleem_user_xp', userXP);
-        updateLocalLearningStats();
-        syncTrackLessonCompletionToServer('dialect', lessonId, score, totalXP);
-
-        content.innerHTML = `
-            <div style="text-align: center; padding: 20px;">
-                <div style="font-size: 60px; margin-bottom: 10px;">🏆</div>
-                <h2 style="font-size: 24px; color: var(--warm-sand); margin-bottom: 8px;">${getMultilingualLessonText('congrats', { lessonId })}</h2>
-                <p style="font-size: 15px; color: var(--text-muted); margin-bottom: 20px;">${getMultilingualLessonText('summary_sub')}</p>
-
-                <div style="display: flex; align-items: center; justify-content: center; gap: 20px; margin-bottom: 24px;">
-                    <div style="background: rgba(16, 185, 129, 0.2); border: 1px solid var(--emerald); padding: 14px 20px; border-radius: 14px; text-align: center;">
-                        <span style="font-size: 12px; color: var(--text-muted); display: block;">${getMultilingualLessonText('score_label')}</span>
-                        <strong style="font-size: 22px; color: var(--emerald);">${score} / ${activeLessonState.questions.length}</strong>
-                    </div>
-
-                    <div style="background: rgba(232, 171, 99, 0.2); border: 1px solid var(--warm-sand); padding: 14px 20px; border-radius: 14px; text-align: center;">
-                        <span style="font-size: 12px; color: var(--text-muted); display: block;">${getMultilingualLessonText('xp_label')}</span>
-                        <strong style="font-size: 22px; color: var(--warm-sand);">+${totalXP} XP</strong>
-                    </div>
-                </div>
-
-                <button class="btn btn-primary" style="width: 100%; justify-content: center; padding: 14px; font-size: 16px;" onclick="finishLessonModal()">
-                    ${getMultilingualLessonText('continue_btn')}
-                </button>
-            </div>
-        `;
-    }
-
-    window.finishLessonModal = function() {
-        closeLessonDialog(document.getElementById('dialect-modal'), true);
-    };
-
-    // Culture Lesson Modal (Locked for 72 Days)
-    window.openCultureLessonModal = function(lessonId) {
-        const modal = document.getElementById('culture-modal');
-        const content = document.getElementById('culture-modal-content');
-        const lesson = cultureByLang.get(getSelectedLanguage())?.lessonMap.get(Number(lessonId))
-            || cultureLessonsData.find(item => Number(item.id) === Number(lessonId));
-        if (!modal || !content) return;
-        if (!lesson) {
-            content.innerHTML = '<div style="text-align:center; padding:32px; color:var(--text-muted);">This culture lesson has no dataset record yet. No replacement content was generated.</div>';
-            openLessonDialog(modal);
-            return;
-        }
-        const selectedLanguage = getSelectedLanguage();
-        const cultureTitle = selectedLanguage === 'en'
-            ? lesson.title_en
-            : selectedLanguage === 'ar'
-                ? lesson.title_ar
-                : lesson[`title_${selectedLanguage}`];
-        const cultureStory = selectedLanguage === 'en'
-            ? lesson.story_en
-            : selectedLanguage === 'ar'
-                ? lesson.story_ar
-                : lesson[`story_${selectedLanguage}`];
-        const cultureCategory = selectedLanguage === 'en'
-            ? lesson.category_en
-            : selectedLanguage === 'ar'
-                ? lesson.category_ar
-                : lesson[`category_${selectedLanguage}`];
-        if (!cultureTitle || !cultureStory) {
-            renderTranslationUnavailable(content, getLanguageRuntimeText('coverageNotice', selectedLanguage));
-            openLessonDialog(modal);
-            return;
-        }
-        activeCultureLessonId = Number(lessonId);
-
-        content.innerHTML = `
-            <div style="margin-bottom:18px;">
-                <span class="tag" style="border-color:var(--emerald); color:var(--emerald);">${escapeHtml(cultureCategory)}</span>
-                <h2 style="font-size:22px; color:var(--warm-sand); margin:10px 0 8px;">${escapeHtml(cultureTitle)}</h2>
-                <p style="font-size:14px; line-height:1.7; color:var(--text-light);">${formatTrustedText(cultureStory)}</p>
-            </div>
-            <div id="practice-test-container">
-                <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="startSituationalTest(${Number(lessonId)})">${escapeHtml(getLanguageRuntimeText('startPractice', selectedLanguage))}</button>
-            </div>
-        `;
-        openLessonDialog(modal);
-    };
-
-    window.startSituationalTest = function(lessonId, questionIndex = 0) {
-        const testContainer = document.getElementById('practice-test-container');
-        if (!testContainer) return;
-
-        const lesson = cultureByLang.get(getSelectedLanguage())?.lessonMap.get(Number(lessonId))
-            || cultureLessonsData.find(l => Number(l.id) === Number(lessonId));
-        if (!lesson || !Array.isArray(lesson.practice_test) || lesson.practice_test.length === 0) {
-            testContainer.innerHTML = '<p style="color:var(--text-muted);">This lesson has no practice test in the existing dataset.</p>';
-            return;
-        }
-        const selectedLanguage = getSelectedLanguage();
-        const q = lesson.practice_test[questionIndex];
-        const localizedQuestion = selectedLanguage === 'en'
-            ? { prompt: q.question_en || q.question, options: q.options_en || q.options, explanation: q.explanation_en || q.explanation }
-            : selectedLanguage === 'ar'
-                ? { prompt: q.question, options: q.options, explanation: q.explanation }
-                : {
-                    prompt: q[`question_${selectedLanguage}`],
-                    options: q[`options_${selectedLanguage}`],
-                    explanation: q[`explanation_${selectedLanguage}`]
-                };
-        if (!localizedQuestion.prompt || !Array.isArray(localizedQuestion.options) || !localizedQuestion.explanation) {
-            renderTranslationUnavailable(testContainer);
-            return;
-        }
-        const promptLanguage = selectedLanguage === 'en' && !q.question_en ? 'ar-EG' : selectedLanguage;
-        testContainer.innerHTML = `
-            <p>${questionIndex + 1} / ${lesson.practice_test.length}</p>
-            <p lang="${promptLanguage}" dir="auto">${escapeHtml(localizedQuestion.prompt)}</p>
-            <div style="display:flex; flex-direction:column; gap:10px;">
-                ${localizedQuestion.options.map((option, index) => `
-                    <button type="button" class="btn btn-outline" data-culture-answer="${index}" lang="${/[\u0600-\u06ff]/.test(option) ? 'ar-EG' : selectedLanguage}" dir="auto">
-                        ${index + 1}. ${escapeHtml(option)}
-                    </button>`).join('')}
-            </div>
-            <div id="quiz-feedback" aria-live="polite"></div>`;
-
-        const buttons = testContainer.querySelectorAll('[data-culture-answer]');
-        buttons.forEach(button => button.addEventListener('click', () => {
-            const correct = Number(button.dataset.cultureAnswer) === Number(q.answer);
-            const feedback = testContainer.querySelector('#quiz-feedback');
-            feedback.textContent = learningControlText(correct ? 'correct' : 'tryAgain');
-            if (!correct) return;
-
-            buttons.forEach(option => { option.disabled = true; });
-            const explanation = document.createElement('p');
-            explanation.lang = selectedLanguage === 'en' && !q.explanation_en ? 'ar-EG' : selectedLanguage;
-            explanation.dir = 'auto';
-            explanation.textContent = localizedQuestion.explanation;
-            const complete = document.createElement('button');
-            complete.type = 'button';
-            complete.className = 'btn btn-primary';
-            const isLastQuestion = questionIndex + 1 === lesson.practice_test.length;
-            complete.innerHTML = getMultilingualLessonText(isLastQuestion ? 'continue_btn' : 'next_q');
-            complete.addEventListener('click', () => {
-                if (isLastQuestion) window.claimCultureXP(50);
-                else window.startSituationalTest(lessonId, questionIndex + 1);
-            }, { once: true });
-            feedback.append(explanation, complete);
-            complete.focus();
+    function buildCultureActivities(lesson, lang) {
+        const story = lesson[`story_${lang}`];
+        const questions = (lesson.practice_test || []).map(question => ({
+            type: 'choice', core: true,
+            prompt: question[`question_${lang}`] || (lang === 'ar' || lang === 'en' ? question.question : ''),
+            options: question[`options_${lang}`] || (lang === 'ar' || lang === 'en' ? question.options : null),
+            explanation: question[`explanation_${lang}`] || (lang === 'ar' || lang === 'en' ? question.explanation : ''),
+            answer: Number(question.answer),
         }));
-        buttons[0]?.focus();
-    };
+        if (!story || !questions.length || questions.some(q => !q.prompt || !q.options?.[q.answer] || !q.explanation)) return [];
+        return [{ type: 'story', story }, ...questions];
+    }
 
-    window.claimCultureXP = function(xp) {
-        const completedLessons = getCompletedCultureLessons();
-        const alreadyCompleted = activeCultureLessonId !== null && completedLessons.includes(activeCultureLessonId);
-        if (!alreadyCompleted && activeCultureLessonId !== null) {
-            completedLessons.push(activeCultureLessonId);
-            completedLessons.sort((a, b) => a - b);
-            localStorage.setItem('saleem_completed_culture_lessons', JSON.stringify(completedLessons));
-            localStorage.setItem('saleem_learning_last_lesson', `culture:${activeCultureLessonId}`);
+    function openEverydayLesson(track, lessonId) {
+        if (!lessonPage || !lessonActivity) return;
+        const id = Number(lessonId);
+        const lang = getSelectedLanguage();
+        const lesson = track === 'dialect'
+            ? getDialectLessonMap(lang).get(id) || dialectLessons600.find(item => Number(item.id) === id)
+            : cultureByLang.get(lang)?.lessonMap.get(id) || cultureLessonsData.find(item => Number(item.id) === id);
+        const activities = lesson ? (track === 'dialect' ? buildDialectActivities(lesson, lang) : buildCultureActivities(lesson, lang)) : [];
+        let draft;
+        if (activities.length) {
+            try { draft = JSON.parse(localStorage.getItem(lessonDraftKey(track, id))); } catch {}
+        }
+        const index = Number.isInteger(draft?.index) && draft.index >= 0 && draft.index < activities.length ? draft.index : 0;
+        const answers = Array.isArray(draft?.answers) ? draft.answers.slice(0, index + 1) : [];
+        const feedback = typeof draft?.feedback === 'boolean' ? draft.feedback : null;
+        everydayLesson = { track, id, activities, index, answers, feedback };
+        if (lessonPage.hidden) lessonReturnFocus = document.activeElement;
+        lessonPage.hidden = false;
+        lessonPage.dir = LANGUAGE_METADATA[lang].dir;
+        document.querySelector('.app-layout')?.setAttribute('inert', '');
+        document.getElementById('bottom-nav')?.setAttribute('inert', '');
+        document.getElementById('lesson-page-title').textContent = lesson?.[`title_${lang}`] ||
+            `${getLearningUiText('lesson')} ${id}`;
+        lessonExit.textContent = lessonControls().exit;
+        renderEverydayActivity();
+    }
+
+    function closeEverydayLesson() {
+        if (!lessonPage || lessonPage.hidden) return;
+        clearTimeout(lessonIdleTimer);
+        window.speechSynthesis?.cancel();
+        currentAudio?.pause();
+        lessonPage.hidden = true;
+        document.querySelector('.app-layout')?.removeAttribute('inert');
+        document.getElementById('bottom-nav')?.removeAttribute('inert');
+        const lessonId = lessonReturnFocus?.dataset.lessonId;
+        renderDuolingoSnakePath();
+        const replacement = lessonId && document.querySelector(`[data-lesson-id="${lessonId}"]`);
+        (replacement || (lessonReturnFocus?.isConnected ? lessonReturnFocus : continueLearning))?.focus();
+    }
+
+    function renderLessonProgress(current, total) {
+        const percent = total ? Math.round(current * 100 / total) : 0;
+        const progress = document.getElementById('lesson-progress');
+        progress.setAttribute('aria-valuenow', String(percent));
+        const bar = progress.querySelector('span');
+        if (bar) bar.style.inlineSize = `${percent}%`;
+        document.getElementById('lesson-progress-label').textContent = total ? `${current} / ${total}` : '';
+    }
+
+    function showLessonStep(body) {
+        lessonActivity.innerHTML = `<div class="lesson-step">${body}</div>`;
+        const title = lessonActivity.querySelector('h2');
+        title?.setAttribute('tabindex', '-1');
+        title?.focus();
+        lessonPage.scrollTop = 0;
+    }
+
+    function lessonButton(label, id, outline = false) {
+        return `<button type="button" id="${id}" class="btn ${outline ? 'btn-outline' : 'btn-primary'}">${escapeHtml(label)}</button>`;
+    }
+
+    function lessonAudio(label) {
+        return `<button type="button" id="lesson-audio" class="btn btn-outline"><i class="fa-solid fa-volume-high" aria-hidden="true"></i> ${escapeHtml(label)}</button>`;
+    }
+
+    function renderEverydayActivity() {
+        clearTimeout(lessonIdleTimer);
+        const { activities, index, feedback } = everydayLesson;
+        const copy = lessonControls();
+        const activity = activities[index];
+        if (!activity) {
+            renderLessonProgress(0, 0);
+            renderTranslationUnavailable(lessonActivity, getLanguageRuntimeText('coverageNotice'));
+            lessonExit.focus();
+            return;
+        }
+        saveLessonDraft();
+        renderLessonProgress(index + Number(feedback !== null), activities.length);
+        felfelReact(['build', 'match', 'fill'].includes(activity.type) ? 'thinking' : 'ready', copy.hint);
+        const { word, type } = activity;
+        let body;
+        if (type === 'study' || type === 'pronunciation') {
+            const meaning = type === 'study'
+                ? `<p><strong>${escapeHtml(word.copy.meaning)}</strong></p><p class="lesson-example" dir="auto">${escapeHtml(word.copy.example)}</p>`
+                : `<h3>${escapeHtml(copy.speak)}</h3>`;
+            body = `<h2 dir="rtl" lang="ar-EG">${escapeHtml(word.word)}</h2><p dir="ltr">${escapeHtml(word.pronunciation)}</p>
+                ${meaning}<div class="lesson-actions">${lessonAudio(copy.listen)}${lessonButton(copy.next, 'lesson-next')}</div>`;
+        } else if (type === 'story') {
+            body = `<h2>${escapeHtml(getLanguageRuntimeText('startPractice'))}</h2><p dir="auto">${formatTrustedText(activity.story)}</p>
+                <div class="lesson-actions">${lessonButton(copy.next, 'lesson-next')}</div>`;
+        } else if (type === 'choice' || type === 'listen') {
+            body = `<h2 dir="auto">${escapeHtml(activity.prompt || copy.listen)}</h2>
+                ${type === 'listen' ? `<div>${lessonAudio(copy.listen)}</div>
+                    <details class="lesson-review"><summary>${escapeHtml(copy.hint)}</summary>
+                    <p lang="ar-EG" dir="rtl">${escapeHtml(activity.audio)}</p></details>` : ''}
+                <div class="lesson-answers">${activity.options.map((option, index) =>
+                    `<button type="button" class="btn btn-outline" data-lesson-answer="${index}" dir="auto">${escapeHtml(option)}</button>`).join('')}</div>`;
+        } else if (type === 'build') {
+            body = `<h2>${escapeHtml(copy.build)}</h2><p dir="auto">${escapeHtml(word.copy.example)}</p>
+                <div id="lesson-word-order" class="lesson-word-order" lang="ar-EG" dir="rtl" aria-label="${escapeHtml(copy.build)}"></div>
+                <div id="lesson-word-bank" class="lesson-word-bank" lang="ar-EG" dir="rtl"></div>
+                <div class="lesson-actions">${lessonButton(copy.reset, 'lesson-reset', true)}${lessonButton(copy.check, 'lesson-check')}</div>`;
+        } else if (type === 'match') {
+            const indices = [1, 2, 0];
+            body = `<h2>${escapeHtml(copy.match)}</h2><div class="lesson-match">${activity.pairs.map(pair =>
+                `<label><span dir="rtl" lang="ar-EG">${escapeHtml(pair.word)}</span><select class="form-control" data-lesson-match>
+                    <option value="">—</option>${indices.map(i => `<option value="${i}">${escapeHtml(activity.pairs[i].copy.meaning)}</option>`).join('')}
+                </select></label>`).join('')}</div><div>${lessonButton(copy.check, 'lesson-check')}</div>`;
+        } else {
+            const missing = Math.floor(activity.tokens.length / 2);
+            const sentence = activity.tokens.map((token, index) => index === missing ? '____' : token).join(' ');
+            body = `<h2>${escapeHtml(copy.fill)}</h2><p class="lesson-example" lang="ar-EG" dir="rtl">${escapeHtml(sentence)}</p>
+                <form id="lesson-fill-form" class="lesson-actions"><input class="form-control" id="lesson-fill" required autocomplete="off"
+                    dir="rtl" lang="ar-EG" aria-label="${escapeHtml(copy.fill)}"><button class="btn btn-primary">${escapeHtml(copy.check)}</button></form>`;
+        }
+        const hasAnswer = !['study', 'story', 'pronunciation'].includes(type);
+        const hint = word?.pronunciation || (type === 'match' ? activity.pairs[0].word + ' — ' + activity.pairs[0].copy.meaning : activity.explanation);
+        showLessonStep(body + (hasAnswer ? `<details id="lesson-hint" class="lesson-review" hidden>
+            <summary>${escapeHtml(copy.hint)}</summary><p dir="auto"></p></details>
+            <div id="lesson-feedback" aria-live="polite"></div>` : ''));
+        lessonActivity.querySelector('#lesson-audio')?.addEventListener('click', () => window.speakText(activity.audio || word.word, 'ar-EG'));
+        lessonActivity.querySelector('#lesson-next')?.addEventListener('click', advanceEverydayLesson);
+        lessonActivity.querySelectorAll('[data-lesson-answer]').forEach(button => button.addEventListener('click',
+            () => answerEverydayLesson(Number(button.dataset.lessonAnswer) === activity.answer)));
+        if (type === 'build') wireLessonWordBank(activity.tokens);
+        if (type === 'match') {
+            const selects = [...lessonActivity.querySelectorAll('[data-lesson-match]')];
+            const check = lessonActivity.querySelector('#lesson-check');
+            check.disabled = true;
+            selects.forEach(select => select.addEventListener('change', () => { check.disabled = selects.some(item => item.value === ''); }));
+            check.addEventListener('click', () => answerEverydayLesson(selects.every((select, i) => Number(select.value) === i)));
+        }
+        if (type === 'fill') lessonActivity.querySelector('#lesson-fill-form').addEventListener('submit', event => {
+            event.preventDefault();
+            const normalize = value => value.trim().replace(/[\u0640\u064B-\u065F]/g, '').replace(/[أإآ]/g, 'ا').replace(/[^\p{L}\p{N}]/gu, '');
+            answerEverydayLesson(normalize(lessonActivity.querySelector('#lesson-fill').value) === normalize(activity.tokens[Math.floor(activity.tokens.length / 2)]));
+        });
+        if (feedback !== null) showEverydayFeedback();
+        else if (hasAnswer && hint) lessonIdleTimer = setTimeout(() => {
+            const hintPanel = lessonActivity.querySelector('#lesson-hint');
+            if (!hintPanel || lessonPage.hidden) return;
+            felfelReact('thinking', copy.hint);
+            hintPanel.querySelector('p').textContent = hint;
+            hintPanel.hidden = false;
+        }, 22000);
+    }
+
+    function wireLessonWordBank(tokens) {
+        const bank = lessonActivity.querySelector('#lesson-word-bank');
+        const order = lessonActivity.querySelector('#lesson-word-order');
+        const check = lessonActivity.querySelector('#lesson-check');
+        const pool = tokens.map((_, index) => index).reverse();
+        const selected = [];
+        function draw(focusIndex) {
+            bank.innerHTML = '';
+            order.innerHTML = '';
+            check.disabled = selected.length !== tokens.length;
+            for (const index of [...selected, ...pool]) {
+                const inOrder = selected.includes(index);
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'btn btn-outline';
+                button.textContent = tokens[index];
+                button.draggable = !inOrder;
+                button.addEventListener('dragstart', event => event.dataTransfer.setData('text/plain', String(index)));
+                button.addEventListener('click', () => {
+                    if (inOrder) {
+                        selected.splice(selected.indexOf(index), 1);
+                        pool.push(index);
+                        draw(index);
+                    } else add(index);
+                });
+                (inOrder ? order : bank).appendChild(button);
+                if (index === focusIndex) button.focus();
+            }
+        }
+        function add(index) {
+            if (!pool.includes(index)) return;
+            pool.splice(pool.indexOf(index), 1);
+            selected.push(index);
+            draw(index);
+        }
+        order.addEventListener('dragover', event => event.preventDefault());
+        order.addEventListener('drop', event => {
+            event.preventDefault();
+            const value = event.dataTransfer.getData('text/plain');
+            if (/^\d+$/.test(value)) add(Number(value));
+        });
+        lessonActivity.querySelector('#lesson-reset').addEventListener('click', () => {
+            pool.push(...selected.splice(0));
+            draw();
+        });
+        check.addEventListener('click', () => answerEverydayLesson(selected.every((index, i) => tokens[index] === tokens[i])));
+        draw();
+    }
+
+    function answerEverydayLesson(correct) {
+        if (everydayLesson.feedback !== null) return;
+        clearTimeout(lessonIdleTimer);
+        everydayLesson.answers[everydayLesson.index] ??= correct;
+        everydayLesson.feedback = correct;
+        saveLessonDraft();
+        showEverydayFeedback();
+    }
+
+    function showEverydayFeedback() {
+        const { activities, index, answers, feedback, track } = everydayLesson;
+        const copy = lessonControls();
+        const activity = activities[index];
+        const panel = lessonActivity.querySelector('#lesson-feedback');
+        if (!panel) return;
+        const needsRetry = track === 'culture' && !feedback;
+        lessonActivity.querySelectorAll('button, input, select').forEach(control => { control.disabled = true; });
+        const scored = answers.filter(value => typeof value === 'boolean');
+        const streak = feedback && scored.length >= 3 && scored.slice(-3).every(Boolean);
+        felfelReact(feedback ? (streak ? 'streak' : 'correct') : 'incorrect',
+            learningControlText(feedback ? 'correct' : 'tryAgain'));
+        panel.className = 'lesson-feedback';
+        panel.dataset.correct = String(feedback);
+        panel.innerHTML = `<strong>${escapeHtml(learningControlText(feedback ? 'correct' : 'incorrect'))}</strong>
+            <p dir="auto">${escapeHtml(activity.explanation)}</p>
+            <div>${lessonButton(needsRetry ? copy.retry : copy.next, 'lesson-feedback-next')}</div>`;
+        const next = panel.querySelector('button');
+        next.addEventListener('click', () => {
+            if (needsRetry) {
+                everydayLesson.feedback = null;
+                renderEverydayActivity();
+            } else advanceEverydayLesson();
+        }, { once: true });
+        renderLessonProgress(index + Number(!needsRetry), activities.length);
+        next.focus();
+    }
+
+    function advanceEverydayLesson() {
+        if (!everydayLesson || lessonPage.hidden) return;
+        everydayLesson.feedback = null;
+        everydayLesson.index++;
+        if (everydayLesson.index < everydayLesson.activities.length) renderEverydayActivity();
+        else completeEverydayLesson();
+    }
+
+    function completeEverydayLesson() {
+        clearTimeout(lessonIdleTimer);
+        const { track, id, answers, activities } = everydayLesson;
+        const completed = track === 'culture' ? getCompletedCultureLessons() : getCompletedDialectLessons();
+        const firstCompletion = !completed.includes(id);
+        const score = activities.filter((activity, index) => activity.core && answers[index] === true).length;
+        const xp = firstCompletion ? (track === 'culture' ? 50 : 200 + score * 10) : 0;
+        if (firstCompletion) {
+            completed.push(id);
+            completed.sort((a, b) => a - b);
+            const key = track === 'culture' ? 'saleem_completed_culture_lessons' : 'saleem_completed_dialect_lessons';
+            localStorage.setItem(key, JSON.stringify(completed));
+            localStorage.setItem('saleem_learning_last_lesson', `${track}:${id}`);
             recordLearningDay();
+            localStorage.setItem('saleem_user_xp', String((Number(localStorage.getItem('saleem_user_xp')) || 0) + xp));
+            syncTrackLessonCompletionToServer(track, id, track === 'culture' ? 100 : score, xp);
         }
-        let currentXP = parseInt(localStorage.getItem('saleem_user_xp') || '0', 10) || 0;
-        if (!alreadyCompleted) currentXP += xp;
-        localStorage.setItem('saleem_user_xp', currentXP);
+        localStorage.removeItem(lessonDraftKey(track, id));
+        if (localStorage.getItem(lessonDraftKey(track)) === String(id)) localStorage.removeItem(lessonDraftKey(track));
         updateLocalLearningStats();
-        if (activeCultureLessonId !== null) {
-            syncTrackLessonCompletionToServer('culture', activeCultureLessonId, 100, alreadyCompleted ? 0 : xp);
-        }
+        renderLessonProgress(activities.length, activities.length);
+        const copy = lessonControls();
+        const correct = answers.filter(value => value === true).length;
+        const total = answers.filter(value => typeof value === 'boolean').length;
+        const mistakes = activities.filter((_, index) => answers[index] === false);
+        const vocabulary = activities.filter(activity => activity.type === 'study');
+        const metrics = [
+            [copy.accuracy, `${Math.round(100 * correct / (total || 1))}%`],
+            [getMultilingualLessonText('score_label'), `${correct} / ${total}`],
+            [getMultilingualLessonText('xp_label'), `+${xp} XP`],
+            [getUiTranslation('dailyStreak'), `${getLearningStreak()} ${getLanguageRuntimeText('daysLabel')}`],
+        ];
+        const name = getCleanUserFirstName();
+        const encouragement = getMultilingualLessonText('summary_sub');
+        showLessonStep(`<h2>${escapeHtml(getMultilingualLessonText('congrats', { lessonId: id }))}</h2>
+            <p dir="auto">${name ? `<bdi>${escapeHtml(name)}</bdi>, ` : ''}${escapeHtml(encouragement)}</p>
+            <dl class="lesson-results">${metrics.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl>
+            ${vocabulary.length ? `<details class="lesson-review"><summary>${escapeHtml(copy.vocabulary)} (${vocabulary.length})</summary>
+                <ul>${vocabulary.map(({ word }) => `<li><bdi>${escapeHtml(word.word)}</bdi> · ${escapeHtml(word.copy.meaning)}</li>`).join('')}</ul></details>` : ''}
+            ${mistakes.length ? `<details class="lesson-review"><summary>${escapeHtml(copy.review)} (${mistakes.length})</summary>
+                <ol>${mistakes.map(item => `<li dir="auto">${item.prompt ? `<strong>${escapeHtml(item.prompt)}</strong><br>` : ''}${escapeHtml(item.explanation)}</li>`).join('')}</ol></details>` : ''}
+            <div class="lesson-actions">${lessonButton(learningControlText('resume'), 'lesson-finish')}</div>`);
+        felfelReact('complete', encouragement);
+        lessonActivity.querySelector('#lesson-finish')?.addEventListener('click', async () => {
+            closeEverydayLesson();
+            if (currentTrack === track && nextLesson(track)) continueLearning?.click();
+        }, { once: true });
+    }
 
-        closeLessonDialog(document.getElementById('culture-modal'), true);
-    };
+    lessonExit?.addEventListener('click', closeEverydayLesson);
+    lessonPage?.addEventListener('keydown', event => {
+        if (event.key === 'Escape') lessonExit?.click();
+    });
+    window.openDialectLessonModal = id => openEverydayLesson('dialect', id);
+    window.openCultureLessonModal = id => openEverydayLesson('culture', id);
+    window.nextLessonWord = advanceEverydayLesson;
+
+
 
     function openLessonDialog(dialog) {
         if (dialog.style.display !== 'flex') lessonDialogTriggers.set(dialog, document.activeElement);
