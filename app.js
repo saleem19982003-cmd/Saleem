@@ -1597,7 +1597,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const composeToggle = document.getElementById('community-compose-toggle');
     const communitySearch = document.getElementById('community-search');
     const categoryFilter = document.getElementById('community-category-filter');
-    const categoryList = document.getElementById('community-category-list');
     const postCategory = document.getElementById('community-post-category');
     const customCategory = document.getElementById('community-custom-category');
     const newCategory = document.getElementById('community-new-category');
@@ -1731,25 +1730,6 @@ document.addEventListener('DOMContentLoaded', () => {
         postCategory.replaceChildren(...options.map(option => option.cloneNode(true)), new Option(communityText('newCategory'), '+'));
         categoryFilter.value = communityCategories.includes(filterValue) ? filterValue : 'all';
         postCategory.value = communityCategories.includes(composerValue) || composerValue === '+' ? composerValue : 'general';
-        renderCategoryRail();
-    }
-
-    function renderCategoryRail() {
-        if (!categoryList) return;
-        const focused = document.activeElement?.dataset.communityCategory;
-        categoryList.replaceChildren(...['all', ...communityCategories].map(value => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.dataset.communityCategory = value;
-            button.textContent = value === 'all' ? communityText('all') : categoryLabel(value);
-            button.setAttribute('aria-pressed', String(categoryFilter.value === value));
-            button.addEventListener('click', () => {
-                categoryFilter.value = value;
-                categoryFilter.dispatchEvent(new Event('change'));
-            });
-            return button;
-        }));
-        if (focused) [...categoryList.children].find(button => button.dataset.communityCategory === focused)?.focus();
     }
 
     function setComposerOpen(open) {
@@ -1772,7 +1752,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         categoryFilter?.addEventListener('change', () => {
             clearTimeout(searchTimer);
-            renderCategoryRail();
             loadGlobalCommunityPosts();
         });
         postCategory?.addEventListener('change', () => {
@@ -2100,7 +2079,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div class="reddit-post-main">
                     <div class="community-post-meta reddit-post-meta">
-                        <button type="button" class="community-topic reddit-flair">r/${escapeHtml(categoryLabel(post.category))}</button>
+                        <button type="button" class="community-topic reddit-flair">S/${escapeHtml(categoryLabel(post.category))}</button>
                         <span class="reddit-author-line">u/${escapeHtml(displayAuthor)} · ${escapeHtml(post.timestamp)}</span>
                     </div>
                     ${communityPostId ? `<h2 class="reddit-post-title" dir="auto">${title}</h2>` : `<h4 class="reddit-post-title" dir="auto"><a href="${url}">${title}</a></h4>`}
