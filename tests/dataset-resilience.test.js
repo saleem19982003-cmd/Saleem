@@ -479,6 +479,7 @@ describe('Full-DOM app.js Startup & Zero-TDZ Regression Suite', () => {
             windowObj.openDialectLessonModal(1);
             assert.equal(els.get('lesson-page').hidden, false);
             assert.match(els.get('lesson-activity').innerHTML, /Awesome, great, perfectly fine/);
+            assert.match(els.get('lesson-activity').innerHTML, /id="lesson-next"[^>]*>Continue<\/button>/);
             windowObj.nextLessonWord();
             assert.match(els.get('lesson-activity').innerHTML, /deal, agreed/i);
             els.get('lesson-exit').click();

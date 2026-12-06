@@ -4753,7 +4753,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 summary_sub: `You studied 10 real Egyptian words and answered 20 practice questions in your language.`,
                 score_label: `Quiz Score`,
                 xp_label: `XP Awarded`,
-                continue_btn: `<i class="fa-solid fa-circle-check"></i> Continue & Unlock Next Lesson`
+                continue_btn: 'Continue'
             },
             am: {
                 step1_header: `ትምህርት ${params.lessonId}: ደረጃ 1 - ቃላትን ማጥናት (${params.wordIdx + 1} / 10)`,
@@ -4776,7 +4776,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 summary_sub: `10 የግብፅ ቃላትን አጥንተው 20 ጥያቄዎችን በቋንቋዎ መልሰዋል።`,
                 score_label: `የፈተና ውጤት`,
                 xp_label: `የተሸለሙት XP`,
-                continue_btn: `<i class="fa-solid fa-circle-check"></i> ቀጥል እና የሚቀጥለውን ትምህርት ክፈት`
+                continue_btn: 'ቀጥል'
             },
             so: {
                 step1_header: `Casharka ${params.lessonId}: Tallaabada 1 - Barashada Erayada (${params.wordIdx + 1} / 10)`,
@@ -4799,7 +4799,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 summary_sub: `Waxaad baratay 10 eray oo Masari ah waxaanad ka jawaabtay 20 su'aalood.`,
                 score_label: `Dhibcaha Imtixaanka`,
                 xp_label: `XP-ga la helay`,
-                continue_btn: `<i class="fa-solid fa-circle-check"></i> Sii wad oo fur Casharka Xiga`
+                continue_btn: 'Sii wad'
             },
             ti: {
                 step1_header: `ትምህርቲ ${params.lessonId}: ደረጃ 1 - ቃላት ምምሃር (${params.wordIdx + 1} / 10)`,
@@ -4822,7 +4822,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 summary_sub: `10 ናይ ግብጺ ቃላት ተመሂርኩም 20 ሕቶታት መሊስኩም።`,
                 score_label: `ውጽኢት ፈተና`,
                 xp_label: `ዝተረኽበ XP`,
-                continue_btn: `<i class="fa-solid fa-circle-check"></i> ቀጽሉን ዝቕጽል ትምህርቲ ኸፍቱን`
+                continue_btn: 'ቀጽል'
             },
             fr: {
                 step1_header: `Leçon ${params.lessonId} : Étape 1 - Étudier les mots (${params.wordIdx + 1} / 10)`,
@@ -4845,7 +4845,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 summary_sub: `Vous avez étudié 10 mots égyptiens réels et répondu à 20 questions de pratique.`,
                 score_label: `Score du quiz`,
                 xp_label: `XP attribués`,
-                continue_btn: `<i class="fa-solid fa-circle-check"></i> Continuer et débloquer la leçon suivante`
+                continue_btn: 'Continuer'
             },
             sw: {
                 step1_header: `Somo la ${params.lessonId}: Hatua ya 1 - Jifunze Maneno (${params.wordIdx + 1} / 10)`,
@@ -4868,7 +4868,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 summary_sub: `Umejifunza maneno 10 ya Kiarabu cha Misri na kujibu maswali 20.`,
                 score_label: `Alama za Jaribio`,
                 xp_label: `XP Zilizopatikana`,
-                continue_btn: `<i class="fa-solid fa-circle-check"></i> Endelea na Fungua Somo Linalofuata`
+                continue_btn: 'Endelea'
             },
             ha: {
                 step1_header: `Darasi ${params.lessonId}: Mataki na 1 - Koyi Kalmomi (${params.wordIdx + 1} / 10)`,
@@ -4891,7 +4891,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 summary_sub: `Ka koyi kalmomin Masar guda 10 kuma ka amsa tambayoyin atisaye 20.`,
                 score_label: `Sakamakon tambayoyi`,
                 xp_label: `XP da aka samu`,
-                continue_btn: `<i class="fa-solid fa-circle-check"></i> Ci gaba ka bude darasi na gaba`
+                continue_btn: 'Ci gaba'
             },
             om: {
                 step1_header: `Barnoota ${params.lessonId}: Tarkaanfii 1 - Jechoota baradhu (${params.wordIdx + 1} / 10)`,
@@ -4914,7 +4914,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 summary_sub: `Jechoota Arabaa Gibxii 10 barattee gaaffilee shaakalaa 20 deebiste.`,
                 score_label: `Qabxii qormaataa`,
                 xp_label: `XP argame`,
-                continue_btn: `<i class="fa-solid fa-circle-check"></i> Itti fufi, barnoota itti aanu bani`
+                continue_btn: 'Itti fufi'
             },
             ar: {
                 step1_header: `الدرس ${params.lessonId}: الخطوة 1 - دراسة المفردات (${params.wordIdx + 1} / 10)`,
@@ -4937,7 +4937,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 summary_sub: `درست 10 كلمات مصرية حقيقية وأجبت عن 20 سؤالاً تفاعلياً.`,
                 score_label: `نتيجة الاختبار`,
                 xp_label: `مكافأة XP`,
-                continue_btn: `<i class="fa-solid fa-circle-check"></i> المتابعة وفتح الدرس التالي`
+                continue_btn: 'متابعة'
             }
         };
 
@@ -5189,8 +5189,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('lesson-progress-label').textContent = total ? `${current} / ${total}` : '';
     }
 
-    function showLessonStep(body) {
-        lessonActivity.innerHTML = `<div class="lesson-step">${body}</div>`;
+    function showLessonStep(body, type = 'results') {
+        lessonActivity.innerHTML = `<div class="lesson-step" data-activity="${type}">${body}</div>`;
         const title = lessonActivity.querySelector('h2');
         title?.setAttribute('tabindex', '-1');
         title?.focus();
@@ -5259,7 +5259,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const hint = word?.pronunciation || (type === 'match' ? activity.pairs[0].word + ' — ' + activity.pairs[0].copy.meaning : activity.explanation);
         showLessonStep(body + (hasAnswer ? `<details id="lesson-hint" class="lesson-review" hidden>
             <summary>${escapeHtml(copy.hint)}</summary><p dir="auto"></p></details>
-            <div id="lesson-feedback" aria-live="polite"></div>` : ''));
+            <div id="lesson-feedback" aria-live="polite"></div>` : ''), type);
         lessonActivity.querySelector('#lesson-audio')?.addEventListener('click', () => window.speakText(activity.audio || word.word, 'ar-EG'));
         lessonActivity.querySelector('#lesson-next')?.addEventListener('click', advanceEverydayLesson);
         lessonActivity.querySelectorAll('[data-lesson-answer]').forEach(button => button.addEventListener('click',
