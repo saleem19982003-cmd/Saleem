@@ -1520,7 +1520,10 @@ document.addEventListener('DOMContentLoaded', () => {
             button.classList.toggle('active', selected);
             button.setAttribute('aria-pressed', String(selected));
         });
-        if (targetTab === 'tab-resources-guides') window.setTimeout(refreshServiceResults, 0);
+        if (targetTab === 'tab-resources-guides') window.setTimeout(() => {
+            refreshServiceResults();
+            restoreServiceArea();
+        }, 0);
         else window.setTimeout(() => {
             if (!document.getElementById('tab-resources-guides')?.classList.contains('active')) stopServiceLocation();
         }, 0);
@@ -5541,6 +5544,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let serviceCoordinates = null;
     let serviceLocationWatch = null;
     let serviceArea = null;
+    let serviceAreaAccount;
+    let serviceAreaRevision = 0;
     let serviceStatusKey = 'servicePermission';
     let serviceLocationRequest = 0;
 
@@ -5647,7 +5652,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const selectedLanguage = getSelectedLanguage();
         const isArabic = selectedLanguage === 'ar';
 
-        let filtered = legalInstitutionsData.filter(item => !serviceArea ||
+        let filtered = legalInstitutionsData.filter(item => serviceCoordinates || !serviceArea ||
             (item.governorate === serviceArea.governorate && (!serviceArea.city || item.city === serviceArea.city)));
         if (selectedCat !== 'all') {
             filtered = filtered.filter(i => i.cat === selectedCat);
@@ -5812,8 +5817,13 @@ document.addEventListener('DOMContentLoaded', () => {
             'service-sort-label': text('serviceSort')
         };
         Object.entries(labels).forEach(([id, value]) => { const element = document.getElementById(id); if (element) element.textContent = value; });
-        if (serviceStatus) serviceStatus.textContent = serviceStatusKey === 'servicePermission'
-            ? liveDescription : text(serviceStatusKey);
+        if (serviceStatus) {
+            const areaLabel = [serviceArea?.governorate, serviceArea?.city]
+                .filter((value, index, values) => value && values.indexOf(value) === index).join(' · ');
+            serviceStatus.textContent = serviceStatusKey === 'servicePermission'
+                ? liveDescription : text(serviceStatusKey);
+            if (serviceStatusKey === 'serviceChooseArea' && areaLabel) serviceStatus.textContent += ` · ${areaLabel}`;
+        }
         if (serviceSort) {
             const selected = serviceSort.value || 'best-match';
             serviceSort.innerHTML = `<option value="nearest">${escapeHtml(text('serviceNearest'))}</option><option value="best-match">${escapeHtml(text('serviceBestMatch'))}</option><option value="recently-verified">${escapeHtml(text('serviceRecentlyVerified'))}</option>`;
@@ -5825,7 +5835,48 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!governorateSelect || !citySelect) return;
         const governorates = [...new Set(legalInstitutionsData.map(item => item.governorate).filter(Boolean))].sort();
         governorateSelect.innerHTML = governorates.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');
+        if (governorates.includes(serviceArea?.governorate)) governorateSelect.value = serviceArea.governorate;
         populateServiceCities();
+        if (serviceArea?.city && governorateSelect.value === serviceArea.governorate) citySelect.value = serviceArea.city;
+    }
+
+    function readServiceArea(value) {
+        try {
+            const area = JSON.parse(value);
+            return typeof area?.governorate === 'string' && area.governorate && typeof area.city === 'string'
+                ? { governorate: area.governorate, city: area.city } : null;
+        } catch {
+            return null;
+        }
+    }
+
+    async function restoreServiceArea() {
+        if (!instGrid) return;
+        const token = API.getToken();
+        const account = localStorage.getItem('saleem_user_id') || 'guest';
+        if (serviceAreaAccount?.token === token && serviceAreaAccount.account === account) return;
+        serviceAreaAccount = { token, account };
+        const revision = ++serviceAreaRevision;
+        const key = `saleem_service_area:${account}`;
+        serviceArea = readServiceArea(localStorage.getItem(key));
+        if (serviceArea && !serviceCoordinates) serviceStatusKey = 'serviceChooseArea';
+        populateAreaSelectors();
+        updateServiceLocationCopy();
+        refreshServiceResults();
+        if (!token) return;
+        try {
+            const data = await API.fetch('/auth/me');
+            if (API.getToken() !== token || revision !== serviceAreaRevision) return;
+            serviceArea = readServiceArea(data.user?.service_area) || serviceArea;
+            if (!serviceArea) return;
+            localStorage.setItem(key, JSON.stringify(serviceArea));
+            if (!serviceCoordinates) serviceStatusKey = 'serviceChooseArea';
+            populateAreaSelectors();
+            updateServiceLocationCopy();
+            refreshServiceResults();
+        } catch {
+            if (revision === serviceAreaRevision) serviceAreaAccount = undefined;
+        }
     }
 
     function populateServiceCities() {
@@ -5843,7 +5894,7 @@ document.addEventListener('DOMContentLoaded', () => {
         navigator.geolocation.clearWatch(serviceLocationWatch);
         serviceLocationWatch = null;
         serviceCoordinates = null;
-        serviceStatusKey = status;
+        serviceStatusKey = status === 'servicePermission' && serviceArea ? 'serviceChooseArea' : status;
         if (serviceSort?.value === 'nearest') serviceSort.value = 'best-match';
         updateServiceLocationCopy();
         refreshServiceResults();
@@ -5871,7 +5922,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const firstFix = serviceCoordinates === null;
             if (!firstFix && serviceDistance({ lat: position.coords.latitude, lng: position.coords.longitude }) < 0.02) return;
             serviceCoordinates = position.coords;
-            serviceArea = null;
             serviceStatusKey = 'serviceNearest';
             if (firstFix) {
                 if (serviceSort) serviceSort.value = 'nearest';
@@ -5939,20 +5989,36 @@ document.addEventListener('DOMContentLoaded', () => {
         if (manualAreaPanel) manualAreaPanel.hidden = !manualAreaPanel.hidden;
     });
     governorateSelect?.addEventListener('change', populateServiceCities);
-    searchAreaButton?.addEventListener('click', () => {
+    searchAreaButton?.addEventListener('click', async () => {
         if (!governorateSelect?.value) return;
+        const area = { governorate: governorateSelect.value, city: citySelect?.value || '' };
         stopServiceLocation();
-        serviceArea = { governorate: governorateSelect.value, city: citySelect?.value };
+        serviceAreaRevision++;
+        serviceArea = area;
+        const account = localStorage.getItem('saleem_user_id') || 'guest';
+        const token = API.getToken();
+        serviceAreaAccount = { token, account };
+        localStorage.setItem(`saleem_service_area:${account}`, JSON.stringify(area));
         serviceStatusKey = 'serviceChooseArea';
         if (serviceSort) serviceSort.value = 'best-match';
         updateServiceLocationCopy();
         refreshServiceResults();
+        if (!token) return;
+        searchAreaButton.disabled = true;
+        try {
+            await API.fetch('/auth/profile', { method: 'PUT', body: JSON.stringify({ service_area: area }) });
+        } catch {
+            // Keep the selection on this device if the account update is unavailable.
+        } finally {
+            searchAreaButton.disabled = false;
+        }
     });
     serviceSort?.addEventListener('change', refreshServiceResults);
 
     safeInitSection('verified-services', () => {
         updateServiceLocationCopy();
         refreshServiceResults();
+        restoreServiceArea();
         loadServerResources();
         loadUserStats();
     });

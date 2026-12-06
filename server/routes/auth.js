@@ -295,7 +295,7 @@ router.get('/me', authenticateToken, async (req, res) => {
             if (!profile.user) return res.status(404).json({ error: 'User not found.' });
             return res.json(profile);
         }
-        const user = db.prepare('SELECT id, email, name, nationality, preferred_language, role, onboarding_completed, onboarding_preferences, created_at, last_login_at FROM users WHERE id = ?').get(req.user.id);
+        const user = db.prepare('SELECT id, email, name, nationality, preferred_language, role, onboarding_completed, onboarding_preferences, service_area, created_at, last_login_at FROM users WHERE id = ?').get(req.user.id);
         if (!user) {
             return res.status(404).json({ error: 'User not found.' });
         }
@@ -315,7 +315,7 @@ router.put('/profile', authenticateToken, async (req, res) => {
     try {
         const db = req.app.locals.db;
         const durableDb = req.app.locals.userDb;
-        const { name, nationality, preferred_language, onboarding_completed, onboarding_preferences } = req.body;
+        const { name, nationality, preferred_language, onboarding_completed, onboarding_preferences, service_area } = req.body;
 
         const updates = [];
         const params = [];
@@ -345,6 +345,24 @@ router.put('/profile', authenticateToken, async (req, res) => {
             params.push(JSON.stringify(onboarding_preferences));
         }
 
+        let savedServiceArea;
+        if (service_area !== undefined) {
+            const { governorate, city } = service_area || {};
+            const valid = service_area && Object.keys(service_area).every(key => key === 'governorate' || key === 'city')
+                && typeof governorate === 'string' && governorate.length > 0 && governorate.length <= 100
+                && typeof city === 'string' && city.length <= 100;
+            const contentDb = req.app.locals.contentDb || db;
+            if (!valid || !contentDb.prepare(`
+                SELECT 1 FROM resources WHERE governorate = ? AND (? = '' OR city = ?)
+                AND verification_status = 'verified' AND is_demo_data = 0 LIMIT 1
+            `).get(governorate, city, city)) {
+                return res.status(400).json({ error: 'Choose a listed service area.' });
+            }
+            savedServiceArea = JSON.stringify({ governorate, city });
+            updates.push('service_area = ?');
+            params.push(savedServiceArea);
+        }
+
         if (updates.length === 0) {
             return res.status(400).json({ error: 'No valid fields to update.' });
         }
@@ -356,6 +374,7 @@ router.put('/profile', authenticateToken, async (req, res) => {
             if (preferred_language) durableFields.preferred_language = String(preferred_language).substring(0, 5);
             if (onboarding_completed !== undefined) durableFields.onboarding_completed = onboarding_completed ? 1 : 0;
             if (onboarding_preferences) durableFields.onboarding_preferences = JSON.stringify(onboarding_preferences);
+            if (savedServiceArea !== undefined) durableFields.service_area = savedServiceArea;
             const user = await durableDb.updateProfile(req.user.id, durableFields);
             return res.json({ user });
         }
@@ -365,7 +384,7 @@ router.put('/profile', authenticateToken, async (req, res) => {
 
         db.prepare(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`).run(...params);
 
-        const user = db.prepare('SELECT id, email, name, nationality, preferred_language, role, onboarding_completed, onboarding_preferences FROM users WHERE id = ?').get(req.user.id);
+        const user = db.prepare('SELECT id, email, name, nationality, preferred_language, role, onboarding_completed, onboarding_preferences, service_area FROM users WHERE id = ?').get(req.user.id);
 
         if (onboarding_completed) {
             db.prepare(`

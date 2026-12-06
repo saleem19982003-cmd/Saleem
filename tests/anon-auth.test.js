@@ -49,6 +49,25 @@ async function request(method, url, body = null, headers = {}) {
     return { status: response.status, data: JSON.parse(response.body) };
 }
 
+it('saves a listed service area on the signed-in account and rejects GPS data', async () => {
+    const registration = await request('POST', '/api/auth/register-anon', {
+        supabase_uid: 'test-service-area-user',
+        name: 'Service area learner',
+    });
+    assert.equal(registration.status, 201);
+    const headers = { Authorization: `Bearer ${registration.data.token}` };
+    const area = { governorate: 'Cairo', city: 'Cairo' };
+    const update = await request('PUT', '/api/auth/profile', { service_area: area }, headers);
+    assert.equal(update.status, 200);
+    const rejected = await request('PUT', '/api/auth/profile', {
+        service_area: { ...area, latitude: 30, longitude: 31 },
+    }, headers);
+    assert.equal(rejected.status, 400);
+    const profile = await request('GET', '/api/auth/me', null, headers);
+    assert.equal(profile.status, 200);
+    assert.deepEqual(JSON.parse(profile.data.user.service_area), area);
+});
+
 describe('Anonymous Auth: POST /api/auth/register-anon', () => {
     const testUid = 'test-supabase-uid-' + Date.now();
 
