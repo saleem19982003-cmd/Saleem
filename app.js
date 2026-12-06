@@ -3331,8 +3331,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sender === 'assistant') {
             if (meta?.source === 'library' || meta?.libraryMatch) {
                 provenanceBadge = `<span class="msg-role-pill" style="background:rgba(217,119,6,0.14);color:#b45309;"><i class="fa-solid fa-book-bookmark" aria-hidden="true"></i> ${escapeHtml(libraryLabel)}</span>`;
-            } else if (meta?.source === 'ai' && meta?.provider) {
-                provenanceBadge = `<span class="msg-role-pill"><i class="fa-solid fa-bolt" aria-hidden="true"></i> ${escapeHtml(meta.provider)}</span>`;
             }
         }
 
