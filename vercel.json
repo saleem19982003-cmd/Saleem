@@ -11,7 +11,9 @@
           "data/dialect_lessons_600.json",
           "data/culture_lessons_100.json",
           "data/phrases_45.json",
-          "data/community_posts_import.json"
+          "data/community_posts_import.json",
+          "data/shards/dialect/byte-offsets.json",
+          "data/shards/dialect/index.json"
         ]
       }
     },
@@ -60,6 +62,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "data/shards/**",
+      "use": "@vercel/static"
+    },
+    {
       "src": "downloads/**",
       "use": "@vercel/static"
     }
@@ -71,6 +77,15 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/data/shards/(.*)\\.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
         }
       ]
     }

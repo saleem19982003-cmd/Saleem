@@ -24,7 +24,7 @@ after(() => {
 const request = (url, options) => sendRequest(server, url, options);
 
 test('serves public app files while keeping internal files private', async () => {
-    for (const url of ['/', '/app', '/app.js', '/data/phrases_45.json', '/assets/saleem-app-first-open.png']) {
+    for (const url of ['/', '/app', '/app.js', '/data/phrases_45.json', '/data/shards/dialect/en/unit-01.json', '/data/shards/culture/en.json', '/assets/saleem-app-first-open.png']) {
         assert.equal((await request(url)).status, 200, url);
     }
     for (const url of ['/data/saleem.db', '/server/index.js', '/package.json', '/.env']) {
@@ -57,4 +57,16 @@ test('dialect units return bounded lesson data with the original IDs', async () 
     }
     assert.equal((await request('/api/lessons/dialect-unit/0')).status, 400);
     assert.equal((await request('/api/lessons/dialect-unit/41')).status, 404);
+
+    const t0 = performance.now();
+    const projectedRes = await request('/api/lessons/dialect-unit/1?lang=fr');
+    const elapsedMs = performance.now() - t0;
+    assert.equal(projectedRes.status, 200);
+    const projected = JSON.parse(projectedRes.body);
+    assert.equal(projected.total, 600);
+    assert.equal(projected.lang, 'fr');
+    assert.equal(projected.lessons.length, 15);
+    assert.ok(projected.lessons[0].words[0].meaning_fr);
+    assert.equal(projected.lessons[0].words[0].meaning_so, undefined);
+    assert.ok(elapsedMs < 250, `Expected projected shard response <250ms, took ${elapsedMs.toFixed(1)}ms`);
 });

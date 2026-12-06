@@ -33,6 +33,45 @@ describe('Dataset Resilience: File and Structure Verification', () => {
         assert.ok(Array.isArray(data.phrases), 'data.phrases must be an array');
         assert.equal(data.phrases.length, 45, 'Must contain 45 phrases');
     });
+
+    it('all 360 Unit x Language dialect shards and 9 culture shards exist with zero data loss', () => {
+        const shardsRoot = path.join(__dirname, '..', 'data', 'shards');
+        const indexData = JSON.parse(fs.readFileSync(path.join(shardsRoot, 'dialect', 'index.json'), 'utf8'));
+        const offsetsData = JSON.parse(fs.readFileSync(path.join(shardsRoot, 'dialect', 'byte-offsets.json'), 'utf8'));
+        assert.equal(indexData.total, 600);
+        assert.equal(indexData.lessons.length, 600);
+        assert.equal(Object.keys(offsetsData.offsets).length, 40);
+
+        const langs = ['en', 'ar', 'fr', 'am', 'so', 'ti', 'sw', 'ha', 'om'];
+        for (const lang of langs) {
+            const seenDialectIds = [];
+            for (let u = 1; u <= 40; u++) {
+                const shardFile = path.join(shardsRoot, 'dialect', lang, `unit-${String(u).padStart(2, '0')}.json`);
+                assert.ok(fs.existsSync(shardFile), `Missing shard: ${shardFile}`);
+                const shard = JSON.parse(fs.readFileSync(shardFile, 'utf8'));
+                assert.equal(shard.total, 600);
+                assert.equal(shard.lessons.length, 15);
+                for (const lesson of shard.lessons) {
+                    seenDialectIds.push(lesson.id);
+                    assert.equal(lesson.words.length, 10);
+                    assert.equal(lesson.questions.length, 20);
+                    if (lang === 'ar') {
+                        assert.ok(lesson.questions.every(q => Array.isArray(q.options_ar) && !q.options_ar.includes('غير متاح')));
+                    }
+                }
+            }
+            assert.equal(seenDialectIds.length, 600);
+            assert.equal(seenDialectIds[0], 1);
+            assert.equal(seenDialectIds[599], 600);
+
+            const cultureShardFile = path.join(shardsRoot, 'culture', `${lang}.json`);
+            assert.ok(fs.existsSync(cultureShardFile), `Missing culture shard: ${cultureShardFile}`);
+            const cultureShard = JSON.parse(fs.readFileSync(cultureShardFile, 'utf8'));
+            assert.equal(cultureShard.lessons.length, 100);
+            assert.equal(cultureShard.prerequisites.length, 100);
+            assert.ok(Array.isArray(cultureShard.reviewOrigins));
+        }
+    });
 });
 
 describe('Dataset Resilience: Browser & Cache Failure Simulation Suite', () => {

@@ -171,6 +171,12 @@ for (const file of publicFiles) {
     app.get('/' + file, (req, res) => res.sendFile(file, { root: publicRoot }));
 }
 app.use('/assets', express.static(path.join(publicRoot, 'assets'), { index: false, redirect: false }));
+app.use('/data/shards', express.static(path.join(publicRoot, 'data', 'shards'), {
+    index: false,
+    redirect: false,
+    maxAge: '365d',
+    immutable: true,
+}));
 app.get('/app', (req, res) => res.sendFile('app.html', { root: publicRoot }));
 app.get('/', (req, res) => res.sendFile('index.html', { root: publicRoot }));
 

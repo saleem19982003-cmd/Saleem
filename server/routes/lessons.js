@@ -60,24 +60,150 @@ router.get('/', optionalAuth, async (req, res) => {
 });
 
 const dialectUnitSize = 15;
+const SUPPORTED_SHARD_LANGS = new Set(['en', 'ar', 'fr', 'am', 'so', 'ti', 'sw', 'ha', 'om']);
+const dialectMasterPath = path.join(__dirname, '../../data/dialect_lessons_600.json');
+const dialectOffsetsPath = path.join(__dirname, '../../data/shards/dialect/byte-offsets.json');
+const dialectIndexPath = path.join(__dirname, '../../data/shards/dialect/index.json');
+const dialectShardsRoot = path.join(__dirname, '../../data/shards/dialect');
+
 let dialectCurriculum;
+let dialectOffsetsMeta;
+const dialectUnitLru = new Map();
+const MAX_UNIT_LRU = 4;
+
+function getDialectOffsetsMeta() {
+    if (dialectOffsetsMeta !== undefined) return dialectOffsetsMeta;
+    try {
+        if (fs.existsSync(dialectOffsetsPath)) {
+            dialectOffsetsMeta = JSON.parse(fs.readFileSync(dialectOffsetsPath, 'utf8'));
+            return dialectOffsetsMeta;
+        }
+    } catch (err) {
+        console.warn('Dialect byte-offsets fallback notice:', err.message);
+    }
+    dialectOffsetsMeta = null;
+    return null;
+}
+
+function readDialectUnitSlice(unit) {
+    if (dialectUnitLru.has(unit)) {
+        const cached = dialectUnitLru.get(unit);
+        dialectUnitLru.delete(unit);
+        dialectUnitLru.set(unit, cached);
+        return cached;
+    }
+
+    const meta = getDialectOffsetsMeta();
+    if (meta && meta.offsets) {
+        const range = meta.offsets[String(unit)];
+        if (!range) return { total: meta.total || 600, lessons: null };
+        const [startByte, byteLength] = range;
+        const fd = fs.openSync(dialectMasterPath, 'r');
+        try {
+            const buf = Buffer.allocUnsafe(byteLength);
+            fs.readSync(fd, buf, 0, byteLength, startByte);
+            const lessons = JSON.parse('[' + buf.toString('utf8') + ']');
+            const result = { total: meta.total || 600, lessons };
+            if (dialectUnitLru.size >= MAX_UNIT_LRU) {
+                const oldestKey = dialectUnitLru.keys().next().value;
+                dialectUnitLru.delete(oldestKey);
+            }
+            dialectUnitLru.set(unit, result);
+            return result;
+        } finally {
+            fs.closeSync(fd);
+        }
+    }
+
+    dialectCurriculum ??= JSON.parse(fs.readFileSync(dialectMasterPath, 'utf8')).lessons;
+    const offset = (unit - 1) * dialectUnitSize;
+    if (offset >= dialectCurriculum.length) {
+        return { total: dialectCurriculum.length, lessons: null };
+    }
+    return {
+        total: dialectCurriculum.length,
+        lessons: dialectCurriculum.slice(offset, offset + dialectUnitSize),
+    };
+}
+
+function projectLessonForLang(lesson, lang) {
+    return {
+        id: lesson.id,
+        title_ar: lesson.title_ar,
+        title_en: lesson.title_en,
+        words: (lesson.words || []).map(w => {
+            const base = { word: w.word, pronunciation: w.pronunciation, category: w.category, level: w.level };
+            if (lang === 'en') {
+                base.english = w.english;
+                base.example_english = w.example_english;
+            } else if (lang === 'ar') {
+                base.meaning = w.meaning;
+                base.example = w.example;
+                base.english = w.english;
+            } else {
+                base[`meaning_${lang}`] = w[`meaning_${lang}`];
+                base[`example_${lang}`] = w[`example_${lang}`];
+            }
+            return base;
+        }),
+        questions: (lesson.questions || []).map(q => {
+            if (lang === 'en') return { question_en: q.question_en, options: q.options, answer: q.answer, explanation: q.explanation };
+            if (lang === 'ar') return { question: q.question, options: q.options, answer: q.answer, explanation: q.explanation };
+            return {
+                answer: q.answer,
+                [`question_${lang}`]: q[`question_${lang}`],
+                [`options_${lang}`]: q[`options_${lang}`],
+                [`explanation_${lang}`]: q[`explanation_${lang}`],
+            };
+        }),
+    };
+}
+
+router.get('/dialect-index', (req, res) => {
+    if (fs.existsSync(dialectIndexPath)) {
+        return res.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800').sendFile(dialectIndexPath);
+    }
+    const meta = getDialectOffsetsMeta();
+    return res.set('Cache-Control', 'public, max-age=3600').json({
+        total: meta?.total || 600,
+        unitSize: dialectUnitSize,
+        units: meta?.units || 40,
+    });
+});
 
 router.get('/dialect-unit/:unit', (req, res) => {
     const unit = Number(req.params.unit);
     if (!Number.isSafeInteger(unit) || unit < 1) {
         return res.status(400).json({ error: 'Invalid unit number.' });
     }
-    dialectCurriculum ??= JSON.parse(fs.readFileSync(
-        path.join(__dirname, '../../data/dialect_lessons_600.json'), 'utf8'
-    )).lessons;
 
-    const offset = (unit - 1) * dialectUnitSize;
-    if (offset >= dialectCurriculum.length) {
+    const requestedLang = typeof req.query.lang === 'string' ? req.query.lang.trim().toLowerCase() : '';
+    if (SUPPORTED_SHARD_LANGS.has(requestedLang)) {
+        const shardPath = path.join(dialectShardsRoot, requestedLang, `unit-${String(unit).padStart(2, '0')}.json`);
+        if (fs.existsSync(shardPath)) {
+            return res
+                .set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800')
+                .sendFile(shardPath);
+        }
+    }
+
+    const { total, lessons } = readDialectUnitSlice(unit);
+    if (!lessons) {
         return res.status(404).json({ error: 'Unit not found.' });
     }
-    return res.set('Cache-Control', 'public, max-age=3600').json({
-        total: dialectCurriculum.length,
-        lessons: dialectCurriculum.slice(offset, offset + dialectUnitSize),
+
+    if (SUPPORTED_SHARD_LANGS.has(requestedLang)) {
+        return res.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800').json({
+            total,
+            unit,
+            lang: requestedLang,
+            lessons: lessons.map(l => projectLessonForLang(l, requestedLang)),
+        });
+    }
+
+    return res.set('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400').json({
+        total,
+        lessons,
     });
 });
 
