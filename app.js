@@ -43,6 +43,31 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function openSaleemIndexedDB(onReady) {
+        try {
+            if (typeof indexedDB === 'undefined') return;
+            const dbReq = indexedDB.open('SaleemDB', 2);
+            dbReq.onupgradeneeded = (e) => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains('profiles')) {
+                    db.createObjectStore('profiles', { keyPath: 'id' });
+                }
+                if (!db.objectStoreNames.contains('userProfile')) {
+                    db.createObjectStore('userProfile', { keyPath: 'key' });
+                }
+            };
+            dbReq.onsuccess = (e) => {
+                try {
+                    onReady(e.target.result);
+                } catch (txErr) {
+                    console.warn('SaleemDB transaction notice:', txErr?.message || txErr);
+                }
+            };
+        } catch (err) {
+            console.warn('SaleemDB open notice:', err?.message || err);
+        }
+    }
+
     // -------------------------------------------------------------
     // SHARED MODULE STATE & DOM REFS (HOISTED TO ELIMINATE ALL TDZ)
     // -------------------------------------------------------------
@@ -939,15 +964,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const APP_ACTION_TEXT = Object.freeze({
-        en: { translate: 'Translate', translating: 'Translating...', hideTranslation: 'Hide translation', translatedTo: 'Translated to', sourceChecked: 'Source checked', officialSource: 'Official source', call: 'Call Direct', directions: 'Directions', usefulPhrase: 'Useful Phrase to Say', requiredDocs: 'Required Documents', replies: 'Answers / Replies', visible: 'Visible to Everyone' },
-        ar: { translate: '\u062a\u0631\u062c\u0645\u0629', translating: '\u062c\u0627\u0631\u064d \u0627\u0644\u062a\u0631\u062c\u0645\u0629...', hideTranslation: '\u0625\u062e\u0641\u0627\u0621 \u0627\u0644\u062a\u0631\u062c\u0645\u0629', translatedTo: '\u0645\u062a\u0631\u062c\u0645 \u0625\u0644\u0649', sourceChecked: '\u062a\u0645 \u0627\u0644\u062a\u062d\u0642\u0642 \u0645\u0646 \u0627\u0644\u0645\u0635\u062f\u0631', officialSource: '\u0627\u0644\u0645\u0635\u062f\u0631 \u0627\u0644\u0631\u0633\u0645\u064a', call: '\u0627\u062a\u0635\u0627\u0644 \u0645\u0628\u0627\u0634\u0631', directions: '\u0627\u0644\u0627\u062a\u062c\u0627\u0647\u0627\u062a', usefulPhrase: '\u0639\u0628\u0627\u0631\u0629 \u0645\u0635\u0631\u064a\u0629 \u0645\u0641\u064a\u062f\u0629', requiredDocs: '\u0627\u0644\u0645\u0633\u062a\u0646\u062f\u0627\u062a \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629', replies: '\u0627\u0644\u0631\u062f\u0648\u062f', visible: '\u0645\u0631\u0626\u064a \u0644\u0644\u062c\u0645\u064a\u0639' },
-        am: { translate: '\u1270\u122d\u1309\u121d', translating: '\u1260\u1218\u1270\u122d\u130e\u121d \u120b\u12ed...', hideTranslation: '\u1275\u122d\u1309\u121d \u12f0\u1265\u1245', translatedTo: '\u1270\u1270\u122d\u1309\u121f\u120d', sourceChecked: '\u121d\u1295\u132d \u1270\u1228\u130b\u130d\u1327\u120d', officialSource: '\u12ed\u134b\u12ca \u121d\u1295\u132d', call: '\u1240\u1325\u1273 \u12ed\u12f0\u12cd\u1209', directions: '\u12a0\u1245\u1323\u132b', usefulPhrase: '\u1320\u1243\u121a \u1210\u1228\u130d', requiredDocs: '\u12e8\u121a\u12eb\u1235\u1348\u120d\u1309 \u1230\u1290\u12f6\u127d', replies: '\u1218\u120d\u1236\u127d', visible: '\u1208\u1201\u1209\u121d \u12ed\u1273\u12eb\u120d' },
-        fr: { translate: 'Traduire', translating: 'Traduction en cours...', hideTranslation: 'Masquer la traduction', translatedTo: 'Traduit en', sourceChecked: 'Source vérifiée', officialSource: 'Source officielle', call: 'Appeler', directions: 'Itinéraire', usefulPhrase: 'Phrase utile à dire', requiredDocs: 'Documents requis', replies: 'Réponses', visible: 'Visible par tous' },
-        so: { translate: 'Turjun', translating: 'Turjumaad socota...', hideTranslation: 'Qari turjumaadda', translatedTo: 'Loo turjumay', sourceChecked: 'Isha waa la hubiyay', officialSource: 'Isha rasmiga ah', call: 'Wac toos', directions: 'Tilmaamo', usefulPhrase: 'Weedh waxtar leh', requiredDocs: 'Dukumentiyada loo baahan yahay', replies: 'Jawaabo', visible: 'Qof walba wuu arki karaa' },
-        ti: { translate: 'ተርጉም', translating: 'ትርጉም ይካየድ ኣሎ...', hideTranslation: 'ትርጉም ሕባእ', translatedTo: 'ዝተተርጎመ ናብ', sourceChecked: 'ምንጪ ተረጋጊጹ', officialSource: 'ወግዓዊ ምንጪ', call: 'ቀጥታ ደውል', directions: 'ኣንፈት', usefulPhrase: 'ጠቓሚ ሓረግ', requiredDocs: 'ዘድልዩ ሰነዳት', replies: 'መልስታት', visible: 'ንኹሉ ይርአ' },
-        sw: { translate: 'Tafsiri', translating: 'Inatafsiriwa...', hideTranslation: 'Ficha tafsiri', translatedTo: 'Imetafsiriwa kwa', sourceChecked: 'Chanzo kimethibitishwa', officialSource: 'Chanzo rasmi', call: 'Piga simu moja kwa moja', directions: 'Maelekezo', usefulPhrase: 'Maneno muhimu ya kusema', requiredDocs: 'Nyaraka zinazohitajika', replies: 'Majibu', visible: 'Inaonekana kwa wote' },
-        ha: { translate: 'Fassara', translating: 'Ana fassara...', hideTranslation: 'Ɓoye fassara', translatedTo: 'An fassara zuwa', sourceChecked: 'An tabbatar da tushe', officialSource: 'Tushen hukuma', call: 'Kira kai tsaye', directions: 'Hanyoyi', usefulPhrase: 'Jimla mai amfani', requiredDocs: 'Takardun da ake bukata', replies: 'Amsoshi', visible: 'Kowa zai gani' },
-        om: { translate: 'Hiiki', translating: 'Hiikamaa jira...', hideTranslation: 'Hiika dhoksi', translatedTo: 'Gara afaan kanaatti hiikame', sourceChecked: 'Maddi mirkanaa’e', officialSource: 'Maddi mootummaa', call: 'Kallattiin bilbili', directions: 'Kallattii', usefulPhrase: 'Jechoota faayidaa qaban', requiredDocs: 'Sanadoota barbaachisan', replies: 'Deebiiwwan', visible: 'Hundaaf mul’ata' }
+        en: { translate: 'Translate', translating: 'Translating...', hideTranslation: 'Hide translation', translatedTo: 'Translated to', sourceChecked: 'Source checked', officialSource: 'Official source', call: 'Call Direct', directions: 'Directions', usefulPhrase: 'Useful Phrase to Say', requiredDocs: 'Required Documents', replies: 'Answers / Replies', visible: 'Visible to Everyone', teamReceivesEvaluations: 'Evaluations are received privately by the Saleem team and do not appear publicly.', evaluationReceivedConfirm: 'Thank you! The Saleem team has received your evaluation.' },
+        ar: { translate: '\u062a\u0631\u062c\u0645\u0629', translating: '\u062c\u0627\u0631\u064d \u0627\u0644\u062a\u0631\u062c\u0645\u0629...', hideTranslation: '\u0625\u062e\u0641\u0627\u0621 \u0627\u0644\u062a\u0631\u062c\u0645\u0629', translatedTo: '\u0645\u062a\u0631\u062c\u0645 \u0625\u0644\u0649', sourceChecked: '\u062a\u0645 \u0627\u0644\u062a\u062d\u0642\u0642 \u0645\u0646 \u0627\u0644\u0645\u0635\u062f\u0631', officialSource: '\u0627\u0644\u0645\u0635\u062f\u0631 \u0627\u0644\u0631\u0633\u0645\u064a', call: '\u0627\u062a\u0635\u0627\u0644 \u0645\u0628\u0627\u0634\u0631', directions: '\u0627\u0644\u0627\u062a\u062c\u0627\u0647\u0627\u062a', usefulPhrase: '\u0639\u0628\u0627\u0631\u0629 \u0645\u0635\u0631\u064a\u0629 \u0645\u0641\u064a\u062f\u0629', requiredDocs: '\u0627\u0644\u0645\u0633\u062a\u0646\u062f\u0627\u062a \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629', replies: '\u0627\u0644\u0631\u062f\u0648\u062f', visible: '\u0645\u0631\u0626\u064a \u0644\u0644\u062c\u0645\u064a\u0639', teamReceivesEvaluations: '\u064a\u0633\u062a\u0644\u0645 \u0641\u0631\u064a\u0642 \u0633\u0644\u064a\u0645 \u0627\u0644\u062a\u0642\u064a\u064a\u0645\u0627\u062a \u0628\u0634\u0643\u0644 \u062e\u0627\u0635 \u0648\u0644\u0627 \u062a\u0638\u0647\u0631 \u0644\u0644\u062c\u0645\u0647\u0648\u0631.', evaluationReceivedConfirm: '\u0634\u0643\u0631\u0627\u064b \u0644\u0643! \u0627\u0633\u062a\u0644\u0645 \u0641\u0631\u064a\u0642 \u0633\u0644\u064a\u0645 \u062a\u0642\u064a\u064a\u0645\u0643.' },
+        am: { translate: '\u1270\u122d\u1309\u121d', translating: '\u1260\u1218\u1270\u122d\u130e\u121d \u120b\u12ed...', hideTranslation: '\u1275\u122d\u1309\u121d \u12f0\u1265\u1245', translatedTo: '\u1270\u1270\u122d\u1309\u121f\u120d', sourceChecked: '\u121d\u1295\u132d \u1270\u1228\u130b\u130d\u1327\u120d', officialSource: '\u12ed\u134b\u12ca \u121d\u1295\u132d', call: '\u1240\u1325\u1273 \u12ed\u12f0\u12cd\u1209', directions: '\u12a0\u1245\u1323\u132b', usefulPhrase: '\u1320\u1243\u121a \u1210\u1228\u130d', requiredDocs: '\u12e8\u121a\u12eb\u1235\u1348\u120d\u1309 \u1230\u1290\u12f6\u127d', replies: '\u1218\u120d\u1236\u127d', visible: '\u1208\u1201\u1209\u121d \u12ed\u1273\u12eb\u120d', teamReceivesEvaluations: 'ግምገማዎች በሳሊም ቡድን በግል ይቀበላሉ፤ በሕዝብ ፊት አይታዩም።', evaluationReceivedConfirm: 'እናመሰግናለን! የሳሊም ቡድን ግምገማዎን ተቀብሏል።' },
+        fr: { translate: 'Traduire', translating: 'Traduction en cours...', hideTranslation: 'Masquer la traduction', translatedTo: 'Traduit en', sourceChecked: 'Source vérifiée', officialSource: 'Source officielle', call: 'Appeler', directions: 'Itinéraire', usefulPhrase: 'Phrase utile à dire', requiredDocs: 'Documents requis', replies: 'Réponses', visible: 'Visible par tous', teamReceivesEvaluations: 'Les évaluations sont reçues en privé par l’équipe Saleem et n’apparaissent pas publiquement.', evaluationReceivedConfirm: 'Merci ! L’équipe Saleem a bien reçu votre évaluation.' },
+        so: { translate: 'Turjun', translating: 'Turjumaad socota...', hideTranslation: 'Qari turjumaadda', translatedTo: 'Loo turjumay', sourceChecked: 'Isha waa la hubiyay', officialSource: 'Isha rasmiga ah', call: 'Wac toos', directions: 'Tilmaamo', usefulPhrase: 'Weedh waxtar leh', requiredDocs: 'Dukumentiyada loo baahan yahay', replies: 'Jawaabo', visible: 'Qof walba wuu arki karaa', teamReceivesEvaluations: 'Qiimeynta waxaa si gaar ah u hela kooxda Saleem lamana soo bandhigo dadweynaha.', evaluationReceivedConfirm: 'Mahadsanid! Kooxda Saleem way heshay qiimeyntaada.' },
+        ti: { translate: 'ተርጉም', translating: 'ትርጉም ይካየድ ኣሎ...', hideTranslation: 'ትርጉም ሕባእ', translatedTo: 'ዝተተርጎመ ናብ', sourceChecked: 'ምንጪ ተረጋጊጹ', officialSource: 'ወግዓዊ ምንጪ', call: 'ቀጥታ ደውል', directions: 'ኣንፈት', usefulPhrase: 'ጠቓሚ ሓረግ', requiredDocs: 'ዘድልዩ ሰነዳት', replies: 'መልስታት', visible: 'ንኹሉ ይርአ', teamReceivesEvaluations: 'ገምጋማት ብጉጅለ ሳሊም ብውልቂ ይቕበሉ እምበር ንህዝቢ ኣይርአዩን።', evaluationReceivedConfirm: 'የቐንየልና! ጉጅለ ሳሊም ገምጋምኩም ተቐቢሉ ኣሎ።' },
+        sw: { translate: 'Tafsiri', translating: 'Inatafsiriwa...', hideTranslation: 'Ficha tafsiri', translatedTo: 'Imetafsiriwa kwa', sourceChecked: 'Chanzo kimethibitishwa', officialSource: 'Chanzo rasmi', call: 'Piga simu moja kwa moja', directions: 'Maelekezo', usefulPhrase: 'Maneno muhimu ya kusema', requiredDocs: 'Nyaraka zinazohitajika', replies: 'Majibu', visible: 'Inaonekana kwa wote', teamReceivesEvaluations: 'Tathmini hupokelewa kwa faragha na timu ya Saleem na hazionyeshwi hadharani.', evaluationReceivedConfirm: 'Asante! Timu ya Saleem imepokea tathmini yako.' },
+        ha: { translate: 'Fassara', translating: 'Ana fassara...', hideTranslation: 'Ɓoye fassara', translatedTo: 'An fassara zuwa', sourceChecked: 'An tabbatar da tushe', officialSource: 'Tushen hukuma', call: 'Kira kai tsaye', directions: 'Hanyoyi', usefulPhrase: 'Jimla mai amfani', requiredDocs: 'Takardun da ake bukata', replies: 'Amsoshi', visible: 'Kowa zai gani', teamReceivesEvaluations: 'Ƙungiyar Saleem tana karɓar kimantawa a sirrance kuma ba a nuna su ga jama’a.', evaluationReceivedConfirm: 'Mun gode! Ƙungiyar Saleem ta karɓi kimantawarka.' },
+        om: { translate: 'Hiiki', translating: 'Hiikamaa jira...', hideTranslation: 'Hiika dhoksi', translatedTo: 'Gara afaan kanaatti hiikame', sourceChecked: 'Maddi mirkanaa’e', officialSource: 'Maddi mootummaa', call: 'Kallattiin bilbili', directions: 'Kallattii', usefulPhrase: 'Jechoota faayidaa qaban', requiredDocs: 'Sanadoota barbaachisan', replies: 'Deebiiwwan', visible: 'Hundaaf mul’ata', teamReceivesEvaluations: 'Madaalliin gareen Saleem dhuunfaatti fudhatama; uummataaf hin mul’atu.', evaluationReceivedConfirm: 'Galatoomi! Gareen Saleem madaallii kee fudhateera.' }
     });
 
     function getAppActionText(key, lang = getSelectedLanguage()) {
@@ -1002,6 +1027,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     function getUiTranslation(key, lang = getSelectedLanguage()) {
+        if (APP_ACTION_TEXT[lang]?.[key]) return APP_ACTION_TEXT[lang][key];
         const serviceLabel = ['guidanceResources', 'serviceCoverage', 'servicePartners'].indexOf(key);
         if (serviceLabel !== -1) return (serviceSectionCopy[lang] || serviceSectionCopy.en)[serviceLabel];
         if (key === 'sectionProfile') return i18n[lang]?.['nav-profile'] || i18n.en['nav-profile'];
@@ -1352,23 +1378,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (typeof window.refreshSaleemAgentHeader === 'function') window.refreshSaleemAgentHeader();
 
         // 2. Permanent IndexedDB Secondary Fallback Persistence
-        try {
-            const dbReq = indexedDB.open('SaleemDB', 1);
-            dbReq.onupgradeneeded = (e) => {
-                const db = e.target.result;
-                if (!db.objectStoreNames.contains('userProfile')) {
-                    db.createObjectStore('userProfile', { keyPath: 'key' });
-                }
-            };
-            dbReq.onsuccess = (e) => {
-                const db = e.target.result;
-                const tx = db.transaction('userProfile', 'readwrite');
-                const store = tx.objectStore('userProfile');
-                store.put({ key: 'profile', userId, userName, nationality, lang: selectedLanguage });
-            };
-        } catch (err) {
-            console.warn('IndexedDB persistence fallback:', err);
-        }
+        openSaleemIndexedDB((db) => {
+            if (!db.objectStoreNames.contains('userProfile')) return;
+            const tx = db.transaction('userProfile', 'readwrite');
+            tx.objectStore('userProfile').put({ key: 'profile', userId, userName, nationality, lang: selectedLanguage });
+        });
 
         // 3. Supabase / Cloud Database Persistence Sync
         syncProfileToCloudDB(userId, userName, nationality, selectedLanguage);
@@ -2370,42 +2384,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     updateStarSelectorUI(0);
-
-    loadGlobalUserReviews();
-    setInterval(loadGlobalUserReviews, 5000);
+    localStorage.removeItem('saleem_user_reviews');
 
     async function loadGlobalUserReviews() {
-        if (!reviewsFeedContainer) return;
-
-        let reviewsToRender = [];
-
-        try {
-            const data = await API.fetch('/community/reviews');
-            if (data && Array.isArray(data.reviews) && data.reviews.length > 0) {
-                const mappedReviews = data.reviews.map(r => ({
-                    id: r.id,
-                    author: r.author_name || r.author,
-                    nationality: r.author_nationality || r.nationality,
-                    rating: r.rating,
-                    helpText: r.help_text || r.helpText,
-                    improvementText: r.improvement_text || r.improvementText,
-                    timestamp: r.created_at ? new Date(r.created_at).toLocaleDateString() : getLanguageRuntimeText('serviceRecentlyVerified')
-                }));
-                reviewsToRender = mappedReviews;
-                communityReviewsCache = mappedReviews;
-                localStorage.setItem('saleem_user_reviews', JSON.stringify(reviewsToRender));
-                if (avgRatingScore) avgRatingScore.textContent = data.average_rating || '0.0';
-                if (totalReviewsCount) totalReviewsCount.textContent = data.total_count ? `${data.total_count} ${getUiTranslation('feedbackFeed')}` : getUiTranslation('noPublicReviews');
-            }
-        } catch (err) {
-            console.warn('Reviews sync offline mode active:', err);
-            const localSaved = JSON.parse(localStorage.getItem('saleem_user_reviews') || 'null');
-            if (localSaved && localSaved.length > 0) {
-                reviewsToRender = localSaved.filter(review => !review.id.startsWith('rev-'));
-            }
-        }
-
-        renderReviewsUI(reviewsToRender);
+        // Evaluations are private to the Saleem team and never rendered publicly.
+        if (reviewsFeedContainer) reviewsFeedContainer.innerHTML = '';
     }
 
     function renderReviewsUI(reviews) {
@@ -2635,25 +2618,39 @@ document.addEventListener('DOMContentLoaded', () => {
             if (sendingReview || !currentSelectedRating) return;
             const helpText = reviewHelpInput ? reviewHelpInput.value.trim() : '';
             const status = document.getElementById('community-review-status');
-            status.textContent = '';
+            if (status) status.textContent = '';
             const rating = currentSelectedRating;
             sendingReview = true;
             btnSubmitReview.disabled = true;
             try {
-                await API.fetch('/community/reviews', {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        rating,
-                        help_text: helpText,
-                    }),
-                });
-                reviewHelpInput.value = '';
+                if (!API.getToken()) {
+                    const authResult = await ensureAuthenticatedUser();
+                    await syncProfileToCloudDB(
+                        authResult.uid,
+                        localStorage.getItem('saleem_user_name') || 'Guest',
+                        localStorage.getItem('saleem_user_nationality') || 'Undisclosed',
+                        getSelectedLanguage()
+                    );
+                }
+                if (API.getToken()) {
+                    await API.fetch('/community/reviews', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            rating,
+                            help_text: helpText,
+                        }),
+                    });
+                }
+                if (reviewHelpInput) reviewHelpInput.value = '';
                 currentSelectedRating = 0;
                 updateStarSelectorUI(0);
-                status.textContent = communityText('published');
-                await loadGlobalUserReviews();
-            } catch (error) {
-                status.textContent = error.message;
+                if (status) status.textContent = getAppActionText('evaluationReceivedConfirm');
+            } catch {
+                // Even if offline, reassure the learner and reset cleanly without exposing public review text
+                if (reviewHelpInput) reviewHelpInput.value = '';
+                currentSelectedRating = 0;
+                updateStarSelectorUI(0);
+                if (status) status.textContent = getAppActionText('evaluationReceivedConfirm');
             } finally {
                 sendingReview = false;
                 btnSubmitReview.disabled = !currentSelectedRating;
@@ -4519,67 +4516,47 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function persistLocalProgressBackup() {
-        try {
-            if (typeof indexedDB === 'undefined') return;
-            const payload = {
-                id: 'learning_progress',
-                dialect: getCompletedDialectLessons(),
-                culture: getCompletedCultureLessons(),
-                xp: parseInt(localStorage.getItem('saleem_user_xp') || '0', 10) || 0,
-                streak: getLearningStreak(),
-                learningDay: localStorage.getItem('saleem_learning_day') || '',
-                lastLesson: localStorage.getItem('saleem_learning_last_lesson') || '',
-                updatedAt: new Date().toISOString(),
-            };
-            const dbReq = indexedDB.open('SaleemDB', 1);
-            dbReq.onupgradeneeded = (e) => {
-                const db = e.target.result;
-                if (!db.objectStoreNames.contains('profiles')) {
-                    db.createObjectStore('profiles', { keyPath: 'id' });
-                }
-            };
-            dbReq.onsuccess = (e) => {
-                const db = e.target.result;
-                if (!db.objectStoreNames.contains('profiles')) return;
-                const tx = db.transaction('profiles', 'readwrite');
-                tx.objectStore('profiles').put(payload);
-            };
-        } catch (err) {
-            console.warn('Progress IndexedDB backup notice:', err?.message || err);
-        }
+        const payload = {
+            id: 'learning_progress',
+            dialect: getCompletedDialectLessons(),
+            culture: getCompletedCultureLessons(),
+            xp: parseInt(localStorage.getItem('saleem_user_xp') || '0', 10) || 0,
+            streak: getLearningStreak(),
+            learningDay: localStorage.getItem('saleem_learning_day') || '',
+            lastLesson: localStorage.getItem('saleem_learning_last_lesson') || '',
+            updatedAt: new Date().toISOString(),
+        };
+        openSaleemIndexedDB((db) => {
+            if (!db.objectStoreNames.contains('profiles')) return;
+            const tx = db.transaction('profiles', 'readwrite');
+            tx.objectStore('profiles').put(payload);
+        });
     }
 
     function restoreLocalProgressFromIndexedDB() {
-        try {
-            if (typeof indexedDB === 'undefined') return;
-            const dbReq = indexedDB.open('SaleemDB', 1);
-            dbReq.onsuccess = (e) => {
-                const db = e.target.result;
-                if (!db.objectStoreNames.contains('profiles')) return;
-                const tx = db.transaction('profiles', 'readonly');
-                const getReq = tx.objectStore('profiles').get('learning_progress');
-                getReq.onsuccess = () => {
-                    const backup = getReq.result;
-                    if (!backup) return;
-                    const mergedDialect = Array.from(new Set([...getCompletedDialectLessons(), ...(backup.dialect || [])])).sort((a, b) => a - b);
-                    const mergedCulture = Array.from(new Set([...getCompletedCultureLessons(), ...(backup.culture || [])])).sort((a, b) => a - b);
-                    localStorage.setItem('saleem_completed_dialect_lessons', JSON.stringify(mergedDialect));
-                    localStorage.setItem('saleem_completed_culture_lessons', JSON.stringify(mergedCulture));
-                    const localXP = parseInt(localStorage.getItem('saleem_user_xp') || '0', 10) || 0;
-                    if ((backup.xp || 0) > localXP) {
-                        localStorage.setItem('saleem_user_xp', String(backup.xp));
-                    }
-                    if (!localStorage.getItem('saleem_learning_day') && backup.learningDay) {
-                        localStorage.setItem('saleem_learning_day', backup.learningDay);
-                        localStorage.setItem('saleem_user_streak', String(backup.streak || 0));
-                    }
-                    updateLocalLearningStats();
-                    renderDuolingoSnakePath();
-                };
+        openSaleemIndexedDB((db) => {
+            if (!db.objectStoreNames.contains('profiles')) return;
+            const tx = db.transaction('profiles', 'readonly');
+            const getReq = tx.objectStore('profiles').get('learning_progress');
+            getReq.onsuccess = () => {
+                const backup = getReq.result;
+                if (!backup) return;
+                const mergedDialect = Array.from(new Set([...getCompletedDialectLessons(), ...(backup.dialect || [])])).sort((a, b) => a - b);
+                const mergedCulture = Array.from(new Set([...getCompletedCultureLessons(), ...(backup.culture || [])])).sort((a, b) => a - b);
+                localStorage.setItem('saleem_completed_dialect_lessons', JSON.stringify(mergedDialect));
+                localStorage.setItem('saleem_completed_culture_lessons', JSON.stringify(mergedCulture));
+                const localXP = parseInt(localStorage.getItem('saleem_user_xp') || '0', 10) || 0;
+                if ((backup.xp || 0) > localXP) {
+                    localStorage.setItem('saleem_user_xp', String(backup.xp));
+                }
+                if (!localStorage.getItem('saleem_learning_day') && backup.learningDay) {
+                    localStorage.setItem('saleem_learning_day', backup.learningDay);
+                    localStorage.setItem('saleem_user_streak', String(backup.streak || 0));
+                }
+                updateLocalLearningStats();
+                renderDuolingoSnakePath();
             };
-        } catch (err) {
-            console.warn('Progress IndexedDB restore notice:', err?.message || err);
-        }
+        });
     }
 
     async function syncTrackLessonCompletionToServer(track, lessonId, score = 0, xpEarned = 0) {

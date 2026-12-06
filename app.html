@@ -298,11 +298,13 @@
                         </section>
                     </div>
 
-                    <!-- Live User Reviews & Impact -->
-                    <div style="margin-top: 24px;" class="grid-2 community-review-section">
-                        <!-- Submit Review Card -->
+                    <!-- Private Team Evaluation Box (Public Reviews Feed Hidden by Design) -->
+                    <div style="margin-top: 24px;" class="community-review-section">
                         <details class="card action-card community-rating">
                             <summary data-i18n="reviewHeading"><i class="fa-solid fa-star text-gold"></i> Rate Saleem & Recommend Improvements</summary>
+                            <p id="team-evaluation-notice" data-i18n="teamReceivesEvaluations" style="font-size: 13px; color: var(--emerald); background: rgba(15, 143, 135, 0.08); border: 1px solid rgba(15, 143, 135, 0.22); border-radius: 10px; padding: 10px 12px; margin: 10px 0 14px;">
+                                <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> <span>Evaluations are received privately by the Saleem team and do not appear publicly.</span>
+                            </p>
                             <div style="margin-bottom: 12px;">
                                 <label data-i18n="ratingScore" style="font-size: 12px; color: var(--warm-sand); font-weight: 600; display: block; margin-bottom: 6px;">Rating Score:</label>
                                 <div id="star-rating-selector" style="display: flex; gap: 8px; font-size: 22px; color: #FBBF24; cursor: pointer;">
@@ -316,22 +318,20 @@
 
                             <textarea id="review-help-text" data-i18n-ph="reviewHelpPlaceholder" aria-label="Optional review comment" maxlength="1000" placeholder="Optional comment" class="form-control" style="height: 80px; margin-bottom: 10px;"></textarea>
                             <button class="btn btn-primary" id="btn-submit-review" disabled data-i18n="submitFeedback" style="width: 100%; justify-content: center;"><i class="fa-solid fa-paper-plane"></i> Submit Feedback</button>
-                            <p id="community-review-status" role="status"></p>
+                            <p id="community-review-status" role="status" style="margin-top: 10px; font-weight: 600; color: var(--emerald);"></p>
                         </details>
 
-                        <!-- Average Rating Card -->
-                        <div class="card" style="text-align: center; display: flex; flex-direction: column; justify-content: center; background: linear-gradient(135deg, rgba(15, 76, 129, 0.3), rgba(31, 41, 59, 0.95)); border: 1px solid var(--warm-sand);">
-                            <div style="font-size: 44px; font-weight: 800; color: #FBBF24; line-height: 1;" id="avg-rating-score">0.0</div>
-                            <h4 data-i18n="communityAverage" style="font-size: 15px; color: #fff; margin-bottom: 4px;">Community Average Rating</h4>
-                            <p data-i18n="noPublicReviews" style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;" id="total-reviews-count">No public reviews yet</p>
+                        <!-- Public Average Rating & Public Reviews Feed Intentionally Hidden (Private to Saleem Team) -->
+                        <div class="card" hidden aria-hidden="true" style="display: none !important;">
+                            <div id="avg-rating-score">0.0</div>
+                            <h4 data-i18n="communityAverage">Community Average Rating</h4>
+                            <p data-i18n="noPublicReviews" id="total-reviews-count">No public reviews yet</p>
                         </div>
                     </div>
 
-                    <div class="card community-review-section" style="margin-top: 16px;">
-                        <h4 data-i18n="feedbackFeed" style="font-size: 14px; margin-bottom: 12px;"><i class="fa-solid fa-comments"></i> Community Feedback Feed</h4>
-                        <div id="reviews-feed-container" style="display: flex; flex-direction: column; gap: 12px;">
-                            <!-- Reviews render dynamically -->
-                        </div>
+                    <div class="card community-review-section" hidden aria-hidden="true" style="display: none !important;">
+                        <h4 data-i18n="feedbackFeed"><i class="fa-solid fa-comments"></i> Community Feedback Feed</h4>
+                        <div id="reviews-feed-container"></div>
                     </div>
                 </section>
 

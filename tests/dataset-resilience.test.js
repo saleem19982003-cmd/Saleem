@@ -505,4 +505,21 @@ describe('Full-DOM app.js Startup & Zero-TDZ Regression Suite', () => {
         assert.deepEqual(errors, []);
         assert.match(elementsById.get('duolingo-snake-view').innerHTML, /duolingo-snake-node/);
     });
+
+    it('keeps evaluations private to the Saleem team, hides public reviews feed, and unifies SaleemDB v2 schema', async () => {
+        assert.match(appHtml, /id="team-evaluation-notice"[^>]*data-i18n="teamReceivesEvaluations"/);
+        assert.match(appHtml, /class="card"[^>]*hidden[^>]*style="display:\s*none\s*!important;"[\s\S]*?id="avg-rating-score"/);
+        assert.match(appHtml, /class="card community-review-section"[^>]*hidden[^>]*style="display:\s*none\s*!important;"[\s\S]*?id="reviews-feed-container"/);
+        assert.doesNotMatch(appSrc, /setInterval\(loadGlobalUserReviews/);
+        assert.match(appSrc, /indexedDB\.open\('SaleemDB',\s*2\)/);
+        assert.doesNotMatch(appSrc, /indexedDB\.open\('SaleemDB',\s*1\)/);
+
+        const { elementsById, errors } = await bootAppWithStorage({
+            saleem_user_name: 'Kanie',
+            saleem_user_nationality: 'Sudan',
+            saleem_ui_lang: 'en',
+        });
+        assert.deepEqual(errors, []);
+        assert.equal(elementsById.get('reviews-feed-container').innerHTML, '');
+    });
 });
