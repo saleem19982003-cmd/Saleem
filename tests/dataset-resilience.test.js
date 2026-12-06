@@ -281,3 +281,228 @@ describe('Dataset Resilience: Browser & Cache Failure Simulation Suite', () => {
         assert.ok(!deletedKeys.includes('user-progress-data'), 'Must never delete user progress data');
     });
 });
+
+describe('Full-DOM app.js Startup & Zero-TDZ Regression Suite', () => {
+    const vm = require('node:vm');
+    const appSrc = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+    const appHtml = fs.readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8');
+    const htmlIds = new Set([...appHtml.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]));
+
+    function makeElement(tag = 'div', id = '') {
+        const attrs = new Map();
+        if (id) attrs.set('id', id);
+        const classes = new Set();
+        const listeners = {};
+        const children = [];
+        const el = {
+            tagName: tag.toUpperCase(),
+            id,
+            value: '',
+            valueAsNumber: 1,
+            textContent: '',
+            innerText: '',
+            _innerHTML: '',
+            get innerHTML() { return this._innerHTML; },
+            set innerHTML(v) { this._innerHTML = String(v); },
+            hidden: false,
+            disabled: false,
+            style: {},
+            dataset: {},
+            children,
+            get childElementCount() { return children.length; },
+            scrollHeight: 500,
+            scrollTop: 0,
+            clientHeight: 400,
+            offsetTop: 0,
+            classList: {
+                add: (...c) => c.forEach(x => classes.add(x)),
+                remove: (...c) => c.forEach(x => classes.delete(x)),
+                toggle: (c, force) => {
+                    if (force === undefined) {
+                        if (classes.has(c)) { classes.delete(c); return false; }
+                        classes.add(c); return true;
+                    }
+                    if (force) classes.add(c); else classes.delete(c);
+                    return Boolean(force);
+                },
+                contains: c => classes.has(c),
+            },
+            setAttribute: (k, v) => { attrs.set(k, String(v)); if (k === 'id') el.id = String(v); },
+            getAttribute: k => attrs.has(k) ? attrs.get(k) : null,
+            removeAttribute: k => attrs.delete(k),
+            addEventListener: (ev, fn) => { (listeners[ev] ??= []).push(fn); },
+            dispatchEvent: (evObj) => { (listeners[evObj.type] || []).forEach(fn => fn(evObj)); },
+            appendChild: child => { children.push(child); return child; },
+            append: (...nodes) => { children.push(...nodes); },
+            replaceChildren: (...nodes) => { children.length = 0; children.push(...nodes); },
+            cloneNode: () => { const c = makeElement(tag, id); c.textContent = el.textContent; c.value = el.value; return c; },
+            remove: () => {},
+            focus: () => {},
+            click: () => { (listeners.click || []).forEach(fn => fn({ preventDefault() {}, currentTarget: el, target: el })); },
+            scrollTo: () => {},
+            scrollIntoView: () => {},
+            querySelector: () => makeElement('button'),
+            querySelectorAll: () => [],
+            closest: () => null,
+        };
+        return el;
+    }
+
+    async function bootAppWithStorage(initialStorage = {}, afterInit) {
+        const elementsById = new Map();
+        for (const id of htmlIds) elementsById.set(id, makeElement('div', id));
+        const appLayout = makeElement('div');
+        appLayout.classList.add('app-layout');
+
+        const storage = new Map(Object.entries(initialStorage));
+        const localStorage = {
+            getItem: k => storage.has(k) ? storage.get(k) : null,
+            setItem: (k, v) => storage.set(k, String(v)),
+            removeItem: k => storage.delete(k),
+            clear: () => storage.clear(),
+        };
+
+        const docListeners = {};
+        const pendingTimeouts = [];
+        const errors = [];
+
+        const document = {
+            hidden: false,
+            body: makeElement('body'),
+            documentElement: makeElement('html'),
+            getElementById: id => elementsById.get(id) || null,
+            querySelector: sel => {
+                if (sel === '.app-layout') return appLayout;
+                if (sel.startsWith('#')) return elementsById.get(sel.slice(1)) || null;
+                return null;
+            },
+            querySelectorAll: () => [],
+            createElement: tag => makeElement(tag),
+            createTextNode: txt => ({ textContent: txt }),
+            addEventListener: (ev, fn) => { (docListeners[ev] ??= []).push(fn); },
+        };
+
+        const shardsRoot = path.join(__dirname, '..', 'data', 'shards');
+        const windowObj = {
+            location: { hostname: 'www.saleemref.xyz', search: '', hash: '', pathname: '/app.html', assign: () => {} },
+            localStorage,
+            sessionStorage: localStorage,
+            document,
+            navigator: { userAgent: 'Mozilla/5.0', language: 'en-US', connection: {} },
+            setTimeout: fn => { pendingTimeouts.push(fn); return pendingTimeouts.length; },
+            clearTimeout: () => {},
+            setInterval: () => 1,
+            clearInterval: () => {},
+            requestAnimationFrame: fn => fn(),
+            addEventListener: () => {},
+            matchMedia: () => ({ matches: false }),
+            fetch: async (url) => {
+                const u = String(url);
+                const mShard = u.match(/\/data\/shards\/dialect\/([a-z]+)\/unit-(\d+)\.json/);
+                if (mShard) {
+                    const raw = fs.readFileSync(path.join(shardsRoot, 'dialect', mShard[1], `unit-${mShard[2]}.json`), 'utf8');
+                    return { ok: true, status: 200, json: async () => JSON.parse(raw), text: async () => raw };
+                }
+                const mCul = u.match(/\/data\/shards\/culture\/([a-z]+)\.json/);
+                if (mCul) {
+                    const raw = fs.readFileSync(path.join(shardsRoot, 'culture', `${mCul[1]}.json`), 'utf8');
+                    return { ok: true, status: 200, json: async () => JSON.parse(raw), text: async () => raw };
+                }
+                if (u.includes('phrases_45')) {
+                    const raw = fs.readFileSync(path.join(__dirname, '..', 'data', 'phrases_45.json'), 'utf8');
+                    return { ok: true, status: 200, json: async () => JSON.parse(raw), text: async () => raw };
+                }
+                if (u.includes('/user/progress')) {
+                    return { ok: true, status: 200, json: async () => ({ track_progress: { dialect: [1, 2], culture: [1] }, streak: { xp_points: 500, current_streak: 3, last_activity_date: '2026-12-06' } }) };
+                }
+                return { ok: true, status: 200, json: async () => ({ posts: [], resources: [], leaderboard: [], status: 'ok' }), text: async () => '{}' };
+            },
+            Intl, Date, Math, JSON, Object, Array, String, Number, Boolean, Set, Map, WeakMap, Promise, Error, RegExp, URLSearchParams, console,
+            Option: function(text = '', value = '') { const o = makeElement('option'); o.textContent = text; o.value = value; return o; },
+            Blob, Response, CustomEvent: class { constructor(t) { this.type = t; } }, Event: class { constructor(t) { this.type = t; } },
+        };
+        windowObj.window = windowObj;
+        windowObj.globalThis = windowObj;
+
+        const ctx = vm.createContext({
+            ...windowObj,
+            window: windowObj,
+            document,
+            localStorage,
+            sessionStorage: localStorage,
+            navigator: windowObj.navigator,
+            location: windowObj.location,
+            fetch: windowObj.fetch,
+            setTimeout: windowObj.setTimeout,
+            clearTimeout: windowObj.clearTimeout,
+            setInterval: windowObj.setInterval,
+            clearInterval: windowObj.clearInterval,
+            requestAnimationFrame: windowObj.requestAnimationFrame,
+            Option: windowObj.Option,
+            Blob, Response, Event: windowObj.Event, CustomEvent: windowObj.CustomEvent,
+        });
+
+        vm.runInContext(appSrc, ctx, { filename: 'app.js' });
+        for (const fn of docListeners.DOMContentLoaded || []) {
+            try { fn(); } catch (err) { errors.push(err.stack || err.message); }
+        }
+        for (let round = 0; round < 5; round++) {
+            await new Promise(r => setImmediate(r));
+            for (const tFn of pendingTimeouts.splice(0)) {
+                try { tFn(); } catch (err) { errors.push(err.stack || err.message); }
+            }
+        }
+        if (afterInit) {
+            await afterInit({ elementsById, windowObj });
+            for (let round = 0; round < 4; round++) {
+                await new Promise(r => setImmediate(r));
+                for (const tFn of pendingTimeouts.splice(0)) {
+                    try { tFn(); } catch (err) { errors.push(err.stack || err.message); }
+                }
+            }
+        }
+        return { elementsById, errors };
+    }
+
+    it('boots cleanly with saved chat history, active scenario, and renders both Dialect & Culture tracks without TDZ errors', async () => {
+        const { elementsById, errors } = await bootAppWithStorage({
+            saleem_user_name: 'Kanie',
+            saleem_user_nationality: 'Sudan',
+            saleem_ui_lang: 'en',
+            saleem_user_xp: '450',
+            saleem_chat_scenario: 'cafe',
+            saleem_chat_messages: JSON.stringify([
+                { sender: 'user', text: 'Hello Saleem!' },
+                { sender: 'assistant', text: 'Ahlan Kanie!', meta: { thoughtSeconds: '1.4', source: 'ai', provider: 'Gemini', agentSteps: [{ tool: 'profile', detail: 'Kanie' }] } },
+            ]),
+        }, async ({ windowObj, elementsById: els }) => {
+            windowObj.openDialectLessonModal(1);
+            windowObj.nextLessonWord();
+            els.get('btn-track-culture').click();
+        });
+
+        assert.deepEqual(errors, []);
+        assert.match(elementsById.get('duolingo-snake-view').innerHTML, /duolingo-snake-node/);
+        assert.match(elementsById.get('track-dialect-label').innerHTML, /600/);
+        assert.match(elementsById.get('culture-track-status').innerHTML, /fa-database/);
+        assert.equal(elementsById.get('user-xp-count').textContent, '450');
+    });
+
+    it('switches across all 9 UI languages and recovers from corrupted localStorage without runtime errors', async () => {
+        const { elementsById, errors } = await bootAppWithStorage({
+            saleem_chat_messages: '{corrupted-json!',
+            saleem_completed_dialect_lessons: 'bad-json',
+            saleem_service_area: '{bad-json',
+            saleem_token: 'test-token',
+        }, async ({ elementsById: els }) => {
+            const switcher = els.get('ui-lang-switcher');
+            for (const lang of ['ar', 'fr', 'am', 'so', 'ti', 'sw', 'ha', 'om', 'en']) {
+                switcher.value = lang;
+                switcher.dispatchEvent({ type: 'change', target: switcher });
+            }
+        });
+
+        assert.deepEqual(errors, []);
+        assert.match(elementsById.get('duolingo-snake-view').innerHTML, /duolingo-snake-node/);
+    });
+});

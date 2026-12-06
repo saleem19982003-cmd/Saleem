@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return h;
         },
         async fetch(url, options = {}) {
-            const isJson = options.body !== undefined && !(options.body instanceof FormData);
+            const isJson = options.body !== undefined && !(typeof FormData !== 'undefined' && options.body instanceof FormData);
             options.headers = { ...this.headers(isJson), ...options.headers };
             try {
                 const res = await fetch(`${this.baseUrl}${url}`, options);
@@ -33,6 +33,67 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
     window.SaleemAPI = API;
+
+    function safeInitSection(sectionName, initFn) {
+        try {
+            return initFn();
+        } catch (err) {
+            console.error(`[Saleem Init] ${sectionName} failed safely without blocking other modules:`, err);
+            return null;
+        }
+    }
+
+    // -------------------------------------------------------------
+    // SHARED MODULE STATE & DOM REFS (HOISTED TO ELIMINATE ALL TDZ)
+    // -------------------------------------------------------------
+    let activeUiLanguage = (typeof localStorage !== 'undefined' && (localStorage.getItem('saleem_ui_lang') || localStorage.getItem('saleem_user_language'))) || 'en';
+    let initialLanguageInitialized = false;
+
+    const LEARNING_DATA_VERSION = '2026-12-06-v6';
+    const LEARNING_CACHE_NAME = `saleem-learning-${LEARNING_DATA_VERSION}`;
+    const inFlightDatasetRequests = new Map();
+
+    let currentTrack = 'dialect';
+    let cultureLessonsData = [];
+    const cultureReviewOrigins = new Map();
+    const culturePrerequisites = new Map();
+    const dialectLessons600 = [];
+    const dialectUnits = new Map();
+    const dialectUnitsByLang = new Map();
+    const dialectLessonMapByLang = new Map();
+    const cultureByLang = new Map();
+    const lessonUnitSize = 15;
+    let dialectTotal = 600;
+    let currentLessonOffset = 1;
+    let idlePrefetchHandle = null;
+    let idlePrefetchIsCallback = false;
+    const learningDataState = { dialect: 'loading', culture: 'loading' };
+
+    const btnJump = document.getElementById('btn-jump-lesson');
+    const inputJump = document.getElementById('lesson-jump-input');
+    const jumpStatus = document.getElementById('lesson-jump-status');
+    const continueLearning = document.getElementById('btn-continue-learning');
+    const previousUnit = document.getElementById('btn-previous-unit');
+    const nextUnit = document.getElementById('btn-next-unit');
+    const btnTrackDialect = document.getElementById('btn-track-dialect');
+    const btnTrackCulture = document.getElementById('btn-track-culture');
+
+    let leaderboardServerCache = { rows: null, fetchedAt: 0 };
+    let demoLeaderboardSubscribed = false;
+    let activeLessonState = {
+        lessonId: 1,
+        words: [],
+        questions: [],
+        wordIdx: 0,
+        quizIdx: 0,
+        score: 0
+    };
+    let activeCultureLessonId = null;
+    const lessonDialogTriggers = new WeakMap();
+
+    let serviceLocationMode = 'all';
+    let googleMapInstance = null;
+    let mapMarkers = [];
 
     // -------------------------------------------------------------
     // SUPABASE ANONYMOUS AUTH CLIENT (PERSISTENT SINGLETON)
@@ -227,7 +288,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     metadata: {
                         ...data,
                         environment: getEnvironment(),
-                        language: (typeof getSelectedLanguage === 'function') ? getSelectedLanguage() : 'en',
+                        language: activeUiLanguage || 'en',
                         timestamp: new Date().toISOString()
                     }
                 };
@@ -910,8 +971,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return LEARNING_UI_TEXT[lang]?.[key] || LEARNING_UI_TEXT.en[key] || '';
     }
 
-    let activeUiLanguage = 'en';
-
     function normalizeLanguage(lang) {
         return LANGUAGE_METADATA[lang] ? lang : 'en';
     }
@@ -969,8 +1028,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return normalized;
     }
 
-    let initialLanguageInitialized = false;
-
     function setUiLanguage(lang, options = {}) {
         const previousLanguage = activeUiLanguage;
         const wasInitialized = initialLanguageInitialized;
@@ -1014,8 +1071,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (uiLangSwitcher) uiLangSwitcher.value = normalized;
 
+        // Legacy optional module guard (only invoke after dailyPhrasesSets is initialized)
         try {
-            if (typeof renderDailyPhrasesUI === 'function') renderDailyPhrasesUI();
+            if (wasInitialized && typeof renderDailyPhrasesUI === 'function') renderDailyPhrasesUI();
         } catch (e) { /* optional legacy module */ }
         window.setTimeout(() => {
             refreshCommunityLabels();
@@ -2862,8 +2920,10 @@ document.addEventListener('DOMContentLoaded', () => {
         let dialectCompleted = 0;
         let cultureCompleted = 0;
         try {
-            dialectCompleted = JSON.parse(localStorage.getItem('saleem_dialect_completed') || '[]').length;
-            cultureCompleted = JSON.parse(localStorage.getItem('saleem_culture_completed') || '[]').length;
+            const currentDialect = typeof getCompletedDialectLessons === 'function' ? getCompletedDialectLessons() : [];
+            const currentCulture = typeof getCompletedCultureLessons === 'function' ? getCompletedCultureLessons() : [];
+            dialectCompleted = currentDialect.length || JSON.parse(localStorage.getItem('saleem_dialect_completed') || '[]').length;
+            cultureCompleted = currentCulture.length || JSON.parse(localStorage.getItem('saleem_culture_completed') || '[]').length;
         } catch {}
         const rawName = String(localStorage.getItem('saleem_user_name') || '').trim();
         const isGeneric = !rawName || ['you', 'user', 'guest', 'anonymous', 'anonymous learner', 'learner'].includes(rawName.toLowerCase());
@@ -3035,84 +3095,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function updateChatScenarioIndicator() {
-        if (!chatScenarioBadge) return;
-        if (activeChatScenario && aiScenarios?.[activeChatScenario]) {
-            chatScenarioBadge.innerHTML = `${escapeHtml(aiScenarios[activeChatScenario].title)} <button type="button" id="btn-exit-scenario" aria-label="Exit roleplay" style="background:none;border:none;color:inherit;cursor:pointer;font-weight:800;padding:0 2px;">×</button>`;
-            chatScenarioBadge.hidden = false;
-            chatScenarioBadge.querySelector('#btn-exit-scenario')?.addEventListener('click', () => {
-                activeChatScenario = null;
-                localStorage.removeItem('saleem_chat_scenario');
-                updateChatScenarioIndicator();
-            });
-        } else {
-            chatScenarioBadge.textContent = '';
-            chatScenarioBadge.hidden = true;
-        }
-    }
-
-    function resetChatConversation() {
-        activeConversationId = null;
-        activeChatScenario = null;
-        forceNewConversationNextTurn = true;
-        localStorage.removeItem('saleem_chat_conversation_id');
-        localStorage.removeItem('saleem_chat_scenario');
-        localStorage.removeItem('saleem_chat_messages');
-        updateChatScenarioIndicator();
-        if (chatHistory) {
-            chatHistory.innerHTML = renderAgentWelcomeHtml();
-        }
-    }
-
-    if (btnNewChat) {
-        btnNewChat.addEventListener('click', resetChatConversation);
-    }
-
-    loadChatHistory();
-    refreshSaleemAgentHeader();
-
-    function loadChatHistory() {
-        const saved = JSON.parse(localStorage.getItem('saleem_chat_messages') || '[]');
-        if (saved.length > 0 && chatHistory) {
-            chatHistory.innerHTML = '';
-            saved.forEach((msg, idx) => appendMessageUI(msg.sender, msg.text, false, {
-                ...(msg.meta || { sources: msg.sources || [] }),
-                time: msg.time || msg.meta?.time,
-                isRead: true,
-                showFollowUps: idx === saved.length - 1,
-            }));
-        } else if (chatHistory) {
-            chatHistory.innerHTML = renderAgentWelcomeHtml();
-        }
-    }
-
-    function renderAgentStepsHtml(steps, langCode) {
-        if (!Array.isArray(steps) || steps.length === 0) return '';
-        const copy = getAgentCopy(langCode);
-        const iconMap = {
-            profile: 'fa-user-check',
-            verified_guides: 'fa-shield-halved',
-            verified_directory: 'fa-location-dot',
-            curriculum: 'fa-graduation-cap',
-            web_search: 'fa-globe',
-            weather: 'fa-cloud-sun',
-            currency: 'fa-coins',
-            community: 'fa-users',
-        };
-        const chips = steps.map(step => {
-            const fn = copy.steps?.[step.tool];
-            if (!fn) return '';
-            const arg = step.detail || step.count || '';
-            const label = fn(arg);
-            const cls = (step.tool === 'web_search' || step.tool === 'weather' || step.tool === 'currency')
-                ? 'web'
-                : (step.tool === 'profile' ? 'profile' : '');
-            const icon = iconMap[step.tool] || 'fa-bolt';
-            return `<span class="agent-step-chip ${cls}"><i class="fa-solid ${icon}" aria-hidden="true"></i> ${escapeHtml(label)}</span>`;
-        }).filter(Boolean);
-        return chips.length ? `<div class="agent-steps-bar">${chips.join('')}</div>` : '';
-    }
-
     const AGENT_THINK_PILL_LABELS = Object.freeze({
         en: {
             stages: ['Thinking', 'Searching', 'Typing'],
@@ -3172,6 +3154,125 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function getThinkLabels(langCode) {
         return AGENT_THINK_PILL_LABELS[langCode] || AGENT_THINK_PILL_LABELS.en;
+    }
+
+    const chatStatusText = {
+        en: ['From the Saleem library', 'Chat is unavailable. Your message is still here. Try again.'],
+        ar: ['من مكتبة سليم', 'الشات مش متاح دلوقتي. رسالتك لسه موجودة، جرّب تاني.'],
+        am: ['ከሳሊም ቤተ መጻሕፍት', 'ውይይቱ አይገኝም። መልእክትዎ አለ። እንደገና ይሞክሩ።'],
+        so: ['Maktabadda Saleem', 'Wadahadalku ma shaqaynayo. Fariintaadu way kuu taallaa. Mar kale isku day.'],
+        fr: ['Bibliothèque de Saleem', 'Le chat est indisponible. Votre message est conservé. Réessayez.'],
+        ti: ['ካብ ቤተ መጻሕፍቲ ሳሊም', 'ዕላል ኣይሰርሕን ኣሎ። መልእኽትኻ ኣሎ። እንደገና ፈትን።'],
+        sw: ['Kutoka maktaba ya Saleem', 'Gumzo halipatikani. Ujumbe wako bado upo. Jaribu tena.'],
+        ha: ['Daga ɗakin karatu na Saleem', 'Ba a samun hira yanzu. Saƙonka yana nan. Sake gwadawa.'],
+        om: ['Mana kitaabaa Saleem irraa', 'Mariin hin hojjatu. Ergaan kee as jira. Irra deebi’ii yaali.'],
+    };
+    let sendingChatMessage = false;
+
+    const aiScenarios = {
+        cafe: {
+            title: "☕ Ordering at a Café (Ahwa Saada / Shai Koshary)",
+            prompt: "Let's roleplay! I am an Egyptian barista at a Cairo café. Greet me in Egyptian Arabic ('Ahlan ya basha, tishrab ey enaharda?'), order tea or coffee with your preferred sugar level (Sada, Mazbout, or Ziada), and ask for the bill ('Bikam da ya basha?'). I will guide your Egyptian Arabic pronunciation in real-time!"
+        },
+        hospital: {
+            title: "🏥 At the Hospital & Pharmacy",
+            prompt: "Let's roleplay! I am an Egyptian doctor at a Cairo public clinic. Tell me your medical symptoms in Egyptian Arabic (e.g. 'Aandi sda'a', 'Batni betwg'ani', 'Momkin el-daw'a?'), and ask where the pharmacy is located. I will correct your Arabic politely!"
+        },
+        police: {
+            title: "👮 Police Station & Legal Protocol",
+            prompt: "Let's roleplay! I am an officer at the Cairo Police Refugee Affairs Unit. Explain your situation politely using honorifics ('Ya Fandim', 'Ana ma'aya al-kart al-asfar UNHCR'), ask for assistance, and I will guide you on legal rights protocols in Egypt."
+        },
+        rental: {
+            title: "🏠 Apartment Lease Negotiation",
+            prompt: "Let's roleplay! I am a Cairo apartment landlord in Faisal/Maadi. Greet me ('Sabah al-ful ya hagg'), negotiate the monthly rent ('Akher kalam kam ya basha?'), and ask for a formal stamped lease agreement ('Aqd Igar rasmi')."
+        },
+        microbus: {
+            title: "🚖 Microbus & Taxi Directions",
+            prompt: "Let's roleplay! I am a Cairo microbus driver. Tell me your destination ('Ramses ya osta?'), pay your fare, and ask me to drop you off at your stop ('Ala gamb ya osta min fadlak')."
+        }
+    };
+
+    function updateChatScenarioIndicator() {
+        if (!chatScenarioBadge) return;
+        if (activeChatScenario && aiScenarios?.[activeChatScenario]) {
+            chatScenarioBadge.innerHTML = `${escapeHtml(aiScenarios[activeChatScenario].title)} <button type="button" id="btn-exit-scenario" aria-label="Exit roleplay" style="background:none;border:none;color:inherit;cursor:pointer;font-weight:800;padding:0 2px;">×</button>`;
+            chatScenarioBadge.hidden = false;
+            chatScenarioBadge.querySelector('#btn-exit-scenario')?.addEventListener('click', () => {
+                activeChatScenario = null;
+                localStorage.removeItem('saleem_chat_scenario');
+                updateChatScenarioIndicator();
+            });
+        } else {
+            chatScenarioBadge.textContent = '';
+            chatScenarioBadge.hidden = true;
+        }
+    }
+
+    function resetChatConversation() {
+        activeConversationId = null;
+        activeChatScenario = null;
+        forceNewConversationNextTurn = true;
+        localStorage.removeItem('saleem_chat_conversation_id');
+        localStorage.removeItem('saleem_chat_scenario');
+        localStorage.removeItem('saleem_chat_messages');
+        updateChatScenarioIndicator();
+        if (chatHistory) {
+            chatHistory.innerHTML = renderAgentWelcomeHtml();
+        }
+    }
+
+    if (btnNewChat) {
+        btnNewChat.addEventListener('click', resetChatConversation);
+    }
+
+    function loadChatHistory() {
+        let saved = [];
+        try {
+            const parsed = JSON.parse(localStorage.getItem('saleem_chat_messages') || '[]');
+            if (Array.isArray(parsed)) {
+                saved = parsed.filter(m => m && typeof m.text === 'string' && m.text.trim());
+            }
+        } catch {
+            saved = [];
+        }
+        if (saved.length > 0 && chatHistory) {
+            chatHistory.innerHTML = '';
+            saved.forEach((msg, idx) => appendMessageUI(msg.sender === 'user' ? 'user' : 'assistant', msg.text, false, {
+                ...(msg.meta || { sources: msg.sources || [] }),
+                time: msg.time || msg.meta?.time,
+                isRead: true,
+                showFollowUps: idx === saved.length - 1,
+            }));
+        } else if (chatHistory) {
+            chatHistory.innerHTML = renderAgentWelcomeHtml();
+        }
+    }
+
+    function renderAgentStepsHtml(steps, langCode) {
+        if (!Array.isArray(steps) || steps.length === 0) return '';
+        const copy = getAgentCopy(langCode);
+        const iconMap = {
+            profile: 'fa-user-check',
+            verified_guides: 'fa-shield-halved',
+            verified_directory: 'fa-location-dot',
+            curriculum: 'fa-graduation-cap',
+            web_search: 'fa-globe',
+            weather: 'fa-cloud-sun',
+            currency: 'fa-coins',
+            community: 'fa-users',
+        };
+        const chips = steps.map(step => {
+            const fn = copy.steps?.[step.tool];
+            if (!fn) return '';
+            const arg = step.detail || step.count || '';
+            const label = fn(arg);
+            const cls = (step.tool === 'web_search' || step.tool === 'weather' || step.tool === 'currency')
+                ? 'web'
+                : (step.tool === 'profile' ? 'profile' : '');
+            const icon = iconMap[step.tool] || 'fa-bolt';
+            return `<span class="agent-step-chip ${cls}"><i class="fa-solid ${icon}" aria-hidden="true"></i> ${escapeHtml(label)}</span>`;
+        }).filter(Boolean);
+        return chips.length ? `<div class="agent-steps-bar">${chips.join('')}</div>` : '';
     }
 
     function formatChatTime(isoString) {
@@ -3440,19 +3541,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    const chatStatusText = {
-        en: ['From the Saleem library', 'Chat is unavailable. Your message is still here. Try again.'],
-        ar: ['من مكتبة سليم', 'الشات مش متاح دلوقتي. رسالتك لسه موجودة، جرّب تاني.'],
-        am: ['ከሳሊም ቤተ መጻሕፍት', 'ውይይቱ አይገኝም። መልእክትዎ አለ። እንደገና ይሞክሩ።'],
-        so: ['Maktabadda Saleem', 'Wadahadalku ma shaqaynayo. Fariintaadu way kuu taallaa. Mar kale isku day.'],
-        fr: ['Bibliothèque de Saleem', 'Le chat est indisponible. Votre message est conservé. Réessayez.'],
-        ti: ['ካብ ቤተ መጻሕፍቲ ሳሊም', 'ዕላል ኣይሰርሕን ኣሎ። መልእኽትኻ ኣሎ። እንደገና ፈትን።'],
-        sw: ['Kutoka maktaba ya Saleem', 'Gumzo halipatikani. Ujumbe wako bado upo. Jaribu tena.'],
-        ha: ['Daga ɗakin karatu na Saleem', 'Ba a samun hira yanzu. Saƙonka yana nan. Sake gwadawa.'],
-        om: ['Mana kitaabaa Saleem irraa', 'Mariin hin hojjatu. Ergaan kee as jira. Irra deebi’ii yaali.'],
-    };
-    let sendingChatMessage = false;
-
     function createAgentThinkingCard(promptText, baseLanguage) {
         const effectiveLang = detectClientSwitchLang(promptText) || baseLanguage;
         const copy = getAgentCopy(effectiveLang);
@@ -3668,29 +3756,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------
     // 5. SALEEM AI ROLEPLAY SCENARIOS ENGINE
     // -------------------------------------------------------------
-    const aiScenarios = {
-        cafe: {
-            title: "☕ Ordering at a Café (Ahwa Saada / Shai Koshary)",
-            prompt: "Let's roleplay! I am an Egyptian barista at a Cairo café. Greet me in Egyptian Arabic ('Ahlan ya basha, tishrab ey enaharda?'), order tea or coffee with your preferred sugar level (Sada, Mazbout, or Ziada), and ask for the bill ('Bikam da ya basha?'). I will guide your Egyptian Arabic pronunciation in real-time!"
-        },
-        hospital: {
-            title: "🏥 At the Hospital & Pharmacy",
-            prompt: "Let's roleplay! I am an Egyptian doctor at a Cairo public clinic. Tell me your medical symptoms in Egyptian Arabic (e.g. 'Aandi sda'a', 'Batni betwg'ani', 'Momkin el-daw'a?'), and ask where the pharmacy is located. I will correct your Arabic politely!"
-        },
-        police: {
-            title: "👮 Police Station & Legal Protocol",
-            prompt: "Let's roleplay! I am an officer at the Cairo Police Refugee Affairs Unit. Explain your situation politely using honorifics ('Ya Fandim', 'Ana ma'aya al-kart al-asfar UNHCR'), ask for assistance, and I will guide you on legal rights protocols in Egypt."
-        },
-        rental: {
-            title: "🏠 Apartment Lease Negotiation",
-            prompt: "Let's roleplay! I am a Cairo apartment landlord in Faisal/Maadi. Greet me ('Sabah al-ful ya hagg'), negotiate the monthly rent ('Akher kalam kam ya basha?'), and ask for a formal stamped lease agreement ('Aqd Igar rasmi')."
-        },
-        microbus: {
-            title: "🚖 Microbus & Taxi Directions",
-            prompt: "Let's roleplay! I am a Cairo microbus driver. Tell me your destination ('Ramses ya osta?'), pay your fare, and ask me to drop you off at your stop ('Ala gamb ya osta min fadlak')."
-        }
-    };
-
     window.startAiScenario = function(scenarioKey) {
         const scenario = aiScenarios[scenarioKey];
         if (!scenario || !chatInput || sendingChatMessage) return;
@@ -3700,15 +3765,16 @@ document.addEventListener('DOMContentLoaded', () => {
         chatInput.value = scenario.prompt;
         handleSendMessage();
     };
-    updateChatScenarioIndicator();
+
+    safeInitSection('ai-agent', () => {
+        loadChatHistory();
+        refreshSaleemAgentHeader();
+        updateChatScenarioIndicator();
+    });
 
     // -------------------------------------------------------------
     // 6. CURATED EGYPTIAN PHRASES LIBRARY ENGINE (45 checked-in entries)
     // -------------------------------------------------------------
-    const LEARNING_DATA_VERSION = '2026-12-06-v5';
-    const LEARNING_CACHE_NAME = `saleem-learning-${LEARNING_DATA_VERSION}`;
-    const inFlightDatasetRequests = new Map();
-
     // Safely prune deprecated cache partitions without touching user profile/progress data
     async function cleanupOldLearningCaches() {
         if (typeof window === 'undefined' || !('caches' in window)) return;
@@ -3995,22 +4061,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------
     // DUOLINGO DUAL-TRACK GAMIFIED LEARNING ENGINE (600 REAL LESSONS)
     // -------------------------------------------------------------
-    let currentTrack = 'dialect'; // 'dialect' or 'culture'
-    let cultureLessonsData = [];
-    const cultureReviewOrigins = new Map();
-    const culturePrerequisites = new Map();
-    const dialectLessons600 = [];
-    const dialectUnits = new Map();
-    const dialectUnitsByLang = new Map();
-    const dialectLessonMapByLang = new Map();
-    const cultureByLang = new Map();
-    const lessonUnitSize = 15;
-    let dialectTotal = 600;
-    let currentLessonOffset = 1;
-    let idlePrefetchHandle = null;
-    let idlePrefetchIsCallback = false;
-    const learningDataState = { dialect: 'loading', culture: 'loading' };
-
     function padShardUnit(unit) {
         return String(unit).padStart(2, '0');
     }
@@ -4145,6 +4195,8 @@ document.addEventListener('DOMContentLoaded', () => {
         cultureByLang.set(lang, entry);
         if (lang === getSelectedLanguage()) {
             applyActiveCultureAliases(entry);
+            learningDataState.culture = lessons.length ? 'ready' : 'unavailable';
+            updateLearningDatasetUI();
         }
         return entry;
     }
@@ -4312,16 +4364,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    const btnJump = document.getElementById('btn-jump-lesson');
-    const inputJump = document.getElementById('lesson-jump-input');
-    const jumpStatus = document.getElementById('lesson-jump-status');
-    const continueLearning = document.getElementById('btn-continue-learning');
-    const previousUnit = document.getElementById('btn-previous-unit');
-    const nextUnit = document.getElementById('btn-next-unit');
     previousUnit?.addEventListener('click', () => showLessonUnit(currentTrack, (Math.ceil(currentLessonOffset / lessonUnitSize) - 2) * lessonUnitSize + 1));
     nextUnit?.addEventListener('click', () => showLessonUnit(currentTrack, Math.ceil(currentLessonOffset / lessonUnitSize) * lessonUnitSize + 1));
-    const btnTrackDialect = document.getElementById('btn-track-dialect');
-    const btnTrackCulture = document.getElementById('btn-track-culture');
 
     function jumpToLesson() {
         const lesson = Number(inputJump.value);
@@ -4372,11 +4416,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 showLessonUnit(track, nextLesson(track));
             }
         });
+        const activeLang = getSelectedLanguage();
+        if (track === 'dialect' && !cultureByLang.has(activeLang)) {
+            loadCultureForLanguage(activeLang).catch(() => {
+                if (!cultureLessonsData.length) {
+                    learningDataState.culture = 'unavailable';
+                    updateLearningDatasetUI();
+                }
+            });
+        }
     }
 
     btnTrackDialect?.addEventListener('click', () => selectLearningTrack('dialect'));
     btnTrackCulture?.addEventListener('click', () => selectLearningTrack('culture'));
-    if (btnTrackDialect) selectLearningTrack(localStorage.getItem('saleem_learning_last_lesson')?.startsWith('culture:') ? 'culture' : 'dialect');
+    safeInitSection('learning-hub', () => {
+        if (btnTrackDialect) selectLearningTrack(localStorage.getItem('saleem_learning_last_lesson')?.startsWith('culture:') ? 'culture' : 'dialect');
+    });
 
     function getCompletedDialectLessons() {
         try {
@@ -4555,18 +4610,23 @@ document.addEventListener('DOMContentLoaded', () => {
         const cultureCompleted = getCompletedCultureLessons();
         const wordsLearned = dialectCompleted.length * 10;
         const phrasesMastered = wordsLearned;
-        const xp = parseInt(localStorage.getItem('saleem_user_xp') || '0');
+        const xp = parseInt(localStorage.getItem('saleem_user_xp') || '0', 10) || 0;
+        const currentStreak = getLearningStreak();
         const level = xp >= 1000 ? ['3', 'Advanced'] : xp >= 500 ? ['2', 'Intermediate'] : ['1', 'Beginner'];
         const wordsEl = document.getElementById('stat-words-learned');
         const phrasesEl = document.getElementById('stat-phrases-mastered');
         const streakEl = document.getElementById('stat-streak-days');
         const levelEl = document.getElementById('stat-level');
         const levelLabelEl = document.getElementById('stat-level-label');
+        const headerStreakEl = document.getElementById('user-streak-count');
+        const headerXpEl = document.getElementById('user-xp-count');
         if (wordsEl) wordsEl.textContent = String(wordsLearned);
         if (phrasesEl) phrasesEl.textContent = String(phrasesMastered);
-        if (streakEl) streakEl.textContent = `🔥 ${getLearningStreak()} ${getLanguageRuntimeText('daysLabel')}`;
+        if (streakEl) streakEl.textContent = `🔥 ${currentStreak} ${getLanguageRuntimeText('daysLabel')}`;
         if (levelEl) levelEl.textContent = `${getSelectedLanguage() === 'en' ? 'Level' : 'المستوى'} ${level[0]}`;
         if (levelLabelEl) levelLabelEl.textContent = level[1];
+        if (headerStreakEl) headerStreakEl.textContent = String(currentStreak);
+        if (headerXpEl) headerXpEl.textContent = xp.toLocaleString();
         return cultureCompleted.length;
     }
 
@@ -4605,6 +4665,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (nextUnit) nextUnit.disabled = unit * lessonUnitSize >= getTrackTotal();
 
         if (!lessons?.length) {
+            const streakEl = document.getElementById('user-streak-count');
+            const xpEl = document.getElementById('user-xp-count');
+            if (streakEl) streakEl.innerText = userStreak;
+            if (xpEl) xpEl.innerText = userXP.toLocaleString();
             const message = state === 'unavailable' ? 'datasetUnavailable' : 'loadingDataset';
             container.innerHTML = `<p role="status">${escapeHtml(getLanguageRuntimeText(message))}</p>`;
             if (state === 'unavailable') {
@@ -4664,9 +4728,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Render Real Dynamic Leaderboard (Real DB Learners; or ?demo=1 UI Preview)
-    let leaderboardServerCache = { rows: null, fetchedAt: 0 };
-    let demoLeaderboardSubscribed = false;
-
     function getLeaderboardBadge(xp) {
         if (xp >= 1000) return 'Dialect Legend';
         if (xp >= 500) return 'Cairo Explorer';
@@ -4766,16 +4827,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // Resolve only records from the checked-in dataset. Missing content stays missing.
     // INTERACTIVE 2-STEP DUOLINGO LESSON (10 WORDS + 20 QUIZ QUESTIONS)
     // -------------------------------------------------------------
-    let activeLessonState = {
-        lessonId: 1,
-        words: [],
-        questions: [],
-        wordIdx: 0,
-        quizIdx: 0,
-        score: 0
-    };
-    let activeCultureLessonId = null;
-
     window.openDialectLessonModal = function(lessonId) {
         const modal = document.getElementById('dialect-modal');
         const content = document.getElementById('dialect-modal-content');
@@ -5423,8 +5474,6 @@ document.addEventListener('DOMContentLoaded', () => {
         closeLessonDialog(document.getElementById('culture-modal'), true);
     };
 
-    const lessonDialogTriggers = new WeakMap();
-
     function openLessonDialog(dialog) {
         if (dialog.style.display !== 'flex') lessonDialogTriggers.set(dialog, document.activeElement);
         dialog.style.display = 'flex';
@@ -5678,10 +5727,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const governorateSelect = document.getElementById('service-governorate');
     const citySelect = document.getElementById('service-city');
     const serviceSort = document.getElementById('service-sort');
-    let serviceLocationMode = 'all';
     legalInstitutionsData.length = 0;
-    let googleMapInstance = null;
-    let mapMarkers = [];
 
     function normalizeInstitutionCategory(category) {
         const key = String(category || '').toLowerCase();
@@ -5971,12 +6017,18 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     if (serviceSort) serviceSort.addEventListener('change', () => {
         if (serviceLocationMode === 'all') return;
-        const savedArea = JSON.parse(localStorage.getItem('saleem_service_area') || '{}');
+        let savedArea = {};
+        try {
+            savedArea = JSON.parse(localStorage.getItem('saleem_service_area') || '{}') || {};
+        } catch {
+            savedArea = {};
+        }
         loadNearbyResources(savedArea);
     });
 
-    updateServiceLocationCopy();
-    if (uiLangSwitcher) uiLangSwitcher.addEventListener('change', () => updateServiceLocationCopy());
-
-    initGoogleMapsAndDirectory();
+    safeInitSection('verified-services', () => {
+        updateServiceLocationCopy();
+        if (uiLangSwitcher) uiLangSwitcher.addEventListener('change', () => updateServiceLocationCopy());
+        initGoogleMapsAndDirectory();
+    });
 });
