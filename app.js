@@ -5548,7 +5548,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderServiceMap(results) {
         if (!institutionMap) return;
         const points = results.filter(item => item.lat !== null && item.lng !== null);
-        institutionMap.hidden = !points.length || !window.L;
+        const userPoint = serviceCoordinates && [serviceCoordinates.latitude, serviceCoordinates.longitude];
+        institutionMap.hidden = (!points.length && !userPoint) || !window.L;
         if (institutionMap.hidden || !institutionMap.clientWidth) {
             institutionMapKey = undefined;
             return;
@@ -5563,11 +5564,25 @@ document.addEventListener('DOMContentLoaded', () => {
             }).addTo(serviceMap);
             institutionMarkers = L.featureGroup().addTo(serviceMap);
         }
-        const key = JSON.stringify([getSelectedLanguage(), points.map(item => [item.id, item.distanceKm])]);
+        const language = getSelectedLanguage();
+        const key = JSON.stringify([language, userPoint, points.map(item => [item.id, item.distanceKm])]);
         serviceMap.invalidateSize();
         if (key === institutionMapKey) return;
         institutionMapKey = key;
         institutionMarkers.clearLayers();
+        if (userPoint) {
+            const labels = {
+                en: 'Your location', ar: 'موقعك', fr: 'Votre position', so: 'Goobtaada',
+                am: 'አካባቢዎ', ti: 'ቦታኻ', sw: 'Eneo lako', ha: 'Wurinka', om: 'Bakka kee',
+            };
+            const label = document.createElement('span');
+            label.dir = 'auto';
+            label.textContent = labels[language] || labels.en;
+            const icon = L.divIcon({ className: 'service-user-pin', iconSize: [20, 20], iconAnchor: [10, 10] });
+            L.marker(userPoint, { icon, title: label.textContent, alt: label.textContent, zIndexOffset: 1000 })
+                .bindTooltip(label, { permanent: true, direction: 'top', offset: [0, -12] })
+                .addTo(institutionMarkers);
+        }
         const directions = getAppActionText('directions');
         for (const item of points) {
             const popup = document.createElement('div');
@@ -5584,10 +5599,12 @@ document.addEventListener('DOMContentLoaded', () => {
             popup.append(title, address, link);
             L.marker([item.lat, item.lng], { title: item.name, alt: item.name }).bindPopup(popup).addTo(institutionMarkers);
         }
-        const focus = serviceCoordinates
-            ? [...points].sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 5)
+        const focus = userPoint
+            ? points.filter(item => item.distanceKm <= 100).sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 5)
             : points;
-        serviceMap.fitBounds(focus.map(item => [item.lat, item.lng]), { padding: [24, 24], maxZoom: 14, animate: false });
+        const bounds = focus.map(item => [item.lat, item.lng]);
+        if (userPoint) bounds.push(userPoint);
+        serviceMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 14, animate: false });
     }
 
     function serviceDirections(item) {
