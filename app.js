@@ -73,13 +73,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const inputJump = document.getElementById('lesson-jump-input');
     const jumpStatus = document.getElementById('lesson-jump-status');
     const continueLearning = document.getElementById('btn-continue-learning');
+    const learningReminder = document.getElementById('learning-reminder');
+    const learningReminderMessage = document.getElementById('learning-reminder-message');
+    const learningReminderContinue = document.getElementById('learning-reminder-continue');
+    const learningReminderDismiss = document.getElementById('learning-reminder-dismiss');
     const previousUnit = document.getElementById('btn-previous-unit');
     const nextUnit = document.getElementById('btn-next-unit');
     const btnTrackDialect = document.getElementById('btn-track-dialect');
     const btnTrackCulture = document.getElementById('btn-track-culture');
 
-    let leaderboardServerCache = { rows: null, fetchedAt: 0 };
-    let demoLeaderboardSubscribed = false;
     let activeLessonState = {
         lessonId: 1,
         words: [],
@@ -4298,8 +4300,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         let id = 1;
         const total = getTrackTotal(track);
-        while (id < total && completed.includes(id)) id++;
-        return id;
+        while (id <= total && completed.includes(id)) id++;
+        return id <= total ? id : undefined;
     }
 
     async function showLessonUnit(track, id) {
@@ -4378,6 +4380,15 @@ document.addEventListener('DOMContentLoaded', () => {
             document.querySelector(`[data-lesson-id="${lesson}"]`)?.click();
         }
     });
+    learningReminderContinue?.addEventListener('click', () => continueLearning?.click());
+    learningReminderDismiss?.addEventListener('click', () => {
+        localStorage.setItem(learningReminderStorageKey(), learningDay());
+        refreshLearningReminder();
+        continueLearning?.focus();
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshLearningReminder();
+    });
 
     function selectLearningTrack(track) {
         currentTrack = track;
@@ -4440,6 +4451,37 @@ document.addEventListener('DOMContentLoaded', () => {
         const lastDay = localStorage.getItem('saleem_learning_day');
         return lastDay && lastDay !== learningDay() && lastDay !== learningDay(-1)
             ? 0 : Number(localStorage.getItem('saleem_user_streak') || 0);
+    }
+
+    function learningReminderStorageKey() {
+        const learner = localStorage.getItem('saleem_user_id') || 'guest';
+        return `saleem_learning_reminder_dismissed:${learner}`;
+    }
+
+    function refreshLearningReminder() {
+        if (!learningReminder || !continueLearning) return;
+        const today = learningDay();
+        learningReminder.hidden = continueLearning.disabled ||
+            localStorage.getItem('saleem_learning_day') === today ||
+            localStorage.getItem(learningReminderStorageKey()) === today;
+        if (learningReminder.hidden) return;
+
+        const copy = {
+            en: ['Ready for your next lesson? A little practice today can help you reach your learning goals.', 'Dismiss for today'],
+            ar: ['جاهز للدرس التالي؟ قليل من التدريب اليوم يساعدك على تحقيق أهدافك.', 'إخفاء لليوم'],
+            fr: ['Prêt pour la prochaine leçon ? Un peu de pratique aujourd’hui vous rapproche de vos objectifs.', 'Masquer pour aujourd’hui'],
+            so: ['Ma diyaar u tahay casharka xiga? Tababar yar maanta ayaa kuu dhoweynaya yoolalkaaga.', 'Qari maanta'],
+            am: ['ለሚቀጥለው ትምህርት ዝግጁ ነዎት? ዛሬ ትንሽ ልምምድ ወደ ግብዎ ያቀርብዎታል።', 'ለዛሬ ደብቅ'],
+            ti: ['ንዝቕጽል ትምህርቲ ድሉው ዲኻ? ሎሚ ቁሩብ ልምምድ ናብ ዕላማኻ የቕርበካ።', 'ንሎሚ ሕባእ'],
+            sw: ['Uko tayari kwa somo linalofuata? Mazoezi kidogo leo yatakusaidia kufikia malengo yako.', 'Ficha kwa leo'],
+            ha: ['Ka shirya don darasi na gaba? Ɗan atisaye yau zai taimaka maka ka cimma burinka.', 'Ɓoye na yau'],
+            om: ['Barnoota itti aanuuf qophoofteettaa? Shaakalli xiqqaan har’aa galma keetti si dhiheessa.', 'Har’a dhoksi'],
+        };
+        const [message, dismiss] = copy[getSelectedLanguage()] || copy.en;
+        const name = getCleanUserFirstName();
+        learningReminderMessage.textContent = name ? `\u2068${name}\u2069, ${message}` : message;
+        learningReminderContinue.textContent = learningControlText('resume');
+        learningReminderDismiss.textContent = dismiss;
     }
 
     function recordLearningDay() {
@@ -4606,6 +4648,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (levelLabelEl) levelLabelEl.textContent = level[1];
         if (headerStreakEl) headerStreakEl.textContent = String(currentStreak);
         if (headerXpEl) headerXpEl.textContent = xp.toLocaleString();
+        refreshLearningReminder();
         return cultureCompleted.length;
     }
 
@@ -4639,6 +4682,7 @@ document.addEventListener('DOMContentLoaded', () => {
             : cultureLessonsData.slice(start, start + lessonUnitSize);
         const state = learningDataState[currentTrack];
         if (continueLearning) continueLearning.disabled = state !== 'ready' || !nextLesson(currentTrack);
+        refreshLearningReminder();
         if (btnJump) btnJump.disabled = !getTrackTotal();
         if (previousUnit) previousUnit.disabled = unit <= 1;
         if (nextUnit) nextUnit.disabled = unit * lessonUnitSize >= getTrackTotal();
@@ -4703,105 +4747,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (xpEl) xpEl.innerText = userXP.toLocaleString();
 
         updateLocalLearningStats();
-        renderRealLeaderboard();
     }
-
-    // Render Real Dynamic Leaderboard (Real DB Learners; or ?demo=1 UI Preview)
-    function getLeaderboardBadge(xp) {
-        if (xp >= 1000) return 'Dialect Legend';
-        if (xp >= 500) return 'Cairo Explorer';
-        if (xp >= 200) return 'Street Wise';
-        return 'Dialect Learner';
-    }
-
-    function renderRealLeaderboard() {
-        const body = document.getElementById('leaderboard-body');
-        if (!body) return;
-
-        const daysLabel = getLanguageRuntimeText('daysLabel') || 'days';
-        const youLabel = getSelectedLanguage() === 'ar' ? 'أنت' : (getSelectedLanguage() === 'fr' ? 'Vous' : 'You');
-
-        if (window.__SALEEM_DEMO_PREVIEW__?.active) {
-            window.__SALEEM_DEMO_PREVIEW__.renderLeaderboard(body, {
-                userStreak: getLearningStreak(),
-                daysLabel,
-                youLabel,
-            });
-            if (!demoLeaderboardSubscribed) {
-                demoLeaderboardSubscribed = true;
-                window.__SALEEM_DEMO_PREVIEW__.onLiveTick(() => {
-                    const liveBody = document.getElementById('leaderboard-body');
-                    if (liveBody) {
-                        window.__SALEEM_DEMO_PREVIEW__.renderLeaderboard(liveBody, {
-                            userStreak: getLearningStreak(),
-                            daysLabel: getLanguageRuntimeText('daysLabel') || 'days',
-                            youLabel: getSelectedLanguage() === 'ar' ? 'أنت' : (getSelectedLanguage() === 'fr' ? 'Vous' : 'You'),
-                        });
-                    }
-                });
-            }
-            return;
-        }
-
-        const userXP = parseInt(localStorage.getItem('saleem_user_xp') || '0', 10) || 0;
-        const userStreak = getLearningStreak();
-        const userName = localStorage.getItem('saleem_user_name') || 'Saleem Learner';
-        const userNat = localStorage.getItem('saleem_user_nationality') || 'Egypt';
-
-        const paintRows = (serverRows) => {
-            const list = Array.isArray(serverRows) ? serverRows.map(r => ({
-                name: r.name,
-                nationality: r.nationality || 'Egypt',
-                xp: Number(r.xp_points) || 0,
-                streak: Number(r.current_streak) || 0,
-                isMe: Boolean(r.is_me),
-            })) : [];
-
-            const hasMe = list.some(r => r.isMe);
-            if (!hasMe) {
-                list.push({
-                    name: userName,
-                    nationality: userNat,
-                    xp: userXP,
-                    streak: userStreak,
-                    isMe: true,
-                });
-            }
-
-            list.sort((a, b) => b.xp - a.xp || b.streak - a.streak);
-
-            body.innerHTML = list.map((entry, idx) => {
-                const rank = idx + 1;
-                const badge = getLeaderboardBadge(entry.xp);
-                const highlight = entry.isMe ? ' style="background:rgba(15,143,135,0.1);"' : '';
-                return `
-                    <tr${highlight}>
-                        <td><span class="rank-badge ${rank <= 3 ? `rank-${rank}` : ''}">${rank}</span></td>
-                        <td><strong>${escapeHtml(entry.name)}</strong>${entry.isMe ? ` (${escapeHtml(youLabel)})` : ''}</td>
-                        <td>${escapeHtml(entry.nationality)}</td>
-                        <td><strong style="color: var(--warm-sand);">${entry.xp.toLocaleString()} XP</strong></td>
-                        <td>🔥 ${entry.streak} ${escapeHtml(daysLabel)}</td>
-                        <td><span class="tag" style="border-color: var(--warm-sand); color: var(--warm-sand);">${escapeHtml(badge)}</span></td>
-                    </tr>
-                `;
-            }).join('');
-        };
-
-        paintRows(leaderboardServerCache.rows);
-
-        if (Date.now() - leaderboardServerCache.fetchedAt > 60000) {
-            leaderboardServerCache.fetchedAt = Date.now();
-            API.fetch('/user/leaderboard?limit=15')
-                .then(data => {
-                    if (Array.isArray(data?.leaderboard)) {
-                        leaderboardServerCache.rows = data.leaderboard;
-                        paintRows(data.leaderboard);
-                    }
-                })
-                .catch(() => {});
-        }
-    }
-    renderRealLeaderboard();
 
     // Resolve only records from the checked-in dataset. Missing content stays missing.
     // INTERACTIVE 2-STEP DUOLINGO LESSON (10 WORDS + 20 QUIZ QUESTIONS)
