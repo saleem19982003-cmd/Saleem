@@ -131,14 +131,14 @@ function projectLessonForLang(lesson, lang) {
         id: lesson.id,
         title_ar: lesson.title_ar,
         title_en: lesson.title_en,
+        ...(lesson.review ? { review: true } : {}),
         words: (lesson.words || []).map(w => {
-            const base = { word: w.word, pronunciation: w.pronunciation, category: w.category, level: w.level };
+            const base = { word: w.word, pronunciation: w.pronunciation, example: w.example, category: w.category, level: w.level };
             if (lang === 'en') {
                 base.english = w.english;
                 base.example_english = w.example_english;
             } else if (lang === 'ar') {
                 base.meaning = w.meaning;
-                base.example = w.example;
                 base.english = w.english;
             } else {
                 base[`meaning_${lang}`] = w[`meaning_${lang}`];
@@ -147,8 +147,8 @@ function projectLessonForLang(lesson, lang) {
             return base;
         }),
         questions: (lesson.questions || []).map(q => {
-            if (lang === 'en') return { question_en: q.question_en, options: q.options, answer: q.answer, explanation: q.explanation };
-            if (lang === 'ar') return { question: q.question, options: q.options, answer: q.answer, explanation: q.explanation };
+            if (lang === 'en') return { question_en: q.question_en, options: q.options, answer: q.answer, explanation: q.explanation, explanation_en: q.explanation_en };
+            if (lang === 'ar') return { question: q.question, options: q.options, options_ar: q.options_ar, answer: q.answer, explanation: q.explanation };
             return {
                 answer: q.answer,
                 [`question_${lang}`]: q[`question_${lang}`],

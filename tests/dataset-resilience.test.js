@@ -55,6 +55,16 @@ describe('Dataset Resilience: File and Structure Verification', () => {
                     seenDialectIds.push(lesson.id);
                     assert.equal(lesson.words.length, 10);
                     assert.equal(lesson.questions.length, 20);
+                    assert.equal(Boolean(lesson.review), lesson.id >= 10);
+                    assert.ok(lesson.words.every(word => word.example && !/\s\(\d+\)$/.test(word.word)));
+                    const optionsKey = lang === 'en' ? 'options' : `options_${lang}`;
+                    for (const question of lesson.questions) {
+                        const options = question[optionsKey];
+                        assert.ok(options.length >= 2);
+                        assert.ok(options[question.answer]);
+                        assert.equal(new Set(options.map(option => option.normalize('NFKC').trim().toLowerCase())).size, options.length);
+                        assert.ok(options.every(option => !/\s\(\d+\)$/.test(option)));
+                    }
                     if (lang === 'ar') {
                         assert.ok(lesson.questions.every(q => Array.isArray(q.options_ar) && !q.options_ar.includes('غير متاح')));
                     }

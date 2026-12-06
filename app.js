@@ -74,7 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let activeUiLanguage = (typeof localStorage !== 'undefined' && (localStorage.getItem('saleem_ui_lang') || localStorage.getItem('saleem_user_language'))) || 'en';
     let initialLanguageInitialized = false;
 
-    const LEARNING_DATA_VERSION = '2026-12-06-v6';
+    const LEARNING_DATA_VERSION = '2026-12-06-v7';
     const LEARNING_CACHE_NAME = `saleem-learning-${LEARNING_DATA_VERSION}`;
     const inFlightDatasetRequests = new Map();
 
@@ -4683,7 +4683,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const offsets = [0, 70, 120, 70, 0, -70, -120, -70, 0, 60];
         for (const lesson of lessons) {
             const id = Number(lesson.id);
-            const reviewOf = currentTrack === 'culture' ? cultureReviewOrigins.get(id) : null;
+            const reviewOf = currentTrack === 'culture' ? cultureReviewOrigins.get(id) : lesson.review;
             const prerequisite = currentTrack === 'culture' ? culturePrerequisites.get(id) : id - 1;
             const status = completed.includes(id) ? 'completed'
                 : !prerequisite || completed.includes(prerequisite) ? 'active' : 'locked';
@@ -4963,7 +4963,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function getLocalizedDialectQuestion(question, lang = getSelectedLanguage()) {
         if (lang === 'en' && question.question_en && Array.isArray(question.options)) {
-            return { ...question, prompt: question.question_en, displayOptions: question.options, displayExplanation: question.explanation };
+            return { ...question, prompt: question.question_en, displayOptions: question.options, displayExplanation: question.explanation_en || question.options[question.answer] };
         }
         if (lang === 'ar' && question.question && Array.isArray(question.options)) {
             if (Array.isArray(question.options_ar) && question.explanation_ar) {
@@ -4975,7 +4975,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 };
             }
             const word = dialectLessons600.flatMap(lesson => lesson.words || []).find(candidate => question.question.includes(`'${candidate.word}'`) || question.options[question.answer] === candidate.word);
-            const displayOptions = question.options.map(option => {
+            const displayOptions = question.options_ar || question.options.map(option => {
                 if (/[\u0600-\u06FF]/.test(option)) return option;
                 const vocabularyMatch = dialectLessons600.flatMap(lesson => lesson.words || []).find(candidate => candidate.english === option);
                 const phraseMatch = phrasesLibraryData.find(phrase => phrase.en === option);
@@ -5066,7 +5066,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function lessonDraftKey(track, id = 'recent') {
         const account = localStorage.getItem('saleem_user_id') || 'guest';
-        return `saleem_lesson_draft:v1:${account}:${getSelectedLanguage()}:${track}:${id}`;
+        const version = track === 'dialect' ? 'v2' : 'v1';
+        return `saleem_lesson_draft:${version}:${account}:${getSelectedLanguage()}:${track}:${id}`;
     }
 
     function resumableLesson(track) {
@@ -5160,8 +5161,10 @@ document.addEventListener('DOMContentLoaded', () => {
         lessonPage.dir = LANGUAGE_METADATA[lang].dir;
         document.querySelector('.app-layout')?.setAttribute('inert', '');
         document.getElementById('bottom-nav')?.setAttribute('inert', '');
-        document.getElementById('lesson-page-title').textContent = lesson?.[`title_${lang}`] ||
-            `${getLearningUiText('lesson')} ${id}`;
+        const title = lesson?.[`title_${lang}`] || `${getLearningUiText('lesson')} ${id}`;
+        const review = track === 'culture' ? cultureReviewOrigins.has(id) : lesson?.review;
+        document.getElementById('lesson-page-title').textContent = review
+            ? `${learningControlText('review')} · ${title}` : title;
         lessonExit.textContent = lessonControls().exit;
         renderEverydayActivity();
     }

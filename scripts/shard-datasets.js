@@ -28,6 +28,7 @@ function projectDialectWord(word, lang) {
     const base = {
         word: word.word,
         pronunciation: word.pronunciation,
+        example: word.example,
         category: word.category,
         level: word.level,
     };
@@ -36,7 +37,6 @@ function projectDialectWord(word, lang) {
         base.example_english = word.example_english;
     } else if (lang === 'ar') {
         base.meaning = word.meaning;
-        base.example = word.example;
         // Keep `english` so Arabic quiz option lookup (`candidate.english === option`) stays 100% lossless
         base.english = word.english;
     } else {
@@ -53,10 +53,11 @@ function projectDialectQuestion(q, lang, arLookups) {
             options: q.options,
             answer: q.answer,
             explanation: q.explanation,
+            explanation_en: q.explanation_en,
         };
     }
     if (lang === 'ar') {
-        const displayOptions = (q.options || []).map(option => {
+        const displayOptions = q.options_ar || (q.options || []).map(option => {
             if (/[\u0600-\u06FF]/.test(option)) return option;
             return arLookups?.englishToArabic.get(option) || '\u063a\u064a\u0631 \u0645\u062a\u0627\u062d';
         });
@@ -89,6 +90,7 @@ function projectDialectLesson(lesson, lang, arLookups) {
         id: lesson.id,
         title_ar: lesson.title_ar,
         title_en: lesson.title_en,
+        ...(lesson.review ? { review: true } : {}),
         words: (lesson.words || []).map(w => projectDialectWord(w, lang)),
         questions: (lesson.questions || []).map(q => projectDialectQuestion(q, lang, arLookups)),
     };
