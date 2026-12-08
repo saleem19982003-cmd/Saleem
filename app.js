@@ -363,6 +363,108 @@ document.addEventListener('DOMContentLoaded', () => {
             .replace(/'/g, '&#039;');
     }
 
+    const BIDI_RTL_CHAR_RX = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/g;
+    const BIDI_RTL_WORD_RX = /[\u0590-\u060B\u060D-\u061A\u061C-\u061E\u0620-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]+/g;
+    const BIDI_LTR_WORD_RX = /[A-Za-z\u00C0-\u02AF\u0370-\u052F\u1200-\u137F\u1E00-\u1EFF]+/g;
+    const BIDI_LOWER_OR_ETHIOPIC_LTR_RX = /(?:^|[^A-Za-z\u00C0-\u02AF])[a-z\u00DF-\u00F6\u00F8-\u00FF]{2,}|[\u1200-\u137F]+/g;
+    const BIDI_ARABIC_PUNCT_OUTSIDE_QUOTES_RX = /[،؛؟]/;
+    const BIDI_FIRST_STRONG_RX = /([\u0590-\u060B\u060D-\u061A\u061C-\u061E\u0620-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF])|([A-Za-z\u00C0-\u02AF\u0370-\u052F\u1200-\u137F\u1E00-\u1EFF])/;
+    const BIDI_LTR_WORD_CORE = "[A-Za-z\\u00C0-\\u02AF\\u1E00-\\u1EFF][A-Za-z0-9\\u00C0-\\u02AF\\u1E00-\\u1EFF._'\\u2019+/-]*";
+    const BIDI_LTR_ISLAND_IN_RTL_RX = new RegExp(
+        "https?:\\/\\/[^\\s<>\"]+|www\\.[^\\s<>\"]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}|\\+\\d(?:[\\d \\t()-]*\\d)?|(?:\\d+(?:[.,:/-]\\d+)*[ \\t]+)?" +
+        BIDI_LTR_WORD_CORE +
+        "(?:[ \\t]+(?:(?:[=&/+:-][ \\t]*)?(?:\\d+(?:[.,:/-]\\d+)*[ \\t]+)?" + BIDI_LTR_WORD_CORE + "|\\d+(?:[.,:/-]\\d+)*%?))*",
+        "g"
+    );
+    const BIDI_RTL_ISLAND_IN_LTR_RX = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF](?:[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF0-9 \t،؛؟ـ]*[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF؟])?/g;
+
+    function detectTextDirection(rawText, fallbackDir = 'ltr') {
+        const safeFallback = fallbackDir === 'rtl' ? 'rtl' : 'ltr';
+        const cleaned = String(rawText || '')
+            .replace(/https?:\/\/\S+|www\.\S+/gi, ' ')
+            .replace(/[`*_~#>-]/g, ' ');
+        const rtlWords = (cleaned.match(BIDI_RTL_WORD_RX) || []).length;
+        const ltrWords = (cleaned.match(BIDI_LTR_WORD_RX) || []).length;
+        if (rtlWords === 0 && ltrWords === 0) {
+            const rtlChars = (cleaned.match(BIDI_RTL_CHAR_RX) || []).length;
+            return rtlChars > 0 ? 'rtl' : safeFallback;
+        }
+        if (rtlWords > 0 && ltrWords === 0) return 'rtl';
+        if (ltrWords > 0 && rtlWords === 0) return 'ltr';
+
+        const lowerOrEthiopicCount = (cleaned.match(BIDI_LOWER_OR_ETHIOPIC_LTR_RX) || []).length;
+        const unquoted = cleaned.replace(/"[^"]*"|'[^']*'/g, ' ');
+        const hasArabicPunct = BIDI_ARABIC_PUNCT_OUTSIDE_QUOTES_RX.test(unquoted);
+
+        // If all Latin words are capitalized proper nouns/acronyms (e.g., Kanie, Yellow Card Renewal, UNHCR, XP)
+        // inside a sentence with Arabic words or Arabic punctuation, the sentence itself is RTL Arabic.
+        if (lowerOrEthiopicCount === 0 && (rtlWords >= 2 || hasArabicPunct)) {
+            return 'rtl';
+        }
+
+        const firstStrong = cleaned.match(BIDI_FIRST_STRONG_RX);
+        const firstDir = firstStrong ? (firstStrong[1] ? 'rtl' : 'ltr') : safeFallback;
+        if (firstDir === 'ltr' && safeFallback === 'ltr' && lowerOrEthiopicCount >= 1 && ltrWords >= 2 && rtlWords < ltrWords * 3 && !hasArabicPunct) {
+            return 'ltr';
+        }
+        if (firstDir === 'rtl' && safeFallback === 'rtl' && rtlWords >= 2 && ltrWords < rtlWords * 3) {
+            return 'rtl';
+        }
+        if (rtlWords > ltrWords) return 'rtl';
+        if (ltrWords > rtlWords) return 'ltr';
+        return safeFallback === 'rtl' ? 'rtl' : firstDir;
+    }
+
+    function isolateInlineBidi(rawSegment, baseDir = 'ltr') {
+        const str = String(rawSegment ?? '');
+        if (!str) return '';
+        const effectiveBase = baseDir === 'rtl' ? 'rtl' : 'ltr';
+        const rx = effectiveBase === 'rtl' ? BIDI_LTR_ISLAND_IN_RTL_RX : BIDI_RTL_ISLAND_IN_LTR_RX;
+        const targetDir = effectiveBase === 'rtl' ? 'ltr' : 'rtl';
+        rx.lastIndex = 0;
+        let out = '';
+        let lastIdx = 0;
+        let match;
+        while ((match = rx.exec(str)) !== null) {
+            let token = match[0];
+            let suffix = '';
+            if (effectiveBase === 'rtl') {
+                const trailMatch = token.match(/([.,!?;:)\]]+)$/);
+                if (trailMatch) {
+                    let cut = trailMatch[1];
+                    if (cut.includes(')') && (token.match(/\(/g) || []).length >= (token.match(/\)/g) || []).length) {
+                        cut = cut.replace(/\)/g, '');
+                    }
+                    if (cut.includes('?') && /\s/.test(token.slice(0, token.length - cut.length))) {
+                        cut = cut.replace(/\?/g, '');
+                    }
+                    if (cut) {
+                        token = token.slice(0, token.length - cut.length);
+                        suffix = cut;
+                    }
+                }
+            }
+            out += escapeHtml(str.slice(lastIdx, match.index));
+            if (token) {
+                out += `<bdi dir="${targetDir}">${escapeHtml(token)}</bdi>${escapeHtml(suffix)}`;
+            } else {
+                out += escapeHtml(match[0]);
+            }
+            lastIdx = match.index + match[0].length;
+        }
+        out += escapeHtml(str.slice(lastIdx));
+        return out;
+    }
+
+    function formatBidiMultiline(value, fallbackDir = 'ltr') {
+        const raw = String(value ?? '');
+        const overallDir = detectTextDirection(raw, fallbackDir);
+        return raw
+            .split(/\r?\n/)
+            .map(line => isolateInlineBidi(line, detectTextDirection(line, overallDir)))
+            .join('<br>');
+    }
+
     function formatTrustedText(value) {
         return escapeHtml(value).replace(/\n/g, '<br>');
     }
@@ -1059,7 +1161,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function refreshLanguagePicker(lang) {
         if (!uiLangSwitcher || !languagePickerMenu) return;
         const selectedLang = normalizeLanguage(lang);
-        const selectedOption = Array.from(uiLangSwitcher.options).find(option => option.value === selectedLang);
+        const selectedOption = Array.from(uiLangSwitcher.options || []).find(option => option.value === selectedLang);
         if (selectedOption && languagePickerCurrent) languagePickerCurrent.textContent = getLanguageOptionLabel(selectedOption);
         languagePickerMenu.querySelectorAll('[data-language]').forEach(option => {
             const selected = option.dataset.language === selectedLang;
@@ -1086,7 +1188,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (uiLangSwitcher && languagePickerMenu && languagePickerTrigger) {
-        Array.from(uiLangSwitcher.options).forEach(option => {
+        Array.from(uiLangSwitcher.options || []).forEach(option => {
             const item = document.createElement('button');
             item.type = 'button';
             item.className = 'language-picker-option';
@@ -2048,10 +2150,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const badgeLabel = data.source === 'library'
             ? `${headerPrefix} ${langName} · Library`
             : `${headerPrefix} ${langName}`;
+        const transDir = detectTextDirection(data.translation, (data.target_lang || targetLang || '').startsWith('ar') ? 'rtl' : 'ltr');
         return `
             <div class="inline-translation-box" style="padding: 10px 12px; background: rgba(15, 118, 110, 0.1); border: 1px solid rgba(15, 118, 110, 0.35); border-radius: 10px; margin-top: 8px;">
                 <div style="font-size: 11px; color: var(--color-primary, #0f766e); font-weight: 700; margin-bottom: 4px;"><i class="fa-solid fa-language" aria-hidden="true"></i> ${escapeHtml(badgeLabel)}</div>
-                <p dir="auto" style="font-size: 13px; margin: 0; line-height: 1.5;">${formatTrustedText(data.translation)}</p>
+                <p dir="${transDir}" style="font-size: 13px; margin: 0; line-height: 1.5; text-align: ${transDir === 'rtl' ? 'right' : 'left'};">${formatBidiMultiline(data.translation, transDir)}</p>
             </div>
         `;
     }
@@ -2133,12 +2236,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const card = document.createElement('article');
             card.className = 'community-post reddit-post-card';
             const id = escapeHtml(post.id);
-            const body = post.desc && post.desc !== post.title ? `<p class="reddit-post-body" dir="auto">${escapeHtml(post.desc)}</p>` : '';
+            const uiFallbackDir = currentLang === 'ar' ? 'rtl' : 'ltr';
+            const titleDir = detectTextDirection(post.title, uiFallbackDir);
+            const descDir = post.desc ? detectTextDirection(post.desc, titleDir) : titleDir;
+            const body = post.desc && post.desc !== post.title ? `<p class="reddit-post-body" dir="${descDir}">${formatBidiMultiline(post.desc, descDir)}</p>` : '';
             const postCacheKey = `post:${post.id}:${targetLang}`;
             const cachedPostHtml = inlineTranslationCache.get(postCacheKey) || '';
             const isDemoPreview = Boolean(window.__SALEEM_DEMO_PREVIEW__?.active);
             const url = (isDemoPreview ? '?demo=1&communityPost=' : '?communityPost=') + encodeURIComponent(post.id) + '#tab-community-hub';
-            const title = escapeHtml(post.title);
+            const title = isolateInlineBidi(post.title, titleDir);
             const photo = post.hasPhoto
                 ? `<img class="community-post-photo" loading="lazy" alt="${escapeHtml(communityText('photoAlt'))}" src="/api/community/posts/${encodeURIComponent(post.id)}/image">`
                 : '';
@@ -2152,13 +2258,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 const rKey = `reply:${post.id}:${idx}:${targetLang}`;
                 const cachedReplyHtml = inlineTranslationCache.get(rKey) || '';
                 const replyAuthor = isDemoPreview && reply.author ? reply.author : communityText('anonymous');
+                const replyDir = detectTextDirection(reply.text, uiFallbackDir);
                 return `<div class="community-reply reddit-comment-item">
                     <div class="reddit-comment-meta">
                         <strong>u/${escapeHtml(replyAuthor)}</strong>
                         <span class="community-reply-time">· ${escapeHtml(reply.timestamp)}</span>
                         <button type="button" class="reddit-mini-action community-reply-translate" data-reply-index="${idx}"><i class="fa-solid fa-language" aria-hidden="true"></i> ${cachedReplyHtml ? hideLabel : translateLabel}</button>
                     </div>
-                    <p dir="auto">${escapeHtml(reply.text)}</p>
+                    <p dir="${replyDir}">${formatBidiMultiline(reply.text, replyDir)}</p>
                     <div class="community-translation" id="reply-translation-${id}-${idx}" role="status"${cachedReplyHtml ? ` data-translated-key="${escapeHtml(rKey)}"` : ''}>${cachedReplyHtml}</div>
                 </div>`;
             }).join('');
@@ -2188,7 +2295,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <button type="button" class="community-topic reddit-flair">S/${escapeHtml(categoryLabel(post.category))}</button>
                         <span class="reddit-author-line">u/${escapeHtml(displayAuthor)} · ${escapeHtml(post.timestamp)}</span>
                     </div>
-                    ${communityPostId ? `<h2 class="reddit-post-title" dir="auto">${title}</h2>` : `<h4 class="reddit-post-title" dir="auto"><a href="${url}">${title}</a></h4>`}
+                    ${communityPostId ? `<h2 class="reddit-post-title" dir="${titleDir}">${title}</h2>` : `<h4 class="reddit-post-title" dir="${titleDir}"><a href="${url}">${title}</a></h4>`}
                     ${body}
                     ${photo && !communityPostId ? `<a class="community-photo-link" href="${url}">${photo}</a>` : photo}
                     <div class="reddit-action-bar">
@@ -3009,22 +3116,46 @@ document.addEventListener('DOMContentLoaded', () => {
         return null;
     }
 
-    function formatAgentMarkdown(rawText) {
-        const escaped = escapeHtml(String(rawText || '').trim());
-        if (!escaped) return '';
-        const lines = escaped.split(/\r?\n/);
+    function formatAgentMarkdown(rawText, fallbackDir = 'ltr') {
+        const cleanedRaw = String(rawText || '').trim();
+        if (!cleanedRaw) return '';
+        const messageDir = detectTextDirection(cleanedRaw, fallbackDir);
+        const lines = cleanedRaw.split(/\r?\n/);
         const htmlParts = [];
         let listType = null;
+        let listItems = [];
 
-        const applyInline = (line) => line
-            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-            .replace(/`([^`]+)`/g, '<code>$1</code>');
+        const applyInline = (rawLine, blockDir) => {
+            const tokens = String(rawLine || '').split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
+            return tokens.map((tok) => {
+                if (!tok) return '';
+                if (tok.startsWith('`') && tok.endsWith('`') && tok.length >= 2) {
+                    const inner = tok.slice(1, -1);
+                    const codeDir = detectTextDirection(inner, blockDir);
+                    return `<code dir="${codeDir}">${escapeHtml(inner)}</code>`;
+                }
+                if (tok.startsWith('**') && tok.endsWith('**') && tok.length >= 4) {
+                    const inner = tok.slice(2, -2);
+                    const boldDir = detectTextDirection(inner, blockDir);
+                    return `<strong dir="${boldDir}">${isolateInlineBidi(inner, boldDir)}</strong>`;
+                }
+                return isolateInlineBidi(tok, blockDir);
+            }).join('');
+        };
 
         const closeList = () => {
-            if (listType) {
+            if (listType && listItems.length > 0) {
+                const rtlCount = listItems.filter(item => item.dir === 'rtl').length;
+                const ltrCount = listItems.length - rtlCount;
+                const listDir = rtlCount === ltrCount ? messageDir : (rtlCount > ltrCount ? 'rtl' : 'ltr');
+                htmlParts.push(`<${listType} dir="${listDir}">`);
+                for (const item of listItems) {
+                    htmlParts.push(`<li dir="${item.dir}">${item.html}</li>`);
+                }
                 htmlParts.push(`</${listType}>`);
-                listType = null;
             }
+            listType = null;
+            listItems = [];
         };
 
         for (const rawLine of lines) {
@@ -3039,23 +3170,38 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (listType !== 'ul') {
                     closeList();
                     listType = 'ul';
-                    htmlParts.push('<ul>');
                 }
-                htmlParts.push(`<li>${applyInline(ulMatch[1])}</li>`);
+                const itemDir = detectTextDirection(ulMatch[1], messageDir);
+                listItems.push({ dir: itemDir, html: applyInline(ulMatch[1], itemDir) });
             } else if (olMatch) {
                 if (listType !== 'ol') {
                     closeList();
                     listType = 'ol';
-                    htmlParts.push('<ol>');
                 }
-                htmlParts.push(`<li>${applyInline(olMatch[1])}</li>`);
+                const itemDir = detectTextDirection(olMatch[1], messageDir);
+                listItems.push({ dir: itemDir, html: applyInline(olMatch[1], itemDir) });
             } else {
                 closeList();
-                htmlParts.push(`<p>${applyInline(line)}</p>`);
+                const pDir = detectTextDirection(line, messageDir);
+                htmlParts.push(`<p dir="${pDir}">${applyInline(line, pDir)}</p>`);
             }
         }
         closeList();
         return htmlParts.join('');
+    }
+
+    function formatUserChatHtml(rawText, fallbackDir = 'ltr') {
+        const cleanedRaw = String(rawText || '').trim();
+        if (!cleanedRaw) return '';
+        const messageDir = detectTextDirection(cleanedRaw, fallbackDir);
+        return cleanedRaw
+            .split(/\r?\n/)
+            .filter(line => line.trim().length > 0)
+            .map((line) => {
+                const lineDir = detectTextDirection(line, messageDir);
+                return `<p dir="${lineDir}">${isolateInlineBidi(line, lineDir)}</p>`;
+            })
+            .join('');
     }
 
     function renderAgentWelcomeHtml() {
@@ -3065,6 +3211,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const welcomeText = firstName
             ? copy.welcomeNamed(firstName)
             : (getUiTranslation('chatWelcome') || 'Ahlan wa Sahlan! I am your Egyptian Dialect AI Companion. Ask me a question or choose a practice scenario.');
+        const defaultDir = lang === 'ar' ? 'rtl' : 'ltr';
+        const welcomeDir = detectTextDirection(welcomeText, defaultDir);
         return `
             <div class="chat-message assistant agent-welcome-card">
                 <div class="msg-avatar"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
@@ -3073,7 +3221,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <strong class="msg-author-name">${escapeHtml(getUiTranslation('chatTutor') || 'Saleem AI Agent')}</strong>
                         <span class="msg-role-pill">AI Agent</span>
                     </div>
-                    <div class="msg-body"><p>${escapeHtml(welcomeText)}</p></div>
+                    <div class="msg-body" dir="${welcomeDir}">${formatAgentMarkdown(welcomeText, welcomeDir)}</div>
                 </div>
             </div>
         `;
@@ -3084,7 +3232,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const copy = getAgentCopy(lang);
         const firstName = getCleanUserFirstName();
         if (agentHeaderSubtitle) {
-            agentHeaderSubtitle.textContent = firstName ? copy.subtitleNamed(firstName) : copy.subtitle;
+            const subText = firstName ? copy.subtitleNamed(firstName) : copy.subtitle;
+            const subDir = detectTextDirection(subText, lang === 'ar' ? 'rtl' : 'ltr');
+            agentHeaderSubtitle.setAttribute('dir', subDir);
+            agentHeaderSubtitle.innerHTML = isolateInlineBidi(subText, subDir);
         }
         if (webSearchToggleLabel) {
             webSearchToggleLabel.textContent = copy.webSearch;
@@ -3316,18 +3467,20 @@ document.addEventListener('DOMContentLoaded', () => {
             currency: 'fa-coins',
             community: 'fa-users',
         };
+        const defaultStepDir = langCode === 'ar' ? 'rtl' : 'ltr';
         const chips = steps.map(step => {
             const fn = copy.steps?.[step.tool];
             if (!fn) return '';
             const arg = step.detail || step.count || '';
             const label = fn(arg);
+            const chipDir = detectTextDirection(label, defaultStepDir);
             const cls = (step.tool === 'web_search' || step.tool === 'weather' || step.tool === 'currency')
                 ? 'web'
                 : (step.tool === 'profile' ? 'profile' : '');
             const icon = iconMap[step.tool] || 'fa-bolt';
-            return `<span class="agent-step-chip ${cls}"><i class="fa-solid ${icon}" aria-hidden="true"></i> ${escapeHtml(label)}</span>`;
+            return `<span class="agent-step-chip ${cls}" dir="${chipDir}"><i class="fa-solid ${icon}" aria-hidden="true"></i> <span>${isolateInlineBidi(label, chipDir)}</span></span>`;
         }).filter(Boolean);
-        return chips.length ? `<div class="agent-steps-bar">${chips.join('')}</div>` : '';
+        return chips.length ? `<div class="agent-steps-bar" dir="${defaultStepDir}">${chips.join('')}</div>` : '';
     }
 
     function formatChatTime(isoString) {
@@ -3351,12 +3504,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function streamAssistantBody(bodyEl, fullText, onDone) {
+    function streamAssistantBody(bodyEl, fullText, onDone, fallbackDir = 'ltr') {
+        const msgDir = detectTextDirection(fullText, fallbackDir);
+        if (bodyEl) bodyEl.setAttribute('dir', msgDir);
         const prefersReduced = typeof window !== 'undefined'
             && typeof window.matchMedia === 'function'
             && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (!bodyEl || prefersReduced || fullText.length < 18) {
-            if (bodyEl) bodyEl.innerHTML = formatAgentMarkdown(fullText);
+            if (bodyEl) bodyEl.innerHTML = formatAgentMarkdown(fullText, msgDir);
             onDone?.();
             return;
         }
@@ -3369,7 +3524,10 @@ document.addEventListener('DOMContentLoaded', () => {
             idx = Math.min(tokens.length, idx + stepSize);
             const partial = tokens.slice(0, idx).join('');
             const isComplete = idx >= tokens.length;
-            bodyEl.innerHTML = formatAgentMarkdown(partial) + (isComplete ? '' : '<span class="typing-caret" aria-hidden="true"></span>');
+            const rendered = formatAgentMarkdown(partial, msgDir);
+            bodyEl.innerHTML = isComplete
+                ? rendered
+                : rendered.replace(/(<\/(?:p|li)>)(?![\s\S]*<\/(?:p|li)>)/, '<span class="typing-caret" aria-hidden="true"></span>$1');
             if (chatHistory) {
                 const distanceFromBottom = chatHistory.scrollHeight - chatHistory.scrollTop - chatHistory.clientHeight;
                 if (distanceFromBottom < 180) {
@@ -3392,7 +3550,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const savedName = localStorage.getItem('saleem_user_name') || 'You';
         const userInitial = escapeHtml((savedName.trim()[0] || 'U').toUpperCase());
-        const formattedText = sender === 'assistant' ? formatAgentMarkdown(text) : `<p>${formatTrustedText(text)}</p>`;
+        const language = meta?.activeLanguage || getSelectedLanguage();
+        const defaultMsgDir = language === 'ar' ? 'rtl' : 'ltr';
+        const msgDir = detectTextDirection(text, defaultMsgDir);
+        const formattedText = sender === 'assistant'
+            ? formatAgentMarkdown(text, msgDir)
+            : formatUserChatHtml(text, msgDir);
         const sources = Array.isArray(meta) ? meta : (meta?.sources || []);
         const safeSources = Array.isArray(sources)
             ? sources.filter(s => s && typeof s.url === 'string' && /^https?:\/\//i.test(s.url))
@@ -3401,16 +3564,16 @@ document.addEventListener('DOMContentLoaded', () => {
             ? meta.webSources.filter(s => s && typeof s.url === 'string' && /^https?:\/\//i.test(s.url))
             : [];
 
-        const language = meta?.activeLanguage || getSelectedLanguage();
         const copy = getAgentCopy(language);
         const thinkLabels = getThinkLabels(language);
+        const thinkDir = language === 'ar' ? 'rtl' : 'ltr';
         const libraryLabel = chatStatusText?.[language]?.[0] || 'From the Saleem library';
         const msgTime = formatChatTime(meta?.time);
 
         let provenanceBadge = '';
         if (sender === 'assistant') {
             if (meta?.source === 'library' || meta?.libraryMatch) {
-                provenanceBadge = `<span class="msg-role-pill" style="background:rgba(217,119,6,0.14);color:#b45309;"><i class="fa-solid fa-book-bookmark" aria-hidden="true"></i> ${escapeHtml(libraryLabel)}</span>`;
+                provenanceBadge = `<span class="msg-role-pill" dir="${thinkDir}" style="background:rgba(217,119,6,0.14);color:#b45309;"><i class="fa-solid fa-book-bookmark" aria-hidden="true"></i> ${escapeHtml(libraryLabel)}</span>`;
             }
         }
 
@@ -3420,13 +3583,13 @@ document.addEventListener('DOMContentLoaded', () => {
             ? thinkLabels.thoughtFor(meta.thoughtSeconds)
             : thinkLabels.thoughtDone;
         const thinkToggleHtml = hasThinkInfo
-            ? `<div class="agent-think-wrap">
+            ? `<div class="agent-think-wrap" dir="${thinkDir}">
                     <button type="button" class="agent-think-pill" aria-expanded="false">
                         <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-                        <span>${escapeHtml(thinkSummaryLabel)}</span>
+                        <span>${isolateInlineBidi(thinkSummaryLabel, thinkDir)}</span>
                         <i class="fa-solid fa-chevron-down think-chevron" aria-hidden="true"></i>
                     </button>
-                    <div class="agent-think-details" hidden>
+                    <div class="agent-think-details" dir="${thinkDir}" hidden>
                         ${stepsHtml}
                         ${provenanceBadge ? `<div style="margin-top:${stepsHtml ? '6px' : '0'};">${provenanceBadge}</div>` : ''}
                     </div>
@@ -3455,15 +3618,18 @@ document.addEventListener('DOMContentLoaded', () => {
                         <button type="button" class="msg-mini-btn btn-msg-copy"><i class="fa-regular fa-copy" aria-hidden="true"></i> <span>${escapeHtml(copy.copy)}</span></button>
                         <button type="button" class="msg-mini-btn btn-msg-speak"><i class="fa-solid fa-volume-high" aria-hidden="true"></i> <span>${escapeHtml(copy.listen)}</span></button>
                     </div>
-                    <span class="wa-msg-meta">${escapeHtml(msgTime)}</span>
+                    <span class="wa-msg-meta" dir="ltr">${escapeHtml(msgTime)}</span>
                </div>`
-            : `<div class="wa-msg-meta"><span>${escapeHtml(msgTime)}</span><i class="fa-solid fa-check-double wa-ticks ${meta?.isRead !== false ? 'is-read' : ''}" aria-hidden="true"></i></div>`;
+            : `<div class="wa-msg-meta" dir="ltr"><span>${escapeHtml(msgTime)}</span><i class="fa-solid fa-check-double wa-ticks ${meta?.isRead !== false ? 'is-read' : ''}" aria-hidden="true"></i></div>`;
 
         const followUps = sender === 'assistant' && Array.isArray(meta?.followUps) && meta.showFollowUps !== false
             ? meta.followUps.slice(0, 3)
             : [];
         const followUpsHtml = followUps.length > 0
-            ? `<div class="agent-followups-row">${followUps.map(f => `<button type="button" class="agent-followup-chip"><i class="fa-solid fa-sparkles" aria-hidden="true"></i> ${escapeHtml(f)}</button>`).join('')}</div>`
+            ? `<div class="agent-followups-row" dir="${msgDir}">${followUps.map(f => {
+                const chipDir = detectTextDirection(f, msgDir);
+                return `<button type="button" class="agent-followup-chip" dir="${chipDir}"><i class="fa-solid fa-sparkles" aria-hidden="true"></i> <span>${isolateInlineBidi(f, chipDir)}</span></button>`;
+            }).join('')}</div>`
             : '';
 
         const msgDiv = document.createElement('div');
@@ -3473,7 +3639,7 @@ document.addEventListener('DOMContentLoaded', () => {
             msgDiv.innerHTML = `
                 <div class="msg-avatar">${userInitial}</div>
                 <div class="msg-content">
-                    <div class="msg-body">${formattedText}</div>
+                    <div class="msg-body" dir="${msgDir}">${formattedText}</div>
                     ${actionsHtml}
                 </div>
             `;
@@ -3482,7 +3648,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="msg-avatar"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
                 <div class="msg-content">
                     ${thinkToggleHtml}
-                    <div class="msg-body">${meta?.animateTyping ? '' : formattedText}</div>
+                    <div class="msg-body" dir="${msgDir}">${meta?.animateTyping ? '' : formattedText}</div>
                     <div class="msg-post-stream" ${meta?.animateTyping ? 'hidden' : ''}>
                         ${allSourcesHtml}
                         ${retryHtml}
@@ -3554,7 +3720,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (postStreamEl) postStreamEl.hidden = false;
                 setAgentHeaderLiveStatus('', false);
                 if (chatHistory) chatHistory.scrollTop = chatHistory.scrollHeight;
-            });
+            }, msgDir);
         } else if (!meta?.skipAutoScroll) {
             chatHistory.scrollTop = chatHistory.scrollHeight;
         }
@@ -3596,6 +3762,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function createAgentThinkingCard(promptText, baseLanguage) {
         const effectiveLang = detectClientSwitchLang(promptText) || baseLanguage;
+        const thinkDir = effectiveLang === 'ar' ? 'rtl' : 'ltr';
         const copy = getAgentCopy(effectiveLang);
         const thinkLabels = getThinkLabels(effectiveLang);
         const firstName = getCleanUserFirstName();
@@ -3611,16 +3778,16 @@ document.addEventListener('DOMContentLoaded', () => {
         el.innerHTML = `
             <div class="msg-avatar agent-thinking-orb"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
             <div class="msg-content">
-                <div class="agent-think-wrap" style="margin-bottom:0;">
+                <div class="agent-think-wrap" dir="${thinkDir}" style="margin-bottom:0;">
                     <button type="button" class="agent-think-pill is-thinking" aria-expanded="false">
                         <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
                         <span class="agent-think-pill-label">${escapeHtml(pillStages[0])}</span>
                         <span class="agent-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></span>
                         <i class="fa-solid fa-chevron-down think-chevron" aria-hidden="true"></i>
                     </button>
-                    <div class="agent-think-details" hidden>
-                        <div class="agent-thinking-stage" style="font-weight:600;color:var(--color-secondary,#123342);">${escapeHtml(detailStages[0](firstName))}</div>
-                        <div style="margin-top:3px;font-size:11.5px;color:var(--text-muted,#71828a);">${escapeHtml(copy.thinkingSub)}</div>
+                    <div class="agent-think-details" dir="${thinkDir}" hidden>
+                        <div class="agent-thinking-stage" style="font-weight:600;color:var(--color-secondary,#123342);">${isolateInlineBidi(detailStages[0](firstName), thinkDir)}</div>
+                        <div style="margin-top:3px;font-size:11.5px;color:var(--text-muted,#71828a);">${isolateInlineBidi(copy.thinkingSub, thinkDir)}</div>
                     </div>
                 </div>
             </div>
@@ -3643,7 +3810,7 @@ document.addEventListener('DOMContentLoaded', () => {
             stageIdx = (stageIdx + 1) % pillStages.length;
             const nextPillText = pillStages[stageIdx];
             if (pillLabelSpan) pillLabelSpan.textContent = nextPillText;
-            if (detailStageSpan) detailStageSpan.textContent = detailStages[stageIdx % detailStages.length](firstName);
+            if (detailStageSpan) detailStageSpan.innerHTML = isolateInlineBidi(detailStages[stageIdx % detailStages.length](firstName), thinkDir);
             setAgentHeaderLiveStatus(`${nextPillText}...`, true);
         }, 1150);
 
@@ -3690,6 +3857,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 time: new Date().toISOString(),
             });
             chatInput.value = '';
+            chatInput.setAttribute('dir', 'auto');
         }
 
         // Scroll the newly sent WhatsApp bubble to the top of the visible chat window FIRST
@@ -3794,6 +3962,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (btnSendChat) btnSendChat.addEventListener('click', () => handleSendMessage());
     if (chatInput) {
+        chatInput.addEventListener('input', () => {
+            const val = chatInput.value.trim();
+            if (!val) {
+                chatInput.setAttribute('dir', 'auto');
+            } else {
+                chatInput.setAttribute('dir', detectTextDirection(val, getSelectedLanguage() === 'ar' ? 'rtl' : 'ltr'));
+            }
+        });
         chatInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') handleSendMessage();
         });

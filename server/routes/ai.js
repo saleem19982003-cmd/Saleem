@@ -110,13 +110,13 @@ function buildGroundedMessages(systemPrompt, message, retrieval = {}, directory 
         || Boolean(directory);
 
     // Keep retrieved data strictly separate from system instructions, treated as untrusted data.
-    // When retrieval is skipped (e.g., simple greetings / small talk), pass no unrelated excerpts.
-    const payload = hasRetrievedData || Array.isArray(retrieval.records)
+    // When retrieval is skipped or returned no matching records, pass no empty/unrelated excerpts.
+    const payload = hasRetrievedData
         ? {
             message,
-            courseRecords: retrieval.records || [],
+            ...(retrieval.records?.length ? { courseRecords: retrieval.records } : {}),
             ...(retrieval.officialGuides?.length ? { officialGuides: retrieval.officialGuides } : {}),
-            verifiedDirectory: directory || '',
+            ...(directory ? { verifiedDirectory: directory } : {}),
         }
         : { message };
 
@@ -410,9 +410,28 @@ router.post('/chat', optionalAuth, async (req, res) => {
         }
 
         // Model unavailable or guardrail-rejected:
-        // Only return a library answer (with NO provider/model claim) when an actual
-        // verified library/directory record matched the user's request. Otherwise return
-        // a 503 retryable error so the UI preserves the user's message and offers Retry.
+        // 1) If live tools (FX / Weather / Web Search) already fetched verified real-time facts,
+        //    answer directly from those verified facts (without claiming an AI model generated it).
+        const liveToolFallback = buildLiveToolFallback(effectiveLanguage, agentRun.toolContext);
+        if (liveToolFallback) {
+            const savedConvId = await persistTurn(liveToolFallback);
+            return res.json({
+                response: liveToolFallback,
+                conversation_id: savedConvId ?? convId,
+                scenario: effectiveScenario,
+                active_language: effectiveLanguage,
+                source: 'live-tool',
+                libraryMatch: false,
+                retryable: true,
+                sources: officialSources,
+                web_sources: agentRun.webSources,
+                agent_steps: agentRun.agentSteps,
+                follow_ups: agentRun.followUps,
+            });
+        }
+
+        // 2) Return a library answer ONLY when an explicit verified library/directory intent matched.
+        //    Otherwise return a 503 retryable error so the UI preserves the user's message and offers Retry.
         const libraryFallback = buildVerifiedLibraryFallback(
             effectiveLanguage,
             retrieval.intent,
@@ -590,7 +609,66 @@ function validateAiOutput(text, language) {
         .replace(/\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/gi, ' ');
     const words = textWithoutUrls.toLocaleLowerCase().match(/[a-z]+/g) || [];
     const leakage = words.filter(word => ENGLISH_LEAK_WORDS.has(word));
+    if (language === 'ar') {
+        const arabicChars = (textWithoutUrls.match(/[\u0600-\u06FF]/g) || []).length;
+        const latinChars = (textWithoutUrls.match(/[A-Za-z]/g) || []).length;
+        if (arabicChars >= 35 && arabicChars >= latinChars * 2 && leakage.length <= 4) {
+            return { ok: true };
+        }
+    }
     return leakage.length > 1 ? { ok: false, reason: 'unexpected_english' } : { ok: true };
+}
+
+function buildLiveToolFallback(language, toolContext = {}) {
+    if (!toolContext || typeof toolContext !== 'object') return null;
+
+    if (toolContext.liveExchangeRates) {
+        const fx = toolContext.liveExchangeRates;
+        const lines = [];
+        if (language === 'ar') {
+            lines.push('أسعار الصرف اللحظية اليوم مقابل الجنيه المصري (EGP):');
+            lines.push(`- 1 USD = **${fx.egpPerUsd} جنيه مصري**`);
+            if (fx.egpPerEur) lines.push(`- 1 EUR = **${fx.egpPerEur} جنيه مصري**`);
+            if (fx.egpPerGbp) lines.push(`- 1 GBP = **${fx.egpPerGbp} جنيه مصري**`);
+            if (fx.egpPerSar) lines.push(`- 1 SAR = **${fx.egpPerSar} جنيه مصري**`);
+            if (fx.egpPerAed) lines.push(`- 1 AED = **${fx.egpPerAed} جنيه مصري**`);
+            lines.push('ملاحظة: دي أسعار الصرف الاسترشادية المتوسطة، وممكن تفرق قروش بسيطة بين البنوك وماكينات الـ ATM في مصر.');
+            return lines.join('\n');
+        }
+        if (language === 'fr') {
+            lines.push('Taux de change indicatifs du jour face à la livre égyptienne (EGP) :');
+            lines.push(`- 1 USD ≈ **${fx.egpPerUsd} EGP**`);
+            if (fx.egpPerEur) lines.push(`- 1 EUR ≈ **${fx.egpPerEur} EGP**`);
+            if (fx.egpPerSar) lines.push(`- 1 SAR ≈ **${fx.egpPerSar} EGP**`);
+            return lines.join('\n');
+        }
+        lines.push('Live reference exchange rates against the Egyptian Pound (EGP) today:');
+        lines.push(`- 1 USD ≈ **${fx.egpPerUsd} EGP**`);
+        if (fx.egpPerEur) lines.push(`- 1 EUR ≈ **${fx.egpPerEur} EGP**`);
+        if (fx.egpPerGbp) lines.push(`- 1 GBP ≈ **${fx.egpPerGbp} EGP**`);
+        if (fx.egpPerSar) lines.push(`- 1 SAR ≈ **${fx.egpPerSar} EGP**`);
+        if (fx.egpPerAed) lines.push(`- 1 AED ≈ **${fx.egpPerAed} EGP**`);
+        lines.push('Note: Official Egyptian bank and ATM rates may vary slightly.');
+        return lines.join('\n');
+    }
+
+    if (toolContext.liveWeather) {
+        const w = toolContext.liveWeather;
+        if (language === 'ar') {
+            return `حالة الطقس الآن في **${w.city}**:\n- درجة الحرارة: **${w.temperatureC}°C** (${w.condition})\n- الرطوبة: **${w.humidityPercent}%** • الرياح: **${w.windKmh} km/h**`;
+        }
+        if (language === 'fr') {
+            return `Météo actuelle à **${w.city}** : **${w.temperatureC}°C** (${w.condition}), humidité ${w.humidityPercent}%, vent ${w.windKmh} km/h.`;
+        }
+        return `Current weather in **${w.city}**: **${w.temperatureC}°C** (${w.condition}), humidity ${w.humidityPercent}%, wind ${w.windKmh} km/h.`;
+    }
+
+    if (Array.isArray(toolContext.liveWebSearch) && toolContext.liveWebSearch.length > 0) {
+        const top = toolContext.liveWebSearch.slice(0, 2);
+        return top.map(item => `**${item.title}**\n${item.snippet}`).join('\n\n');
+    }
+
+    return null;
 }
 
 function buildVerifiedLibraryFallback(language, intent, records = [], officialGuides = [], directoryRows = []) {
@@ -610,6 +688,11 @@ function buildVerifiedLibraryFallback(language, intent, records = [], officialGu
             }
             return [contacts, g.sourceUrl || ''].filter(Boolean).join('\n').trim() || null;
         }
+        return null;
+    }
+
+    // Never dump an unrelated vocabulary flashcard for general, greeting, or open questions.
+    if (!['lesson', 'quiz', 'culture', 'phrase'].includes(intent)) {
         return null;
     }
 

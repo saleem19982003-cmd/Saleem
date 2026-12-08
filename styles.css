@@ -3507,6 +3507,10 @@ textarea::placeholder {
     align-items: flex-start;
 }
 
+[dir="rtl"] .agent-workspace .chat-message.assistant {
+    flex-direction: row;
+}
+
 .agent-workspace .msg-avatar {
     width: 32px;
     height: 32px;
@@ -3610,7 +3614,33 @@ textarea::placeholder {
 
 .msg-body {
     font-size: 14.5px;
-    line-height: 1.65;
+    line-height: 1.7;
+    text-align: start;
+}
+
+.msg-body[dir="rtl"],
+.msg-body [dir="rtl"] {
+    direction: rtl;
+    text-align: right;
+    font-family: 'Noto Sans Arabic', 'Noto Sans', var(--font-primary), sans-serif;
+}
+
+.msg-body[dir="ltr"],
+.msg-body [dir="ltr"] {
+    direction: ltr;
+    text-align: left;
+}
+
+.msg-body bdi,
+.msg-body strong,
+.msg-body code,
+.agent-followup-chip bdi,
+.agent-step-chip bdi,
+.agent-thinking-stage bdi,
+.agent-header-subtitle bdi,
+.community-post bdi,
+.inline-translation-box bdi {
+    unicode-bidi: isolate;
 }
 
 .msg-body p {
@@ -3624,7 +3654,7 @@ textarea::placeholder {
 .msg-body ul,
 .msg-body ol {
     margin: 6px 0 8px;
-    padding-inline-start: 20px;
+    padding-inline-start: 22px;
 }
 
 .msg-body li {
@@ -3647,6 +3677,10 @@ textarea::placeholder {
     align-items: flex-start;
     gap: 7px;
     margin-bottom: 8px;
+}
+
+.agent-think-wrap[dir="rtl"] {
+    direction: rtl;
 }
 
 .agent-think-pill {
@@ -3841,6 +3875,15 @@ textarea::placeholder {
     flex-wrap: wrap;
     gap: 7px;
     margin-top: 10px;
+}
+
+.agent-followups-row[dir="rtl"] {
+    direction: rtl;
+}
+
+.agent-followup-chip[dir="rtl"] {
+    direction: rtl;
+    font-family: 'Noto Sans Arabic', 'Noto Sans', var(--font-primary), sans-serif;
 }
 
 .agent-followup-chip {

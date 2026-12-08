@@ -6,6 +6,7 @@
       "src": "server/index.js",
       "use": "@vercel/node",
       "config": {
+        "maxDuration": 30,
         "includeFiles": [
           "server/egypt-refugee-guide.json",
           "data/dialect_lessons_600.json",
@@ -71,6 +72,15 @@
     }
   ],
   "headers": [
+    {
+      "source": "/(app\\.js|demo-preview\\.js|styles\\.css|landing\\.css|app\\.html|index\\.html)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
     {
       "source": "/data/(.*)\\.json",
       "headers": [

@@ -6,10 +6,10 @@
     <title>Saleem App - Refugee Learning & Services Platform</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="shortcut icon" href="/favicon.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
-    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/styles.css?v=20261208">
 </head>
 <body>
     <div class="app-layout">
@@ -224,7 +224,7 @@
                                         <strong class="msg-author-name">Saleem AI</strong>
                                         <span class="msg-role-pill">AI Agent</span>
                                     </div>
-                                    <div class="msg-body"><span data-i18n="chatWelcome">Ahlan wa Sahlan! I am your Egyptian Dialect AI Companion. Ask me a question or choose a practice scenario.</span></div>
+                                    <div class="msg-body" dir="auto"><span data-i18n="chatWelcome">Ahlan wa Sahlan! I am your Egyptian Dialect AI Companion. Ask me a question or choose a practice scenario.</span></div>
                                 </div>
                             </div>
                         </div>
@@ -247,7 +247,7 @@
                             <button class="agent-voice-btn" id="btn-chat-voice" type="button" aria-label="Voice input" title="Speak your message" hidden>
                                 <i class="fa-solid fa-microphone" aria-hidden="true"></i>
                             </button>
-                            <input type="text" id="chat-input" data-i18n-ph="chatPlaceholder" placeholder="Type a message in your language or Egyptian Arabic..." autocomplete="off">
+                            <input type="text" id="chat-input" dir="auto" data-i18n-ph="chatPlaceholder" placeholder="Type a message in your language or Egyptian Arabic..." autocomplete="off">
                             <button class="btn btn-primary agent-send-btn" id="btn-send-chat" type="button" aria-label="Send message"><i class="fa-solid fa-paper-plane"></i></button>
                         </div>
                     </div>
@@ -266,7 +266,7 @@
 
                     <div class="community-tools">
                         <label for="community-search" data-community-text="search">Search questions and replies</label>
-                        <input id="community-search" class="form-control" type="search" maxlength="120">
+                        <input id="community-search" class="form-control" type="search" dir="auto" maxlength="120">
                         <div class="community-category-field">
                             <label for="community-category-filter" data-community-text="category">Category</label>
                             <select id="community-category-filter" class="form-control"></select>
@@ -277,9 +277,9 @@
                         <h3 data-i18n="postHeading">Post a Question or Tip</h3>
                         <p data-community-text="publicNote">Posts are public under an anonymous name. Leave out names, addresses and case numbers.</p>
                         <label for="qa-title" data-community-text="title">Title</label>
-                        <input id="qa-title" class="form-control" required minlength="3" maxlength="200">
+                        <input id="qa-title" class="form-control" dir="auto" required minlength="3" maxlength="200">
                         <label for="qa-desc" data-community-text="details">Details (optional)</label>
-                        <textarea id="qa-desc" class="form-control" rows="3" maxlength="4000"></textarea>
+                        <textarea id="qa-desc" class="form-control" dir="auto" rows="3" maxlength="4000"></textarea>
                         <label for="community-photo" data-community-text="photo">Photo (optional)</label>
                         <input id="community-photo" type="file" class="form-control" accept="image/jpeg,image/png,image/webp">
                         <small data-community-text="photoNote">Photos are public. Leave out faces and personal documents.</small>
@@ -321,7 +321,7 @@
                                 </div>
                             </div>
 
-                            <textarea id="review-help-text" data-i18n-ph="reviewHelpPlaceholder" aria-label="Optional review comment" maxlength="1000" placeholder="Optional comment" class="form-control" style="height: 80px; margin-bottom: 10px;"></textarea>
+                            <textarea id="review-help-text" dir="auto" data-i18n-ph="reviewHelpPlaceholder" aria-label="Optional review comment" maxlength="1000" placeholder="Optional comment" class="form-control" style="height: 80px; margin-bottom: 10px;"></textarea>
                             <button class="btn btn-primary" id="btn-submit-review" disabled data-i18n="submitFeedback" style="width: 100%; justify-content: center;"><i class="fa-solid fa-paper-plane"></i> Submit Feedback</button>
                             <p id="community-review-status" role="status" style="margin-top: 10px; font-weight: 600; color: var(--emerald);"></p>
                         </details>
@@ -354,7 +354,7 @@
                                 <h3 id="verified-services" data-i18n="verifiedServices"><i class="fa-solid fa-map-location-dot text-gold"></i> Verified Services & Refugee Access Finder</h3>
                                 <p data-i18n="verifiedServicesSub" style="font-size: 13px; color: var(--text-muted); margin: 0;">Source-backed directory for UNHCR, legal aid, healthcare, and emergency contacts. Always verify hours before visiting.</p>
                             </div>
-                            <input type="text" id="institution-search-input" data-i18n-ph="searchInstitution" placeholder="Search institution by name or location..." class="form-control" style="max-width: 280px; font-size: 12px;">
+                            <input type="text" id="institution-search-input" dir="auto" data-i18n-ph="searchInstitution" placeholder="Search institution by name or location..." class="form-control" style="max-width: 280px; font-size: 12px;">
                         </div>
 
                         <p data-i18n="serviceCoverage">Verified listings currently cover Cairo and Giza.</p>
@@ -553,8 +553,8 @@
 
     <!-- Supabase Anonymous Auth SDK (public client) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-    <script src="/demo-preview.js"></script>
+    <script src="/demo-preview.js?v=20261208"></script>
     <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
-    <script src="/app.js"></script>
+    <script src="/app.js?v=20261208"></script>
 </body>
 </html>

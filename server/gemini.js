@@ -13,6 +13,8 @@ const DEFAULT_GEMINI_MODEL = 'gemini-4-hydrogen';
 // primary model hits temporary free-tier high demand (503) or rate limits (429).
 const DEFAULT_FALLBACK_MODELS = [
     'gemini-3-flash-preview',
+    'gemini-3.6-flash',
+    'gemini-3.5-flash',
     'gemini-3.5-flash-lite',
     'gemini-3.8-flash',
     'gemini-flash-lite-latest',
@@ -37,6 +39,12 @@ const FREE_TIER_MODELS = new Set([
 
 const DEFAULT_EMBEDDING_MODEL = 'gemini-embedding-001';
 const FREE_TIER_EMBEDDING_MODELS = new Set(['gemini-embedding-001']);
+
+// Transient cooldowns for live network calls when a free-tier model returns 503/429
+// or times out, so subsequent turns skip overloaded/quota-exhausted endpoints immediately.
+const MODEL_COOLDOWN_MS = 90 * 1000;
+const MODEL_QUOTA_COOLDOWN_MS = 5 * 60 * 1000;
+const modelCooldownUntil = new Map();
 
 function getGeminiApiKey() {
     return (process.env.GEMINI_API_KEY || '').trim();
@@ -78,8 +86,11 @@ function getModelChain({ primaryModel, fallbackModels } = {}) {
     } else if (typeof fallbackModels === 'string' && fallbackModels.trim()) {
         configuredFallbacks = fallbackModels.split(',').map(m => m.trim()).filter(Boolean);
     } else {
-        configuredFallbacks = process.env.GEMINI_FALLBACK_MODELS
+        const envFallbacks = process.env.GEMINI_FALLBACK_MODELS
             ? process.env.GEMINI_FALLBACK_MODELS.split(',').map(m => m.trim()).filter(Boolean)
+            : [];
+        configuredFallbacks = envFallbacks.length > 0
+            ? [envFallbacks[0], ...DEFAULT_FALLBACK_MODELS, ...envFallbacks.slice(1)]
             : DEFAULT_FALLBACK_MODELS;
     }
 
@@ -151,7 +162,7 @@ function buildGeminiRequestBody({
         contents,
         generationConfig: {
             temperature,
-            maxOutputTokens: Math.max(Number(maxTokens) || 2048, 2048),
+            maxOutputTokens: Math.min(Math.max(Number(maxTokens) || 1536, 1024), 4096),
         },
     };
 
@@ -176,9 +187,8 @@ function extractGeminiText(data) {
 
 function getThinkingConfig(modelName) {
     const clean = normalizeModelName(modelName);
-    if (clean.includes('lite') || clean.startsWith('gemma')) return null;
-    if (clean.startsWith('gemini-4')) return { thinkingLevel: 'low' };
-    if (clean.startsWith('gemini-3')) return { thinkingLevel: 'minimal' };
+    if (clean === 'gemini-4-hydrogen') return { thinkingLevel: 'low' };
+    if (clean === 'gemini-3-flash-preview') return { thinkingLevel: 'minimal' };
     return null;
 }
 
@@ -195,8 +205,8 @@ async function generateWithGemini({
     apiKey: apiKeyOverride = undefined,
     model: modelOverride = undefined,
     fallbackModels: fallbackModelsOverride = undefined,
-    timeoutMs = isServerlessRuntime() ? 2600 : 9000,
-    totalBudgetMs = isServerlessRuntime() ? 8500 : 30000,
+    timeoutMs = isServerlessRuntime() ? 5500 : 10000,
+    totalBudgetMs = isServerlessRuntime() ? 22000 : 32000,
     fetchImpl = fetch,
 } = {}) {
     const apiKey = (apiKeyOverride !== undefined ? String(apiKeyOverride) : getGeminiApiKey()).trim();
@@ -212,15 +222,23 @@ async function generateWithGemini({
 
     if (!basePayload.contents.length) return null;
 
-    const models = getModelChain({
+    const configuredChain = getModelChain({
         primaryModel: modelOverride,
         fallbackModels: fallbackModelsOverride,
     });
-    const deadline = Date.now() + totalBudgetMs;
+    const useLiveCooldown = fetchImpl === fetch;
+    const now = Date.now();
+    const models = useLiveCooldown
+        ? [
+            ...configuredChain.filter(m => (modelCooldownUntil.get(m) || 0) <= now),
+            ...configuredChain.filter(m => (modelCooldownUntil.get(m) || 0) > now),
+        ]
+        : configuredChain;
+    const deadline = now + totalBudgetMs;
 
     for (const model of models) {
         const remainingMs = deadline - Date.now();
-        if (remainingMs < 1200) break;
+        if (remainingMs < 1500) break;
         const attemptTimeout = Math.min(timeoutMs, remainingMs);
 
         const thinkingConfig = getThinkingConfig(model);
@@ -252,6 +270,7 @@ async function generateWithGemini({
                 const data = await response.json();
                 const text = extractGeminiText(data);
                 if (text) {
+                    if (useLiveCooldown) modelCooldownUntil.delete(model);
                     return {
                         text,
                         model,
@@ -270,8 +289,15 @@ async function generateWithGemini({
             if (response.status === 401 || response.status === 403) {
                 return null;
             }
+            if (useLiveCooldown && (response.status === 429 || response.status >= 500)) {
+                const cooldown = response.status === 429 ? MODEL_QUOTA_COOLDOWN_MS : MODEL_COOLDOWN_MS;
+                modelCooldownUntil.set(model, Date.now() + cooldown);
+            }
         } catch (err) {
             console.warn(`Gemini model ${model} request error:`, err.message);
+            if (useLiveCooldown) {
+                modelCooldownUntil.set(model, Date.now() + MODEL_COOLDOWN_MS);
+            }
         }
     }
 

@@ -7,7 +7,24 @@ const path = require('node:path');
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const REFUGEE_GUIDE_PATH = path.join(__dirname, 'egypt-refugee-guide.json');
 const SUPPORTED_LANGUAGES = new Set(['en', 'ar', 'am', 'so', 'fr', 'ti', 'sw', 'ha', 'om']);
-const RETRIEVAL_MODES = new Set(['dialect', 'lesson', 'quiz', 'culture', 'phrase', 'service', 'greeting', 'roleplay']);
+const RETRIEVAL_MODES = new Set(['dialect', 'lesson', 'quiz', 'culture', 'phrase', 'service', 'greeting', 'roleplay', 'general']);
+const QUERY_STOPWORDS = new Set([
+    'النهارده', 'دلوقتي', 'اليوم', 'امبارح', 'بكره', 'بكام', 'كام', 'ازاي', 'امتي',
+    'فين', 'مين', 'ليه', 'ايه', 'عايز', 'عاوز', 'محتاج', 'ممكن', 'عندي', 'عندك',
+    'بتاع', 'بتاعي', 'حاجه', 'كده', 'تاني', 'برضو', 'يعني', 'احسن', 'افضل', 'اكتر',
+    'اقول', 'اعمل', 'اروح', 'اعرف', 'قولي', 'قول', 'طيب', 'تمام', 'سليم', 'مصر',
+    'القاهره', 'الجيزه', 'واحد', 'شويه', 'خالص', 'جدا', 'وانا', 'وانت', 'احنا', 'هما',
+    'اللي', 'علشان', 'عشان', 'ولكن', 'كمان', 'لسه', 'هنا', 'هناك', 'معايا', 'معاك',
+    'what', 'where', 'when', 'which', 'who', 'whom', 'whose', 'why', 'how', 'much', 'many',
+    'today', 'now', 'right', 'current', 'currently', 'latest', 'about', 'please', 'can',
+    'could', 'would', 'should', 'will', 'shall', 'may', 'might', 'must', 'need', 'want',
+    'tell', 'give', 'show', 'find', 'know', 'check', 'make', 'take', 'good', 'best', 'next',
+    'from', 'with', 'into', 'onto', 'over', 'under', 'more', 'some', 'very', 'just',
+    'this', 'that', 'these', 'those', 'there', 'here', 'have', 'has', 'had', 'does', 'did',
+    'are', 'was', 'were', 'been', 'being', 'you', 'your', 'mine', 'ours', 'they', 'them',
+    'the', 'and', 'for', 'not', 'egypt', 'cairo', 'saleem', 'recommend',
+    'quel', 'quelle', 'quels', 'quelles', 'comment', 'combien', 'pourquoi', 'dans', 'avec', 'pour',
+]);
 const cache = {
     dialect: null,
     culture: null,
@@ -52,7 +69,13 @@ function getRefugeeGuideCount() {
 
 function getIndex(kind, records, searchBuilder) {
     const key = `${kind}Index`;
-    if (!cache[key]) cache[key] = records.map(item => ({ item, haystack: normalize(searchBuilder(item).filter(Boolean).join(' ')) }));
+    if (!cache[key]) {
+        cache[key] = records.map(item => {
+            const haystack = normalize(searchBuilder(item).filter(Boolean).join(' '));
+            const wordSet = new Set(haystack.split(/\s+/).filter(Boolean));
+            return { item, haystack, wordSet };
+        });
+    }
     return cache[key];
 }
 
@@ -76,12 +99,42 @@ function tokens(value) {
     return normalize(value).split(/\s+/).filter(token => token.length > 1).slice(0, 24);
 }
 
+function topicTokens(value) {
+    return tokens(value).filter(token => !QUERY_STOPWORDS.has(token));
+}
+
 function languageKey(language) {
     return SUPPORTED_LANGUAGES.has(language) ? language : 'en';
 }
 
-function scoreHaystack(queryTokens, haystack) {
+function scoreWordSet(queryTokens, wordSet, haystack = '') {
+    if (!queryTokens.length || !wordSet) return 0;
+    let collapsedHaystack = null;
+    return queryTokens.reduce((score, token) => {
+        if (wordSet.has(token)) {
+            return score + (token.length > 4 ? 4 : 2);
+        }
+        if (token.startsWith('ال') && token.length >= 5 && wordSet.has(token.slice(2))) {
+            return score + 3;
+        }
+        if (!token.startsWith('ال') && token.length >= 3 && wordSet.has(`ال${token}`)) {
+            return score + 3;
+        }
+        const collapsed = collapseRepeats(token);
+        if (collapsed !== token && collapsed.length >= 3) {
+            if (wordSet.has(collapsed)) return score + 2;
+            if (haystack) {
+                if (collapsedHaystack === null) collapsedHaystack = collapseRepeats(haystack);
+                if (` ${collapsedHaystack} `.includes(` ${collapsed} `)) return score + 1;
+            }
+        }
+        return score;
+    }, 0);
+}
+
+function scoreHaystack(queryTokens, haystack, wordSet = null) {
     if (!queryTokens.length) return 1;
+    if (wordSet) return scoreWordSet(queryTokens, wordSet, haystack);
     let collapsedHaystack = null;
     return queryTokens.reduce((score, token) => {
         if (haystack.includes(token)) return score + (token.length > 4 ? 3 : 1);
@@ -116,6 +169,10 @@ function isOpenHelpRequest(query) {
     return false;
 }
 
+function isLiveToolOrStatsQuery(normalizedQuery) {
+    return /(?:^|\s)(exchange rate|currency|convert|dollar|dollars|usd|eur|euro|egp|pound|pounds|sar|riyal|aed|dirham|sdg|birr|etb|gbp|taux de change|weather|temperature|forecast|celsius|meteo|cimilada|hali ya hewa|yanayi|my progress|learning progress|xp|streak|دولار|الدولار|سعر الصرف|عمله|العمله|يورو|اليورو|ريال|الريال|درهم|الدرهم|جنيه|الجنيه|طقس|الطقس|الجو|حراره|الحراره|مطر|المطر|تقدمي|مستوايا|نقاطي|ستريك)(?=\s|$)/.test(normalizedQuery);
+}
+
 function detectIntent(query, explicitIntent = '') {
     const normalized = normalize(query);
     const collapsed = collapseRepeats(normalized);
@@ -125,12 +182,14 @@ function detectIntent(query, explicitIntent = '') {
     if (isSimpleGreeting(query)) return 'greeting';
     if (/(?:^|\s)(phrase|phrases|phrasebook|how do i say|how to say|عباره|عبارات|جمله|جمل)(?=\s|$)/.test(normalized)) return 'phrase';
     if (isOpenHelpRequest(query)
-        || /(?:^|\s)(service|services|help|hlp|office|center|centre|unhcr|hcr|stars|caritas|crs|pstic|mersal|refuge|erc|red crescent|legal|lawyer|doctor|hospital|clinic|pharmacy|medicine|sick|health|healthcare|mental|psychosocial|school|education|cash|grant|money|rent|apartment|housing|lease|landlord|metro|microbus|transport|bus|taxi|resource|visa|residency|residence|iqama|abbassiya|asylum|immigration|yellow card|blue card|carte jaune|carte bleue|renouveler|asile|juridique|avocat|sante|santé|medecin|médecin|hopital|hôpital|pharmacie|ecole|école|logement|loyer|urgence|secours|caafimaad|dhakhtar|isbitaal|sharci|dugsi|qaxooti|afya|daktari|hospitali|shule|sheria|dharura|mkimbizi|lafiya|likita|makaranta|fayyaa|doktoora|emergency|urgent|police|ambulance|fire|122|123|180|16000|15115|work|job|livelihood|training|fraud|scam|مساعده|ساعدني|خدمات|مكتب|مركز|مفوضيه|المفوضيه|محامي|قانوني|مستشفي|دكتور|طبيب|صيدليه|صحه|دواء|تعبان|مريض|لجوء|اقامه|جوازات|العباسيه|مدرسه|تعليم|سكن|شقه|ايجار|مترو|ميكروباص|مواصلات|طوارئ|شرطه|اسعاف|كاريتاس|ستارز|مرسال|نفسي|دعم نفسي|فلوس|منحه|شغل|عمل|تدريب|نصب)(?=\s|$)/.test(normalized)
+        || /(?:^|\s)(service|services|help|hlp|office|center|centre|unhcr|hcr|stars|caritas|crs|pstic|mersal|refuge|erc|red crescent|legal|lawyer|doctor|hospital|clinic|pharmacy|medicine|sick|health|healthcare|mental|psychosocial|school|education|cash|grant|rent|apartment|housing|lease|landlord|metro|microbus|transport|bus|taxi|resource|visa|residency|residence|iqama|abbassiya|asylum|immigration|yellow card|blue card|carte jaune|carte bleue|renouveler|asile|juridique|avocat|sante|santé|medecin|médecin|hopital|hôpital|pharmacie|ecole|école|logement|loyer|urgence|secours|caafimaad|dhakhtar|isbitaal|sharci|dugsi|qaxooti|afya|daktari|hospitali|shule|sheria|dharura|mkimbizi|lafiya|likita|makaranta|fayyaa|doktoora|emergency|urgent|police|ambulance|fire|122|123|180|16000|15115|work|job|livelihood|training|fraud|scam|مساعده|ساعدني|خدمات|مكتب|مركز|مفوضيه|المفوضيه|محامي|قانوني|مستشفي|دكتور|طبيب|صيدليه|صحه|دواء|تعبان|مريض|لجوء|اقامه|جوازات|العباسيه|مدرسه|تعليم|سكن|شقه|ايجار|مترو|ميكروباص|مواصلات|طوارئ|شرطه|اسعاف|كاريتاس|ستارز|مرسال|نفسي|دعم نفسي|منحه|شغل|عمل|تدريب|نصب)(?=\s|$)/.test(normalized)
         || /(?:^|\s)(help|urgent|emergency)(?=\s|$)/.test(collapsed)) return 'service';
+    if (isLiveToolOrStatsQuery(normalized)) return 'general';
     if (/(?:^|\s)(quiz|test|practice|question|اختبار|تمرين|سؤال|تمارين)(?=\s|$)/.test(normalized)) return 'quiz';
     if (/(?:^|\s)(culture|cultural|ثقافه|ثقافي|tradition|custom|رمضان|عيد)(?=\s|$)/.test(normalized)) return 'culture';
     if (/(?:^|\s)(lesson|lecon|leçon|درس|دروس|cashar|somo|darasi|barnoota|ትምህርት|መስመር)(?=\s|$)/.test(normalized)) return 'lesson';
-    return RETRIEVAL_MODES.has(explicitIntent) ? explicitIntent : 'dialect';
+    if (/(?:^|\s)(dialect|egyptian arabic|meaning|pronounce|pronunciation|vocabulary|vocab|word|words|لهجه|مصري|بالمصري|معني|نطق|كلمه|كلمات|مفردات)(?=\s|$)|يعني ايه|ازاي اقول/.test(normalized)) return 'dialect';
+    return RETRIEVAL_MODES.has(explicitIntent) ? explicitIntent : 'general';
 }
 
 function requestedLessonId(query) {
@@ -139,14 +198,22 @@ function requestedLessonId(query) {
     return id >= 1 && id <= 600 ? id : null;
 }
 
-function searchableDialect(lesson) {
-    return [lesson.title_ar, lesson.title_en, ...(lesson.words || []).flatMap(word => Object.values(word)), ...(lesson.questions || []).flatMap(question => Object.values(question))];
+function searchableDialectHeadwords(lesson) {
+    return [
+        lesson.title_ar,
+        lesson.title_en,
+        ...(lesson.words || []).flatMap(word => [word.word, word.english, word.meaning]),
+    ];
 }
 
 function flattenSearchValue(value) {
     if (Array.isArray(value)) return value.flatMap(flattenSearchValue);
     if (value && typeof value === 'object') return Object.values(value).flatMap(flattenSearchValue);
     return [value];
+}
+
+function searchableDialect(lesson) {
+    return [lesson.title_ar, lesson.title_en, ...(lesson.words || []).flatMap(word => Object.values(word)), ...(lesson.questions || []).flatMap(question => Object.values(question))];
 }
 
 function searchableCulture(lesson) {
@@ -292,10 +359,10 @@ function retrieveKnowledge(query, language = 'en', options = {}) {
 
     if (detected === 'roleplay') {
         const phraseMatches = [];
-        const queryTokens = tokens(query);
-        if (queryTokens.length > 0) {
+        const meaningfulTokens = topicTokens(query);
+        if (meaningfulTokens.length > 0) {
             getIndex('phrase', getPhrases(), searchablePhrase)
-                .map(({ item, haystack }) => ({ item, score: scoreHaystack(queryTokens, haystack) }))
+                .map(({ item, haystack, wordSet }) => ({ item, score: scoreWordSet(meaningfulTokens, wordSet, haystack) }))
                 .filter(entry => entry.score > 0)
                 .sort((a, b) => b.score - a.score)
                 .slice(0, 2)
@@ -306,28 +373,46 @@ function retrieveKnowledge(query, language = 'en', options = {}) {
 
     const intent = options.translation ? 'phrase' : detected;
     const queryTokens = tokens(query);
+    const meaningfulTokens = topicTokens(query);
     const lessonId = requestedLessonId(query);
+    const normalizedQuery = normalize(query);
     const records = [];
 
     if (intent === 'service') {
         // Office & service questions rely on verified directory + official guide records
         // rather than unrelated dialect lesson excerpts.
     } else if (intent === 'culture') {
-        getIndex('culture', getCulture(), searchableCulture).map(({ item, haystack }) => ({ item, score: lessonId === item.id ? 100 : scoreHaystack(queryTokens, haystack) }))
-            .filter(item => item.score > 0 || lessonId === item.item.id).sort((a, b) => b.score - a.score || a.item.id - b.item.id).slice(0, 3)
+        const searchToks = meaningfulTokens.length ? meaningfulTokens : queryTokens;
+        getIndex('culture', getCulture(), searchableCulture).map(({ item, haystack, wordSet }) => ({ item, score: lessonId === item.id ? 100 : scoreWordSet(searchToks, wordSet, haystack) }))
+            .filter(entry => entry.score > 0 || lessonId === entry.item.id).sort((a, b) => b.score - a.score || a.item.id - b.item.id).slice(0, 3)
             .forEach(({ item }) => records.push(pickCulture(item, lang, intent === 'quiz')));
     } else if (intent === 'phrase') {
-        const text = ` ${normalize(query)} `;
-        getIndex('phrase', getPhrases(), searchablePhrase).map(({ item, haystack }) => {
+        const text = ` ${normalizedQuery} `;
+        getIndex('phrase', getPhrases(), searchablePhrase).map(({ item, haystack, wordSet }) => {
             const candidates = [item.en, item.eg.replace(/\s*\([^)]*\)\s*$/, ''), item[`translation_${lang}`]];
             const exact = candidates.map(normalize).some(value => value.length >= 4 && text.includes(` ${value} `));
-            return { item, score: scoreHaystack(queryTokens, haystack) + (exact ? 100 : 0) };
+            return { item, score: scoreWordSet(queryTokens, wordSet, haystack) + (exact ? 100 : 0) };
         })
-            .filter(item => item.score > 0 || !queryTokens.length).sort((a, b) => b.score - a.score || a.item.index - b.item.index).slice(0, 5)
+            .filter(entry => entry.score > 0 || !queryTokens.length).sort((a, b) => b.score - a.score || a.item.index - b.item.index).slice(0, 5)
             .forEach(({ item }) => records.push(pickPhrase(item, lang)));
+    } else if (intent === 'general') {
+        // For general questions: skip curriculum dumps completely for live tool / progress queries,
+        // and otherwise only attach dialect lessons whose actual vocabulary headwords match the topic.
+        if (!isLiveToolOrStatsQuery(normalizedQuery) && meaningfulTokens.length > 0) {
+            getIndex('dialectHeadword', getDialect(), searchableDialectHeadwords)
+                .map(({ item, haystack, wordSet }) => ({ item, score: scoreWordSet(meaningfulTokens, wordSet, haystack) }))
+                .filter(entry => entry.score >= 3)
+                .sort((a, b) => b.score - a.score || a.item.id - b.item.id)
+                .slice(0, 2)
+                .forEach(({ item }) => records.push(pickDialect(item, lang, false)));
+        }
     } else {
-        getIndex('dialect', getDialect(), searchableDialect).map(({ item, haystack }) => ({ item, score: lessonId === item.id ? 100 : scoreHaystack(queryTokens, haystack) }))
-            .filter(item => item.score > 0 || lessonId === item.id).sort((a, b) => b.score - a.score || a.item.id - b.item.id).slice(0, intent === 'lesson' || intent === 'quiz' ? 2 : 4)
+        const searchToks = meaningfulTokens.length ? meaningfulTokens : queryTokens;
+        getIndex('dialect', getDialect(), searchableDialect).map(({ item, haystack, wordSet }) => ({
+            item,
+            score: lessonId === item.id ? 100 : (searchToks.length ? scoreWordSet(searchToks, wordSet, haystack) : 1),
+        }))
+            .filter(entry => entry.score > 0 || lessonId === entry.item.id).sort((a, b) => b.score - a.score || a.item.id - b.item.id).slice(0, intent === 'lesson' || intent === 'quiz' ? 2 : 4)
             .forEach(({ item }) => records.push(pickDialect(item, lang, intent === 'quiz')));
     }
 

@@ -167,8 +167,13 @@ const publicFiles = [
     'downloads/saleem-app.zip',
 ];
 
+const noCacheAssetOptions = {
+    root: publicRoot,
+    headers: { 'Cache-Control': 'no-cache, must-revalidate' },
+};
 for (const file of publicFiles) {
-    app.get('/' + file, (req, res) => res.sendFile(file, { root: publicRoot }));
+    const opts = /\.(?:html|js|css)$/i.test(file) ? noCacheAssetOptions : { root: publicRoot };
+    app.get('/' + file, (req, res) => res.sendFile(file, opts));
 }
 app.use('/assets', express.static(path.join(publicRoot, 'assets'), { index: false, redirect: false }));
 app.use('/data/shards', express.static(path.join(publicRoot, 'data', 'shards'), {
@@ -177,8 +182,8 @@ app.use('/data/shards', express.static(path.join(publicRoot, 'data', 'shards'), 
     maxAge: '365d',
     immutable: true,
 }));
-app.get('/app', (req, res) => res.sendFile('app.html', { root: publicRoot }));
-app.get('/', (req, res) => res.sendFile('index.html', { root: publicRoot }));
+app.get('/app', (req, res) => res.sendFile('app.html', noCacheAssetOptions));
+app.get('/', (req, res) => res.sendFile('index.html', noCacheAssetOptions));
 
 // =============================================================
 // ERROR HANDLING

@@ -658,10 +658,110 @@ test('[Mocked] Saleem AI Agent personalizes by user name/progress, runs live sea
     assert.match(appJs, /function createAgentThinkingCard\(/);
     assert.match(appJs, /function buildAgentUserContext\(/);
     assert.match(appJs, /function formatAgentMarkdown\(/);
+    assert.match(appJs, /function detectTextDirection\(/);
+    assert.match(appJs, /function isolateInlineBidi\(/);
     assert.match(appJs, /function streamAssistantBody\(/);
     assert.match(appJs, /agent-think-pill/);
     assert.match(appJs, /wa-ticks/);
     assert.match(appJs, /chat-turn active-turn/);
     assert.match(appJs, /سليم بيفكرلك/);
     assert.match(appJs, /Saleem Agent is thinking/);
+
+    // 6. Bidirectional (RTL/LTR) Mixed Arabic & English Ordering Regression Check
+    const stylesCss = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+    assert.match(stylesCss, /unicode-bidi:\s*isolate/);
+    assert.match(stylesCss, /\.msg-body\[dir="rtl"\]/);
+
+    const bidiStart = appJs.indexOf('const BIDI_RTL_CHAR_RX =');
+    const bidiEnd = appJs.indexOf('function getOrCreateLocalSecret()');
+    const mdStart = appJs.indexOf('function formatAgentMarkdown(');
+    const mdEnd = appJs.indexOf('function renderAgentWelcomeHtml()');
+    assert.ok(bidiStart > 0 && bidiEnd > bidiStart, 'BiDi helpers present in app.js');
+    assert.ok(mdStart > 0 && mdEnd > mdStart, 'formatAgentMarkdown present in app.js');
+
+    const escapeFn = `function escapeHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }`;
+    const bidiSandbox = new Function(
+        `${escapeFn}\n${appJs.slice(bidiStart, bidiEnd)}\n${appJs.slice(mdStart, mdEnd)}\nreturn { detectTextDirection, isolateInlineBidi, formatAgentMarkdown, formatUserChatHtml };`
+    )();
+
+    const mixedArabicReply = [
+        'أهلاً يا Kanie! من اللحظة دي كلامنا كله هيبقى بالمصري زي ما طلبت! عيوني ليك، مفيش مشكلة خالص. منور يا بطل. 🇪🇬',
+        '',
+        'أنا سليم، صاحبك المصري اللي هيظبطك في اللغة وفي أي مصلحة محتاجها هنا. بما إنك لسه واصل ومعاك 0 XP، فإحنا لسه بنقول "يا هادي".',
+        '',
+        'إنت من نيجيريا، يعني بلد الكورة والفن، وأنا متأكد إنك هتتعلم المصري بسرعة البرق! أول درس مستنيك هو **"الترحيب والأساسيات"**، وده أهم درس عشان تعرف تتعامل مع الناس في الشارع.',
+        '',
+        'تحب نبدأ دلوقتي أول درس ونكسب أول شوية XP؟ لو جاهز قولي "يلا بينا"!',
+    ].join('\n');
+
+    assert.equal(bidiSandbox.detectTextDirection(mixedArabicReply, 'ltr'), 'rtl');
+    const renderedMixedHtml = bidiSandbox.formatAgentMarkdown(mixedArabicReply, 'ltr');
+    assert.match(renderedMixedHtml, /<p dir="rtl">أهلاً يا <bdi dir="ltr">Kanie<\/bdi>!/);
+    assert.match(renderedMixedHtml, /ومعاك <bdi dir="ltr">0 XP<\/bdi>، فإحنا/);
+    assert.match(renderedMixedHtml, /<strong dir="rtl">&quot;الترحيب والأساسيات&quot;<\/strong>/);
+    assert.match(renderedMixedHtml, /أول شوية <bdi dir="ltr">XP<\/bdi>؟ لو جاهز قولي &quot;يلا بينا&quot;!<\/p>/);
+
+    // Arabic line starting with an English name or multi-word phrase must remain RTL
+    const leadingEnglishInArabic = bidiSandbox.formatAgentMarkdown('Kanie، روح مكتب Yellow Card Renewal أو UNHCR, StARS, CRS.', 'ltr');
+    assert.match(leadingEnglishInArabic, /^<p dir="rtl"><bdi dir="ltr">Kanie<\/bdi>،/);
+    assert.match(leadingEnglishInArabic, /<bdi dir="ltr">Yellow Card Renewal<\/bdi>/);
+    assert.match(leadingEnglishInArabic, /<bdi dir="ltr">UNHCR<\/bdi>, <bdi dir="ltr">StARS<\/bdi>, <bdi dir="ltr">CRS<\/bdi>\.<\/p>$/);
+
+    // English bullet teaching an Arabic phrase at the start must remain LTR with RTL isolation on Arabic
+    const englishLessonList = bidiSandbox.formatAgentMarkdown('- **صباح الفل** (Sabah el-fol): Good morning to neighbors!\n- Say "شكراً" & smile', 'ltr');
+    assert.match(englishLessonList, /<ul dir="ltr"><li dir="ltr"><strong dir="rtl">صباح الفل<\/strong> \(Sabah el-fol\): Good morning to neighbors!<\/li>/);
+    assert.match(englishLessonList, /<li dir="ltr">Say &quot;<bdi dir="rtl">شكراً<\/bdi>&quot; &amp; smile<\/li><\/ul>/);
+
+    // 7. Regression: "الدولار بكام جنيه النهارده?" must NEVER pull unrelated dialect flashcards ("كرة السلة")
+    //    and must answer with real live FX rates even during a total model outage.
+    const { retrieveKnowledge } = require('../server/ai-knowledge');
+    const fxRetrieval = retrieveKnowledge('الدولار بكام جنيه النهارده?', 'ar');
+    assert.equal(fxRetrieval.intent, 'general');
+    assert.equal(fxRetrieval.records.length, 0, 'Currency question must not attach unrelated dialect flashcards');
+
+    const arFxRes = await sendRequest(server, '/api/ai/chat', {
+        method: 'POST',
+        body: {
+            message: 'الدولار بكام جنيه النهارده?',
+            primary_language: 'en',
+            history: [
+                { role: 'user', content: 'كلمني بالمصري' },
+                { role: 'assistant', content: 'أهلاً يا Kanie! كلامنا كله هيبقى بالمصري.' },
+            ],
+            user_context: userContext,
+        },
+    });
+    assert.equal(arFxRes.status, 200);
+    const arFxData = JSON.parse(arFxRes.body);
+    assert.equal(arFxData.active_language, 'ar');
+    assert.equal(arFxData.source, 'ai');
+    assert.doesNotMatch(arFxData.response, /كرة السلة/);
+
+    // Simulate total model outage while live FX tool succeeds: returns real live FX answer, never random vocabulary
+    app.locals.aiChatFetchImpl = async () => ({
+        ok: false,
+        status: 503,
+        text: async () => 'High demand',
+    });
+    const outageFxRes = await sendRequest(server, '/api/ai/chat', {
+        method: 'POST',
+        body: {
+            message: 'الدولار بكام جنيه النهارده?',
+            primary_language: 'ar',
+            user_context: userContext,
+        },
+    });
+    assert.equal(outageFxRes.status, 200);
+    const outageFxData = JSON.parse(outageFxRes.body);
+    assert.equal(outageFxData.source, 'live-tool');
+    assert.equal(outageFxData.provider, undefined);
+    assert.match(outageFxData.response, /53\.92/);
+    assert.doesNotMatch(outageFxData.response, /كرة السلة/);
 });
